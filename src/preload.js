@@ -7,6 +7,9 @@ window.addEventListener('clippy-sys', (e) => {
   if (w === 'quit' || w === 'shutdown') ipcRenderer.send('sys', w);
 });
 
+// Mở trang web / ứng dụng: chỉ gửi tên, main tự tra trong danh sách cho phép
+window.addEventListener('clippy-open', (e) => ipcRenderer.send('open', String(e.detail)));
+
 window.addEventListener('DOMContentLoaded', () => {
   // Chỉ những vùng này bắt chuột; còn lại cho chuột xuyên xuống app bên dưới
   const HIT = '.actor, .cal, .agent, .aif, .thm';

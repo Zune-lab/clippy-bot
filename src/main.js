@@ -251,6 +251,15 @@ ipcMain.on('sys', (e, what) => {
   if (what === 'quit') { app.quit(); return; }
   if (what === 'shutdown') shutdownPC();
 });
+// Chỉ mở những thứ có trong danh sách này; trang không truyền được đường dẫn hay lệnh tùy ý
+const OPEN = require('./open-list');
+ipcMain.on('open', (e, what) => {
+  if (!fromWin(e)) return;
+  const t = OPEN.resolve(String(what));
+  if (!t) return;
+  if (t.url) shell.openExternal(t.url).catch(() => {});
+  else if (process.platform === 'win32') spawn(t.exe, [], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+});
 function shutdownPC() {
   try {
     if (process.platform === 'win32') {

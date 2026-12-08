@@ -14,7 +14,7 @@ const slotTxt=a=>a.slice(0,3).map(([p,q])=>hm(p)+'–'+hm(q)).join(', ');
 const findEv=k=>{const stop=['việc','lịch','cuộc','buổi','cái','của','mình'],w=k.toLowerCase().replace(/[“”"]/g,'').split(/\s+/).filter(v=>v.length>1&&!stop.includes(v));return w.length?evs.filter(e=>w.every(v=>e.title.toLowerCase().includes(v))):[]};
 function report(e,r){
   const c=near(e.ts,e.id);cheerUntil=Date.now()+1600;
-  say('Xong. '+(r&&!r.hasTime?'Bạn chưa nói giờ nên mình để 09:00. ':'')+(c.length?'Lưu ý: trùng giờ với '+c.join(', ')+'.':'Mình sẽ nhắc bạn trước 10 phút.'));
+  say('Xong. '+(r&&!r.hasTime?'Bạn chưa nói giờ nên mình để '+hm(e.ts)+'. ':'')+(c.length?'Lưu ý: trùng giờ với '+c.join(', ')+'.':e.remind?'Mình sẽ nhắc bạn trước '+e.remind+' phút.':'Đến '+hm(e.ts)+' mình nhắc nhé.'));
 }
 function listFrom(q){
   const b0=day0(Date.now()),wk=/tuần/.test(q),tm=/mai/.test(q),td=/hôm nay|nay/.test(q);

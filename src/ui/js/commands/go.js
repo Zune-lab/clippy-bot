@@ -4,7 +4,7 @@ async function go(v){
   if(cmd.hidden)openCmd();
   addYou(v);A.classList.add('think');setStatus('Đang suy nghĩ…',1);
   const useAI=aiUp();if(ai.key&&!useAI&&!go.off){go.off=1;addSay(online()?'AI vừa trục trặc nên mình dùng chế độ tự học một lúc (chỉ nhớ những gì bạn đã dạy), rồi sẽ thử lại AI. Gõ “thử AI lại” nếu muốn thử ngay.':'Đang offline nên mình dùng chế độ tự học (chỉ nhớ những gì bạn đã dạy). Có mạng lại là AI chạy tiếp.')}
-  try{if(!avaCmd(v))await(isOff(v)?offFlow():useAI?aiAgent(v,ctl.signal):local(v))}
+  try{if(!avaCmd(v)&&!extraCmd(v))await(isOff(v)?offFlow():useAI?aiAgent(v,ctl.signal):local(v))}
   catch(e){
     $('log').querySelectorAll('.step:not(.ok):not(.bad)').forEach(n=>n.classList.add('bad'));
     document.querySelectorAll('.live').forEach(n=>n.classList.remove('live'));

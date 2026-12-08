@@ -46,6 +46,12 @@ Bấm vào nhân vật để mở khung chat.
 | `2 ngày nữa họp` | Tạo lịch "Họp" sau 2 ngày |
 | `mai 3 giờ chiều đi học` | Tạo lịch lúc 15:00 ngày mai |
 | `đổi sang mochi` | Đổi nhân vật |
+| `30 phút nữa uống nước` | Nhắc sau 30 phút |
+| `hẹn giờ 10 phút`, `pomodoro` | Đếm ngược |
+| `ghi chú mua pin`, `xem ghi chú` | Ghi chú nhanh |
+| `2+3*4` | Tính toán |
+| `mở youtube`, `tìm mèo trên google` | Mở web hoặc ứng dụng |
+| `/help` | Danh sách lệnh gõ tắt, gõ `/` để xem gợi ý |
 | `tắt bot` | Hỏi lại rồi thoát hoặc tắt máy |
 
 | Phím tắt | Tác dụng |

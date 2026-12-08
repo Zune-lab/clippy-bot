@@ -4,10 +4,10 @@ async function local(s,nl){
   const step=async(l,ms=260)=>{const st=addStep(l);await sleep(ms);return st};
   if(pending){
     const r=parse(s);
-    if(r&&!/^(thôi|hủy|huỷ)/u.test(q)){const st=await step('Ghép giờ cho “'+pending+'”');const e=addEv({title:cap(pending),ts:r.ts,repeat:repOf(q)});pending=null;st.done('Đã tạo “'+e.title+'”');addCard(e);return report(e,r)}
+    if(r&&!/^(thôi|hủy|huỷ)/u.test(q)){const st=await step('Ghép giờ cho “'+pending+'”');const e=addEv({title:cap(pending),ts:r.ts,repeat:repOf(q),remind:r.relative?0:undefined});pending=null;st.done('Đã tạo “'+e.title+'”');addCard(e);return report(e,r)}
     pending=null;
   }
-  if(nl){if(isOff(s))return offFlow();if(avaCmd(s))return}
+  if(nl){if(isOff(s))return offFlow();if(avaCmd(s)||extraCmd(s))return}
   if(!nl){
     const T=parseTeach(s);if(T)return teachNow(T);
     if(/^(?:học|dạy)\s+(?:lệnh|câu|cụm|phím|bạn|mày|em|mochi|bot)(?:\s|$)/iu.test(q))return say('Bạn muốn mình học gì? Nói dạng “ctrl+c nghĩa là copy”, hoặc “khi mình nói chào thì trả lời xin chào sếp”, hoặc “họp nhóm = mai 8h họp nhóm”.');
@@ -69,7 +69,7 @@ async function local(s,nl){
     return say(L.items.length?'Bạn có '+L.items.length+' việc '+L.lab+(L.items.length>5?', mình chỉ hiện 5 việc đầu.':'.'):'Bạn chưa có việc nào '+L.lab+'.');
   }
   const r=parse(s);
-  if(r){const st=await step('Tạo việc');const e=addEv({title:r.title,ts:r.ts,repeat:repOf(q)});st.done('Đã tạo “'+e.title+'”');addCard(e);return report(e,r)}
+  if(r){const st=await step('Tạo việc');const e=addEv({title:r.title,ts:r.ts,repeat:repOf(q),remind:r.relative?0:undefined});st.done('Đã tạo “'+e.title+'”');addCard(e);return report(e,r)}
   if(nl){setChips(['Hôm nay có gì','Mình rảnh lúc nào']);return say('Lệnh đó mình chưa hiểu. Thử dạy lại bằng một lệnh khác nhé.')}
   const L=learnFind(s);
   if(L&&L.score>=0.5)return learnUse(s,L,true);

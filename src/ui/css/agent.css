@@ -62,3 +62,4 @@
 @keyframes popout{to{opacity:0;transform:scale(.9) translateY(8px)}}
 @keyframes calin{from{opacity:0;transform:translateX(26px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes calout{to{opacity:0;transform:translateX(18px) scale(.97)}}
+.say,.bubble{white-space:pre-line}
