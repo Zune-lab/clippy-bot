@@ -427,8 +427,11 @@ function paintEyes(q,C,bl,ex,ey){const E=C.eyes,cl=(v,a,b)=>Math.max(a,Math.min(
 }
 /* app size presets: s = small, m = as drawn, l = bigger (integer scales keep pixels crisp) */
 function SZ(b){if(window.__dock)return Math.max(1,Math.round(b/3));const m=window.__sz||'m';return m==='s'?Math.max(2,Math.round(b*2/3)):m==='l'?b+1:b}
+/* đang dock: thu nhỏ vừa chiều cao thanh tác vụ (window.__gbase = cao thanh tác vụ - 1) và đứng giữa thanh, không thò ra ngoài hay chìm xuống mép dưới */
+function petScale(k){const C=CH[k];let s=SZ(C.s||5);if(window.__dock&&window.__gbase>0)while(s>1&&(C.h||16)*s>window.__gbase-3)s--;return s}
+function dockGround(){if(!(window.__gbase>0))return 2;return Math.max(2,Math.floor((window.__gbase+1-(CH[cur].h||16)*petScale(cur))/2))}
 function setPet(k,hi){
-  cur=k;ls.set('clippy-pet3',k);const C=CH[k],s=SZ(C.s||5),w=C.w||16,h=C.h||16;
+  cur=k;ls.set('clippy-pet3',k);const C=CH[k],s=petScale(k),w=C.w||16,h=C.h||16;
   clip.width=w;clip.height=h;clip.style.width=w*s+'px';clip.style.height=h*s+'px';FL.style.width=w*s+'px';FL.style.height=h*s+'px';A.style.width=w*s+'px';
   if(C.gen)A.dataset.fr=1;else{delete A.dataset.fr;base=build(k)}
   pk='';paint();A.setAttribute('aria-label',C.name+', bấm để giao việc');
@@ -2663,9 +2666,20 @@ function listFrom(q){
 const lnorm=t=>t.toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 function lfeat(t){const n=lnorm(t),f=new Map(),add=k=>f.set(k,(f.get(k)||0)+1),g=' '+n+' ';for(let i=0;i<g.length-2;i++)add(g.slice(i,i+3));n.split(' ').forEach(w=>w&&add('w:'+w));return f}
 function lcos(a,b){let d=0,x=0,y=0;a.forEach((v,k)=>{x+=v*v;const w=b.get(k);if(w)d+=v*w});b.forEach(v=>{y+=v*v});return x&&y?d/Math.sqrt(x*y):0}
+const LSTOP=new Set('la gi khong ko co cho minh ban em toi tao may va cua the nao sao nhe nha di oi a ha vay thi de nghia'.split(' '));
+const lwords=t=>lnorm(t).split(' ').filter(w=>w&&!LSTOP.has(w));
+/* so khớp theo ký tự VÀ theo từ: trùng ký tự mà không chung từ nội dung nào thì bị hạ điểm, đỡ trả lời nhầm */
 function learnFind(t){
-  const f=lfeat(t);let best=null;
-  learned.forEach(ex=>{const sc=lcos(f,ex._f||(Object.defineProperty(ex,'_f',{value:lfeat(ex.text),writable:true}),ex._f));if(!best||sc>best.score)best={ex,score:sc}});
+  const f=lfeat(t),tw=new Set(lwords(t));let best=null;
+  learned.forEach(ex=>{
+    const ws=[ex.text,...(ex.alts||[])];
+    const fs=ex._fs||(Object.defineProperty(ex,'_fs',{value:ws.map(lfeat),writable:true,configurable:true}),ex._fs);
+    fs.forEach((g,i)=>{
+      let sc=lcos(f,g)*(i?.92:1);
+      if(sc<.99&&!lwords(ws[i]).some(w=>tw.has(w)))sc*=.4;
+      if(!best||sc>best.score)best={ex,score:sc};
+    });
+  });
   return best;
 }
 function learnAdd(t,o){
@@ -2674,6 +2688,7 @@ function learnAdd(t,o){
   if(!ex){ex={text:t.slice(0,120),replies:[],n:0};learned.push(ex);if(learned.length>300){learned.sort((a,b)=>b.n-a.n);learned.length=300}}
   if(o.alias){ex.alias=o.alias.slice(0,120);ex.replies=[]}
   if(o.reply){delete ex.alias;if(!ex.replies.includes(o.reply))ex.replies.push(o.reply);ex.replies=ex.replies.slice(-5)}
+  if(o.alts&&o.alts.length){ex.alts=[...new Set([...(ex.alts||[]),...o.alts.map(a=>a.slice(0,60))])].slice(-5);if(ex._fs)ex._fs=null}
   learnSave();updBadge();
 }
 async function learnTaught(t,a){
@@ -2688,6 +2703,40 @@ async function learnTeach(t){
   const a=await addChoice('Mình nên trả lời “'+t+'” thế nào? Gõ câu trả lời, hoặc gõ “= lệnh” (ví dụ “= hôm nay có gì”) để dạy mình hiểu nó là một lệnh.',['Bỏ qua']);
   if(a==null||a==='Bỏ qua')return say('Ok, mình bỏ qua.');
   return learnTaught(t,a);
+}
+/* ---- hiểu câu DẠY: "học lệnh ctrl+c để copy", "khi mình nói chào thì trả lời xin chào sếp", "họp nhóm = mai 8h họp nhóm" ---- */
+const TQ='["“”\'‘’`«»]?';
+const TEND=s=>s.trim().replace(/^["“”'‘’`«»]+|["“”'‘’`«»]+$/g,'').replace(/[.!…]+$/,'').trim();
+function parseTeach(s){
+  const t=s.trim().replace(/\s+/g,' ');let m,a,b,def=true;
+  if(m=t.match(new RegExp('^(?:(?:hãy|làm ơn|nhớ|bạn|mày|em|ơi|mochi|bot)\\s+)*(?:học|dạy bạn|dạy mày|dạy em|dạy)\\s+(?:(?:lệnh|câu|cụm từ|từ|cách|phím tắt|phím)\\s+)?'+TQ+'(.+?)'+TQ+'\\s+(?:để|là|nghĩa là|tức là|có nghĩa là|thì|bằng|nghĩa|=|->|→)\\s+(.+)$','iu')))[a,b]=[m[1],m[2]];
+  else if(m=t.match(new RegExp('^(?:khi|nếu|mỗi khi|hễ|lúc)\\s+(?:mình|tao|tôi|tớ|tui)?\\s*(?:nói|gõ|bảo|nhắn|hỏi|viết)\\s+'+TQ+'(.+?)'+TQ+'\\s*(?:thì|,|->|→)\\s*(?:(?:hãy|bạn|mày|em|bot)\\s+)*(.+)$','iu'))){[a,b]=[m[1],m[2]];def=false}
+  else if((m=t.match(new RegExp('^'+TQ+'([^?]{1,40}?)'+TQ+'(?:\\s+(?:nghĩa là|tức là|có nghĩa là)\\s+|\\s*(?:=|->|→)\\s*)(.+)$','iu')))&&m[1].trim().split(' ').length<=6)[a,b]=[m[1],m[2]];
+  else return null;
+  a=TEND(a);b=TEND(b);
+  return a&&b&&a.length<=60?{a,b,def}:null;
+}
+const cmdLike=b=>{const q=b.toLowerCase().trim();return isOff(q)||!!parse(b)||/^(?:xem\s+)?(?:lịch|việc)(?:\s|$)|có gì|có việc|việc gì|còn gì|sắp tới|rảnh|trống giờ|gợi ý|^(?:xóa|xoá)\s+(?:hết|tất cả)|^(?:dời|đổi|chuyển|hoãn|lùi)\s|^(?:xóa|xoá|hủy|huỷ|bỏ)\s|học được gì|mấy giờ|bây giờ là|ngày mấy|thứ mấy/u.test(q)};
+const prettyKey=a=>/^(?:ctrl|alt|shift|win|cmd|esc|tab|f\d{1,2})\b/i.test(a)?a.replace(/\s*\+\s*/g,'+').replace(/\b([a-z])/gi,c=>c.toUpperCase()):a;
+async function teachNow(T){
+  const st=addStep('Học câu mới');await sleep(220);
+  const a=T.a,b=T.b,mr=b.match(/^(?:trả lời|nói|đáp)\s*(?:là|rằng|:)?\s+(.+)$/iu);
+  if(!mr&&cmdLike(b)){
+    learnAdd(a,{alias:b});st.done('“'+a+'” nghĩa là “'+b+'”');
+    return say('Ok, từ giờ bạn nói “'+a+'” là mình hiểu như “'+b+'”. Thử nói đi.');
+  }
+  const rp=(mr?TEND(mr[1]):T.def?prettyKey(a)+' là '+b+'.':b).slice(0,200);
+  learnAdd(a,{reply:rp,alts:T.def&&!mr?[b]:[]});st.done('Đã học “'+a+'”');
+  say(T.def&&!mr?'Mình nhớ rồi: '+rp+' Hỏi “'+a+'” hay “'+b+'” mình đều nhớ.':'Nhớ rồi. Bạn nói “'+a+'” thì mình trả lời: '+rp);
+}
+/* phím tắt thông dụng: biết sẵn, khỏi phải dạy */
+const KEYS=[['Ctrl+C','sao chép (copy)',['copy','sao chep']],['Ctrl+X','cắt (cut)',['cut','cat']],['Ctrl+V','dán (paste)',['paste','dan']],['Ctrl+Z','hoàn tác (undo)',['undo','hoan tac']],['Ctrl+Y','làm lại (redo)',['redo','lam lai']],['Ctrl+A','chọn tất cả',['chon tat ca','select all']],['Ctrl+S','lưu (save)',['save','luu']],['Ctrl+F','tìm kiếm (find)',['find','tim kiem']],['Ctrl+P','in (print)',['print','in']],['Ctrl+T','mở tab mới',['tab moi','new tab']],['Ctrl+W','đóng tab',['dong tab','close tab']],['Alt+Tab','chuyển cửa sổ',['chuyen cua so','switch window']],['Win+D','hiện màn hình nền',['man hinh nen','desktop']],['Win+L','khóa máy',['khoa may','lock']],['Win+Shift+S','chụp màn hình vùng chọn',['chup man hinh','screenshot']],['Ctrl+Shift+Esc','mở Task Manager',['task manager']]];
+function keyAnswer(s){
+  const n=' '+nz(s)+' ';
+  for(const [k,d] of KEYS)if(n.includes(' '+nz(k)+' '))return k+' là phím tắt '+d+'.';
+  if(!/ (phim|to hop|shortcut|bam|nhan|lenh) /.test(n))return null;
+  for(const [k,d,w] of KEYS)if(w.some(x=>n.includes(' '+x+' ')))return 'Phím tắt '+d+' là '+k+'.';
+  return null;
 }
 async function learnUse(t,L,mid){
   const e=L.ex,st=addStep(mid?'Tìm câu giống đã học':'Nhớ lại');await sleep(220);e.n++;learnSave();
@@ -2708,7 +2757,10 @@ async function local(s,nl){
     if(r&&!/^(thôi|hủy|huỷ)/u.test(q)){const st=await step('Ghép giờ cho “'+pending+'”');const e=addEv({title:cap(pending),ts:r.ts,repeat:repOf(q)});pending=null;st.done('Đã tạo “'+e.title+'”');addCard(e);return report(e,r)}
     pending=null;
   }
+  if(nl){if(isOff(s))return offFlow();if(avaCmd(s))return}
   if(!nl){
+    const T=parseTeach(s);if(T)return teachNow(T);
+    if(/^(?:học|dạy)\s+(?:lệnh|câu|cụm|phím|bạn|mày|em|mochi|bot)(?:\s|$)/iu.test(q))return say('Bạn muốn mình học gì? Nói dạng “ctrl+c nghĩa là copy”, hoặc “khi mình nói chào thì trả lời xin chào sếp”, hoặc “họp nhóm = mai 8h họp nhóm”.');
     if(/(quên|xóa|xoá).*(đã học|bạn học|những gì học)/u.test(q)){
       if(!learned.length)return say('Mình chưa học gì để quên.');
       if(!(await addAsk('Quên hết '+learned.length+' câu đã học?','Quên hết','Giữ lại')))return say('Mình giữ nguyên nhé.');
@@ -2722,6 +2774,7 @@ async function local(s,nl){
     }
     const L0=learnFind(s);
     if(L0&&L0.score>=0.85)return learnUse(s,L0,false);
+    const ka=s.length<=60&&keyAnswer(s);if(ka)return say(ka);
   }
   if(/^(hi|hello|hey|alo|chào|xin chào|yo)(\s|$|[!.,?])/u.test(q)){
     const t=new Date().toDateString(),td=evs.filter(e=>e.ts>Date.now()&&new Date(e.ts).toDateString()===t);
@@ -2980,7 +3033,17 @@ async function aiAgent(text,signal){
 }
 /* ---- lệnh tắt: mọi cách nói "tắt" đều hỏi tắt bot hay tắt máy rồi mới làm ---- */
 const OFF_RE=/^(?:(?:làm ơn|nhờ|hãy|giúp|ê|này|ơi|bot|mình nhí|clippy|please|pls)\s+)*(?:tắt|shutdown|shut\s*down|power\s*off|poweroff|turn\s*off|switch\s*off|quit|exit|thoát|đóng|kết thúc|sập|off|close|kill)(?:\s+(?:máy|nguồn|điện|bot|app|ứng dụng|đi|nó|mày|bạn|mình|em|clippy|mình nhí|máy tính|laptop|pc|computer|giùm|giúp|nhé|nha|luôn|ngay|cái|này|chương trình|cho|tao|tôi|dùm))*\s*[.!?…]*$/u;
-const isOff=t=>{const q=t.toLowerCase().trim();return q.length<=40&&!/\d/.test(q)&&OFF_RE.test(q)};
+/* nhận lệnh tắt khi cả câu chỉ gồm lời tắt + từ đệm/tên bot, có dấu hay không dấu: "tắt Mochi đi", "tắt con bot này đi", "tat bot", "dừng bot", "bye tắt đi" */
+const OFFV=new Set('tat thoat dong ngung ketthuc shutdown poweroff turnoff switchoff quit exit off close kill sap'.split(' '));
+const OFFW=new Set(('bot app ung dung hoat chuong trinh clippy mochi minh nhi may tinh laptop pc computer nguon dien ava avatar nhan vat meo ban em no chatbot tro ly pet thu cung '+
+  'lam on nho hay giup di nhe nha nghe luon ngay cai con nay do gium dum cho toi tao oi e please pls a nhanh thoi bay gio roi da ok xong bye tam biet').split(' '));
+const isOff=t=>{
+  const raw=String(t).toLowerCase().normalize('NFC').trim();
+  if(raw.length>60||/\d/.test(raw))return false;
+  const n=nz(raw.replace(/dừng|ngừng/g,'ngung')).replace(/\b(shut|power|turn|switch) (down|off)\b/g,'$1$2').replace(/ket thuc/g,'ketthuc');
+  const tk=n.split(' ').filter(Boolean);
+  return tk.length>0&&tk.length<=9&&tk.some(w=>OFFV.has(w))&&tk.every(w=>OFFV.has(w)||OFFW.has(w));
+};
 const sysSend=w=>window.dispatchEvent(new CustomEvent('clippy-sys',{detail:w}));
 async function offFlow(){
   const st=addStep('Hiểu lệnh tắt');await sleep(220);st.done('Cần hỏi lại: tắt gì?');
@@ -3122,7 +3185,7 @@ window.applyAppSettings=function(o){
   if('docked' in o)window.__dock=!!o.docked;
   if('ground' in o)window.__gbase=o.ground||0;
   if(o.size)window.__sz=o.size;
-  window.__gnd=window.__dock?2:(window.__gbase||0);
+  window.__gnd=window.__dock?dockGround():(window.__gbase||0);
   document.documentElement.style.setProperty('--ground',window.__gnd+'px');
   if(o.size||'docked' in o)setPet(cur);
   if(o.zone){const st=$('stage');

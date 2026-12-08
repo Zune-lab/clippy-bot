@@ -7,3 +7,4 @@ tmp/
 *.bak
 *.before-dedupe
 tools/film-looks-debug.log
+*.patch

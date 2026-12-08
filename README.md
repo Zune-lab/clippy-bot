@@ -240,6 +240,22 @@ Demo hiện làm được:
    - **Chế độ tự học** thêm các câu "bạn làm được gì / bạn là ai", "tạm biệt", "khỏe không" và lệnh "thử AI lại".
    - **Kiểm tra**: Chromium với `fetch` giả: 503 một lần rồi thành công (tự thử lại), mất mạng hoàn toàn (rơi về tự học), Claude 429 rồi Haiku 429 rồi Gemini thành công, tạo việc xong rồi mất mạng (lịch chỉ có đúng 1 việc), khóa 401 (chỉ gọi 1 lần), treo vô hạn (hết giờ rồi tự học), nút Dừng. Không có lỗi JavaScript. **Chưa thử với khóa API thật, chưa chạy Electron thật.** Tên mô hình dự phòng do mình chọn; nếu API báo 404 về tên mô hình thì đổi trong `ALT` ở `clippy-app.html`.
 
+### 2026-12-08
+
+27. **Vẽ lại dáng đi ngang của Mochi** (`src/characters/mochi-walk.js`): bạn thấy Mochi nhìn rất kỳ khi đi trên thanh tác vụ. Nguyên nhân: bản đứng yên là mèo chibi (đầu to, 28 hàng cao), còn bản đi ngang là mèo thân dài, đầu nhỏ, chân dài, chỉ cao 18 hàng và không có khăn, nên đổi tư thế là thành hai con khác nhau và bị co thấp xuống.
+   - Vẽ lại khung đi ngang theo kiểu chibi: đầu to, táo trên đầu, hai tai, khăn len, thân ngắn có sọc, bụng kem, chân ngắn, đuôi cong lên. Cao 26 hàng (bản đứng yên 28), chạm đáy ảnh như bản đứng yên nên chân không bị lơ lửng.
+   - Mắt đi ngang vẽ bằng code (3x3 điểm ảnh, tròng xanh, đốm sáng) nên vẫn chớp được; hàm `eye` tách riêng cho dễ chỉnh.
+   - Giữ nguyên 4 nhịp chân, nhún thân và cờ `FLIP`.
+   - **Kiểm tra**: vẽ 4 khung ra ảnh để so với bản đứng yên, kiểm tra cú pháp bằng `node --check`. **Chưa chạy Electron, chưa thử trên Windows thật.** Chưa đụng tới vị trí đứng trong thanh tác vụ (`main.js`, `--ground`).
+
+28. **Chatbot tự học thông minh hơn, sửa lệnh tắt, sửa dáng đứng trong thanh tác vụ** (`src/clippy-app.html`): bạn báo nói "tắt bot" mà bot không hiểu, và dạy "học lệnh ctrl+c để copy" thì bot coi cả câu dạy là một câu hỏi chưa biết rồi lưu câu trả lời, hỏi lại thì ra đúng câu đó.
+   - **Hiểu câu dạy**: "học lệnh ctrl+c để copy", "dạy bạn ctrl+v là dán", "ctrl+z nghĩa là hoàn tác", "khi mình nói chào thì trả lời xin chào sếp", "họp nhóm = mai 8h họp nhóm". Nếu vế sau là lệnh bot đã hiểu (xem lịch, tạo việc, tắt bot...) thì học thành **lệnh tắt** (alias), còn không thì nhớ thành **câu trả lời**, hỏi theo cả hai vế đều ra ("ctrl+c" hay "copy"). Không đụng tới "nhớ rằng ..." và các câu như "học bài lúc 8h mai" (vẫn tạo việc).
+   - **Khớp câu chính xác hơn**: ngoài giống ký tự còn phải chung ít nhất một từ nội dung, nếu không thì bị hạ điểm, nên đỡ trả lời nhầm.
+   - **Biết sẵn 16 phím tắt thông dụng** (Ctrl+C/X/V/Z/Y/A/S/F/P/T/W, Alt+Tab, Win+D/L/Shift+S, Ctrl+Shift+Esc), hỏi "ctrl+v là gì" hoặc "phím dán là gì" là trả lời được, không cần dạy. Câu bạn dạy luôn được ưu tiên hơn.
+   - **Lệnh tắt hiểu rộng hơn**: "tắt Mochi đi", "tắt con bot này đi", "tat bot", "dừng bot", "ngừng hoạt động đi", "tạm biệt tắt đi". Chỉ nhận khi cả câu chỉ có lời tắt cộng tên bot hoặc từ đệm, nên "tắt đèn", "tắt thông báo", "tắt nhạc" không bị nhận nhầm. Lệnh đã dạy mà trỏ tới "tắt bot" hoặc "đổi ava" cũng chạy được.
+   - **Đứng trong thanh tác vụ**: khi bị thu nhỏ xuống thanh tác vụ, nhân vật tự vừa chiều cao thanh và đứng giữa thanh (trước đây luôn cách đáy 2 px nên bị lệch). **Chưa thử trên Windows thật**; nếu thấy lệch thì chỉnh hàm `dockGround` trong `clippy-app.html`.
+   - **Kiểm tra**: chạy trong Chromium không giao diện, gọi thẳng các luồng: dạy và hỏi lại ctrl+c, dạy lệnh "bye = tắt bot", "họp nhóm = mai 8h họp nhóm" tạo đúng việc, 17 câu thử lệnh tắt, "học bài lúc 8h mai" và "nhớ rằng ..." vẫn như cũ, không có lỗi JavaScript. **Chưa chạy Electron thật.**
+
 ## Cấu trúc thư mục
 
 ```
