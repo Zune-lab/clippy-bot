@@ -1,0 +1,56 @@
+/* Liquid glass + chuyển động lò xo (nạp sau glass.css) */
+:root{
+  --g:78%;
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --smooth:cubic-bezier(.22,1,.36,1);
+}
+@supports (animation-timing-function:linear(0,1)){
+  :root{--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077 20.9%,1.121,1.149 24.3%,1.159,1.163 27%,1.154,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1)}
+}
+
+/* vệt sáng theo con trỏ (liquid.js cập nhật --mx, --my) */
+.agent,.aif,.cal{--mx:30%;--my:0%}
+.agent{background:
+  radial-gradient(260px circle at var(--mx) var(--my),var(--gs),transparent 70%),
+  linear-gradient(158deg,var(--gs) 0%,var(--gl) 20%,transparent 46%,transparent 76%,var(--gl) 100%),var(--fill)}
+.aif,.cal{border-radius:24px;border:1px solid var(--gm);
+  background:radial-gradient(240px circle at var(--mx) var(--my),var(--gs),transparent 70%),color-mix(in srgb,var(--card) 96%,transparent);
+  box-shadow:inset 0 1.5px 0 var(--gh),inset 0 0 24px var(--gl),0 24px 50px -18px var(--gd)}
+
+/* góc bo của khung lịch cắt luôn phần tiêu đề */
+.cal{overflow:hidden}
+
+/* nút: nổi lên khi rê chuột, lún khi bấm, gợn sóng từ chỗ bấm */
+:where(.agent,.aif,.cal) button{position:relative;overflow:hidden}
+.agent button,.aif button,.cal button{
+  transition:transform .5s var(--spring),box-shadow .25s var(--smooth),filter .2s,background-color .2s}
+.agent button:hover:not(:disabled),.aif button:hover:not(:disabled),.cal button:hover:not(:disabled){transform:translateY(-1px) scale(1.05);filter:brightness(1.07) saturate(1.1)}
+.agent button:active:not(:disabled),.aif button:active:not(:disabled),.cal button:active:not(:disabled){transform:scale(.9);transition-duration:.08s}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 70%);animation:ripple .6s var(--smooth) forwards}
+@keyframes ripple{from{transform:scale(0);opacity:1}to{transform:scale(1);opacity:0}}
+#cclose svg,#cclear svg{transition:transform .5s var(--spring)}
+#cclose:hover svg{transform:rotate(90deg)}
+#cclear:hover svg{transform:rotate(-18deg) scale(1.12)}
+
+/* mở / đóng khung */
+.agent.pop{animation:liquidin .7s var(--spring) both}
+.aif.pop{animation:liquidin .6s var(--spring) both}
+.agent.out,.aif.out{animation:liquidout .16s ease-in both}
+@keyframes liquidin{from{opacity:0;transform:translateY(18px) scale(.7,.55);filter:blur(10px)}30%{opacity:1;filter:blur(0)}to{opacity:1;transform:none}}
+@keyframes liquidout{to{opacity:0;transform:translateY(12px) scale(.86,.8);filter:blur(6px)}}
+
+/* tin nhắn và gợi ý */
+.feed>*{animation:msgin .55s var(--spring) both;transform-origin:left bottom}
+.feed>.you{transform-origin:right bottom}
+@keyframes msgin{from{opacity:0;transform:translateY(12px) scale(.86);filter:blur(5px)}40%{opacity:1;filter:blur(0)}to{opacity:1;transform:none}}
+.chips button{animation:chipin .5s var(--spring) backwards}
+.chips button:nth-child(2){animation-delay:.05s}.chips button:nth-child(3){animation-delay:.1s}.chips button:nth-child(n+4){animation-delay:.15s}
+@keyframes chipin{from{opacity:0;transform:translateY(10px) scale(.8)}}
+.cmdline{transition:box-shadow .3s var(--smooth),border-color .3s,transform .5s var(--spring)}
+.cmdline:focus-within{transform:scale(1.015)}
+
+@media(prefers-reduced-motion:reduce){
+  .agent.pop,.aif.pop,.agent.out,.aif.out,.feed>*,.chips button,.ripple{animation:none!important}
+  .agent button,.aif button,.cal button,.cmdline,#cclose svg,#cclear svg{transition:none!important}
+  .ripple{display:none}
+}
