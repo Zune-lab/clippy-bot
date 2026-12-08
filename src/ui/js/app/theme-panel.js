@@ -8,8 +8,8 @@
   const showFilm=v=>{const r=nearestFilm(v,1),q=r.d<10?'rất gần':r.d<25?'gần':'còn xa',L=LOOKS[r.film[0]];$('tfilm').textContent='Diện mạo theo phim: '+r.film[0]+' ('+r.film[1]+') · ΔE '+r.d.toFixed(1)+' ('+q+')'+(L?' · '+L.note:'')};
   $('tcol').oninput=()=>showFilm($('tcol').value);
   if(theme.id==='color'&&theme.hex){$('tcol').value=theme.hex}showFilm($('tcol').value);
-  const fol=()=>$('tfol').checked?undefined:false;
-  $('tfol').checked=theme.follow!==false;
+  const fol=()=>$('tfol').checked;
+  $('tfol').checked=theme.follow===true;
   $('tfol').onchange=()=>{theme.follow=fol();applyTheme()};
   const AUTO='clippy-wallauto';let lastWall=null,lastHex='';$('twauto').checked=ls.get(AUTO,true);
   const autoOff=()=>{$('twauto').checked=false;ls.set(AUTO,false)};

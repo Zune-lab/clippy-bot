@@ -45,7 +45,7 @@ function applyUI(){
 function drawAva(){const q=$('cav').getContext('2d');q.clearRect(0,0,24,24);const C=CH[cur];if(C.custom){const a=C.ava||[0,0,Math.min(C.w,24),Math.min(C.h,24)],ox=(24-a[2])>>1,oy=(24-a[3])>>1;q.drawImage(base,a[0],a[1],a[2],a[3],ox,oy,a[2],a[3]);if(C.eyes){q.save();q.translate(ox-a[0],oy-a[1]);paintEyes(q,C,0,0,0);q.restore()}}else if(CH[cur].gen)q.drawImage(me('i0',0,0,0),4,2,24,24,0,0,24,24);else q.drawImage(base,0,0,16,16,4,4,16,16)}
 function applyTheme(keep){
   applyUI();
-  Object.assign(MC,MC0);HOOD=false;ACC=null;if(theme.id!=='goc'&&theme.follow!==false){Object.assign(MC,FM[theme.id]?filmChar(FM[theme.id]):outfit());
+  Object.assign(MC,MC0);HOOD=false;ACC=null;if(theme.id!=='goc'&&theme.follow===true){Object.assign(MC,FM[theme.id]?filmChar(FM[theme.id]):outfit());
   if(theme.id==='color'&&theme.hex){const r=nearestFilm(theme.hex,1);if(r.film)applyFilmLook(r.film)}}
   for(const k in MEC)delete MEC[k];
   drawScene();pk='';if(base!==undefined)paint();drawAva();
