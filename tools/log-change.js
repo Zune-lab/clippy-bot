@@ -1,4 +1,4 @@
-// log-change.js: so với lần chạy trước, ghi các file đã sửa/thêm/xóa vào mục "Nhật ký thay đổi" trong README.md.
+// log-change.js: so với lần chạy trước, ghi các file đã sửa/thêm/xóa vào mục "Nhật ký thay đổi" trong CHANGELOG.md.
 // Thay cho log-change.ps1 (bản PowerShell bị lỗi trên máy thiếu cmdlet Get-FileHash). Chỉ cần Node, chạy được trên mọi máy.
 // Chạy: npm run log            (hoặc: npm run log -- "ghi chú thêm vào mục nhật ký")
 // Lỗi ở đây chỉ in cảnh báo, không bao giờ chặn `npm start`.
@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 function main() {
   const root = path.resolve(__dirname, '..');
-  const readme = path.join(root, 'README.md'), snap = path.join(root, '.readme-snapshot.json');
+  const readme = path.join(root, 'CHANGELOG.md'), snap = path.join(root, '.readme-snapshot.json');
   const EXT = new Set(['.js', '.html', '.css', '.json', '.yml', '.ps1', '.txt']);
   const SKIP_DIR = new Set(['node_modules', 'dist', '.git', 'tmp', 'backup', 'tools.bak']);
   const SKIP_FILE = new Set(['package-lock.json', '.readme-snapshot.json']);
@@ -31,7 +31,7 @@ function main() {
     for (const k of Object.keys(old)) if (!(k in now)) removed.push(k);
   }
   const save = () => fs.writeFileSync(snap, JSON.stringify(now, null, 4));
-  if (first && !note) { save(); console.log('Đã tạo mốc ban đầu (chưa ghi README). Từ lần sau sẽ ghi các file đã đổi.'); return; }
+  if (first && !note) { save(); console.log('Đã tạo mốc ban đầu (chưa ghi CHANGELOG). Từ lần sau sẽ ghi các file đã đổi.'); return; }
   if (!(added.length + changed.length + removed.length) && !note) { console.log('Không có thay đổi.'); return; }
 
   const d = new Date(), p2 = n => String(n).padStart(2, '0');
@@ -50,6 +50,6 @@ function main() {
   lines.splice(i + 1, 0, ...e);
   fs.writeFileSync(readme, lines.join(eol) + eol);
   save();
-  console.log(`Đã ghi README.md: sửa ${changed.length}, thêm ${added.length}, xóa ${removed.length}.`);
+  console.log(`Đã ghi CHANGELOG.md: sửa ${changed.length}, thêm ${added.length}, xóa ${removed.length}.`);
 }
-try { main(); } catch (err) { console.warn('Bỏ qua bước ghi nhật ký README (không ảnh hưởng app):', err.message); }
+try { main(); } catch (err) { console.warn('Bỏ qua bước ghi nhật ký CHANGELOG (không ảnh hưởng app):', err.message); }
