@@ -2,6 +2,12 @@
 
 ## Nhật ký thay đổi
 
+### 2026-12-09
+- Thêm CI trên GitHub Actions: kiểm tra cú pháp và test bộ đọc ngày giờ tiếng Việt.
+- Mochi: vẽ lại dáng đi (8 khung, từng chân một) và thêm dáng chạy phi nước đại (8 khung); tốc độ chạy 130px/giây.
+- Sửa Mình nhí tự mặc đồ Dune: trang phục theo chủ đề giờ tắt sẵn, mặc định áo xanh.
+- Viết lại README, tách nhật ký sang CHANGELOG.md.
+
 ### 
 2026-12-08 18:59
 - sửa: `src/characters/index.js`

@@ -17,7 +17,7 @@ Một nhân vật pixel sống ngay trên màn hình máy tính. Nhắn một c�
 ## Tính năng
 
 - **Đặt lịch bằng tiếng Việt:** `ngày mai`, `thứ 6`, `3 giờ chiều`, `8h rưỡi`, lặp hằng ngày hoặc hằng tuần
-- **Thú cưng trên màn hình:** đi dạo, chớp mắt, nhìn theo chuột, ngủ gật, thu nhỏ khi có cửa sổ phóng to
+- **Thú cưng trên màn hình:** đi dạo, chớp mắt (Mochi có dáng đi và chạy như mèo), nhìn theo chuột, ngủ gật, thu nhỏ khi có cửa sổ phóng to
 - **Nhiều nhân vật:** Mình nhí (mặc định), Mochi, Mèo, Ma, Nấm
 - **Chủ đề:** theo màu chọn, ảnh hoặc hình nền; trang phục đổi theo chủ đề là tùy chọn
 - **AI tùy chọn:** Claude hoặc Gemini bằng khóa API của bạn; không có khóa vẫn dùng được chế độ offline
@@ -76,6 +76,8 @@ tools/                 # Script dựng dữ liệu và ghi changelog
 ```bash
 npm test
 ```
+
+Mỗi lần push lên `main` hoặc mở pull request, GitHub Actions tự kiểm tra cú pháp và chạy test.
 
 Thêm nhân vật mới: xem hướng dẫn ở đầu file [`src/characters/mochi-cat.js`](src/characters/mochi-cat.js).
 
