@@ -10,6 +10,7 @@ CLIPPY_CHARS.push({
   alias: ['mèo cam', 'mèo táo', 'mèo con'],  // gõ tên nào cũng đổi được (không cần dấu)
   hello: 'Meo! Mochi đây, mình ngồi canh lịch cho bạn nhé.',  // câu nói khi vừa đổi sang
   s: 4,                              // mỗi điểm ảnh = 4 điểm màn hình (nhân vật to khoảng 96 x 112)
+  run: 130,                          // tốc độ khi đích ở xa (px/giây), đủ nhanh để chuyển sang dáng phi
   pal: {                             // mỗi ký tự trong rows ứng với một màu; '.' là trong suốt
     o: '#5b3320',                    // viền
     b: '#f4b66d', d: '#dd8a3a', w: '#fff3df', p: '#f28b9b', i: '#f7b3b0',

@@ -16,7 +16,7 @@ let lt='',lf='',lb='';
 function loop(n){
   loopR=0;const dt=Math.min(.1,(n-last)/1000);last=n;const dx=tx-x,sl=A.classList.contains('sleep');
   /* eased speed: speeds up, slows near the target, passes through a short stop when turning around; jogs when far */
-  const top=Math.abs(dx)>250?85:50,want=(!sl&&Math.abs(dx)>1)?Math.sign(dx)*Math.min(top,Math.abs(dx)*3+8):0;
+  const top=Math.abs(dx)>250?(CH[cur].run||85):50,want=(!sl&&Math.abs(dx)>1)?Math.sign(dx)*Math.min(top,Math.abs(dx)*3+8):0;
   vx+=(want-vx)*Math.min(1,dt*9);if(!want&&Math.abs(vx)<2)vx=0;
   x+=vx*dt;
   const walking=Math.abs(vx)>8,on=B.classList.contains('on'),Wv=(walking||on)?W():0; /* đọc kích thước trước khi ghi style, tránh ép tính lại bố cục */
