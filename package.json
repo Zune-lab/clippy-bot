@@ -1,0 +1,21 @@
+{
+  "name": "a.i-assistance",
+  "version": "1.0.0",
+  "description": "Bot kiểu Clippy sống ngay trên màn hình máy: bạn nhắn tiếng Việt bình thường (ví dụ \"2 ngày nữa họp\"), bot hiểu ngày giờ rồi hẹn vào lịch. Có avatar tự đi lại, chớp mắt, nhìn theo con trỏ chuột.",
+  "main": "src/main.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "electron .",
+    "log": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/log-change.ps1",
+    "prestart": "npm run log"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "electron": "^45.6.0",
+    "sharp": "^0.35.6",
+    "uiohook-napi": "^1.5.5"
+  }
+}

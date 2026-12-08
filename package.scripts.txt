@@ -1,0 +1,10 @@
+Them vao package.json hien co (khong ghi de ca file):
+
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --config electron-builder.yml"
+  }
+
+Roi chay:  npm i -D electron-builder
+Build:     npm run dist      (bo cai nam trong thu muc dist)

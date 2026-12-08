@@ -1,0 +1,27 @@
+appId: vn.sgu.clippy-pet
+productName: Thu cung desktop
+copyright: Nguyen Hai Vuong
+directories:
+  output: dist
+  buildResources: build
+files:
+  - "src/**"
+  - package.json
+  - "!**/*.map"
+  - "!node_modules/uiohook-napi/prebuilds/{darwin,linux}*/**"
+  - "!node_modules/uiohook-napi/prebuilds/win32-arm64/**"
+  - "!node_modules/uiohook-napi/{src,libuiohook}/**"
+asar: true
+asarUnpack:
+  - "**/node_modules/uiohook-napi/**"
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+npmRebuild: false   # uiohook-napi dung N-API prebuilt, khong can bien dich lai (tranh doi Visual Studio Build Tools)

@@ -1,0 +1,80 @@
+/* auto-motion.js: tu nhan biet dau / than / chan cua nhan vat tuy chinh, roi tao chuyen dong di va go phim.
+   Tat cho 1 nhan vat: them  motion:false  vao file nhan vat.
+   Neu doan sai vung: them  motion:{headEnd:17,feetTop:24,mid:11}  (so hang/cot trong rows). */
+(function () {
+  var INFO = {};
+
+  function analyze(C) {
+    var r = C.rows, w = C.w, h = C.h, x, y;
+    var has = function (s) { return /[^.]/.test(s); };
+    var top = 0; while (top < h - 1 && !has(r[top])) top++;
+    var bot = h - 1; while (bot > top && !has(r[bot])) bot--;
+    var E = C.eyes;
+    var feetH = Math.max(3, Math.round((bot - top + 1) * 0.16));
+    var feetTop = bot - feetH + 1;
+    var headEnd = E ? E.y + E.h + 3 : Math.round(top + (bot - top) * 0.6);
+    headEnd = Math.min(headEnd, feetTop - 2);
+    var minX = w, maxX = 0;
+    for (y = feetTop; y <= bot; y++) {
+      for (x = 0; x < w; x++) {
+        if (r[y][x] !== '.') { if (x < minX) minX = x; if (x > maxX) maxX = x; }
+      }
+    }
+    var mid = maxX > minX ? Math.round((minX + maxX + 1) / 2) : Math.round(w / 2);
+    var o = (C.motion && typeof C.motion === 'object') ? C.motion : {};
+    return {
+      top: top, bot: bot,
+      headEnd: o.headEnd != null ? o.headEnd : headEnd,
+      feetTop: o.feetTop != null ? o.feetTop : feetTop,
+      mid: o.mid != null ? o.mid : mid
+    };
+  }
+
+  function info(C) { return INFO[C.id] || (INFO[C.id] = analyze(C)); }
+  window.autoMotionInfo = function (id) { var C = CH[id || cur]; return C && C.rows ? info(C) : null; };
+
+  window.addEventListener('load', function () {
+    var orig = window.paint;
+    if (typeof orig !== 'function') { console.warn('auto-motion: khong thay ham paint'); return; }
+
+    window.paint = function () {
+      var C = CH[cur];
+      if (!C || !C.custom || C.motion === false || !C.eyes || !C.rows || !base || RM.matches) return orig();
+      var sl = A.classList.contains('sleep');
+      var walking = !sl && Math.abs(vx) > 2;
+      var typing = !sl && !walking && Date.now() - typed < 1500;
+      if (!walking && !typing) return orig();
+
+      var f = Math.floor(Date.now() / 140) % 4;
+      var k = cur + '|' + (walking ? 'w' : 't') + f + '|' + blink + eyeX + eyeY;
+      if (k === pk) return;
+      pk = k;
+
+      var I = info(C), q = clip.getContext('2d'), w = C.w;
+      var hh = I.headEnd + 1, ft = I.feetTop;
+      if (hh < 1 || ft <= hh || I.mid < 1 || I.mid >= w) return orig();
+      var bob = (walking && (f & 1)) ? -1 : 0;
+      var nod = (typing && (f & 2)) ? 1 : 0;
+      var L = (walking && f === 1) ? -1 : 0;
+      var R = (walking && f === 3) ? -1 : 0;
+      var fy = ft - 1, fh = I.bot - ft + 2;
+
+      q.clearRect(0, 0, clip.width, clip.height);
+      q.imageSmoothingEnabled = false;
+      q.drawImage(base, 0, hh, w, ft - hh, 0, hh + bob, w, ft - hh);
+      q.drawImage(base, 0, 0, w, hh, 0, bob + nod, w, hh);
+      q.drawImage(base, 0, fy, I.mid, fh, 0, fy + L, I.mid, fh);
+      q.drawImage(base, I.mid, fy, w - I.mid, fh, I.mid, fy + R, w - I.mid, fh);
+      q.save();
+      q.translate(0, bob + nod);
+      paintEyes(q, C, blink, eyeX, typing ? 1 : eyeY);
+      q.restore();
+    };
+
+    setInterval(function () {
+      if (document.hidden) return;
+      var C = CH[cur];
+      if (C && C.custom && C.eyes && (Math.abs(vx) > 2 || Date.now() - typed < 1500)) window.paint();
+    }, 70);
+  });
+})();

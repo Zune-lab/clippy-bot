@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.readme-snapshot.json
+backup/
+tmp/
+*.bak
+*.before-dedupe
+tools/film-looks-debug.log
