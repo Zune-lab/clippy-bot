@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "electron .",
-    "log": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/log-change.ps1",
+    "log": "node tools/log-change.js",
     "prestart": "npm run log"
   },
   "keywords": [],

@@ -256,12 +256,30 @@ Demo hiện làm được:
    - **Đứng trong thanh tác vụ**: khi bị thu nhỏ xuống thanh tác vụ, nhân vật tự vừa chiều cao thanh và đứng giữa thanh (trước đây luôn cách đáy 2 px nên bị lệch). **Chưa thử trên Windows thật**; nếu thấy lệch thì chỉnh hàm `dockGround` trong `clippy-app.html`.
    - **Kiểm tra**: chạy trong Chromium không giao diện, gọi thẳng các luồng: dạy và hỏi lại ctrl+c, dạy lệnh "bye = tắt bot", "họp nhóm = mai 8h họp nhóm" tạo đúng việc, 17 câu thử lệnh tắt, "học bài lúc 8h mai" và "nhớ rằng ..." vẫn như cũ, không có lỗi JavaScript. **Chưa chạy Electron thật.**
 
+29. **Chia nhỏ `clippy-app.html` thành các thư mục con** (`src/clippy-app.html`, `src/ui/`, `tools/`): file này to 261 KB, 3.258 dòng, gồm cả CSS, font, dữ liệu 2.000 phim và toàn bộ code, nên mở và sửa rất khó.
+   - `src/clippy-app.html` giờ chỉ còn khung trang (6,7 KB): CSP, thẻ `<link>` và `<script>`. Thứ tự nạp giữ nguyên như trước nên kết quả không đổi.
+   - `src/ui/css/` (8 file: màu và reset, lịch, nhân vật, chat, cài đặt, thanh tác vụ, kính), `src/ui/js/` (31 file nhóm theo `core/`, `character/`, `themes/`, `calendar/`, `agent/` (có `learning/` và `providers/`), `commands/`, `pet/`, `app/`), `src/ui/data/film-db/` (2.000 phim chia 4 file, mỗi file 500 phim), `src/ui/data/film-looks-ai/`. File lớn nhất còn lại là font (48 KB), rồi các file dữ liệu phim (khoảng 18 KB); file code lớn nhất là `agent/local.js` (8,5 KB).
+   - **Font Inter** trước nhúng base64 trong HTML, giờ là 2 file `.woff2` thật ở `src/ui/fonts/` (nhỏ hơn khoảng 25%). CSP đổi `style-src` và `font-src` thêm `file:` để nạp được.
+   - Xóa `OFF_RE` (biểu thức tắt cũ không còn được dùng sau mục 28).
+   - **Script build**: `build-film-colors.js` và `build-film-looks.js` không còn sửa trong HTML mà ghi các file nhỏ qua `tools/lib/write-data.js` (tự tính lại số file `part-N.js`).
+   - **Kiểm tra**: so cùng một trang cũ và mới trong Chromium (màn hình chính, Mochi đang đi, khung chủ đề) thì ảnh chụp **giống từng điểm ảnh**, không lỗi JavaScript, font vẫn nạp, FILMDB còn đủ 2.000 phim giống hệt. Phân tích mã báo không có hàm nào bị gọi trước khi nạp xong. Chạy lại các bài thử dạy lệnh, lệnh tắt, đứng trong thanh tác vụ: kết quả y như trước. Kiểm tra cú pháp các script build, và thử bộ ghi dữ liệu với `film-colors.json` (2.000 phim) và `film-looks.json` (449 phim): đọc lại ra đúng nội dung. **Chưa chạy Electron thật, chưa chạy `npm run dist`; chưa chạy build-film-* với khóa thật.** `main.js` và `preload.js` chưa đụng tới.
+
+30. **Sửa lỗi `npm start` trên máy mới** (`tools/log-change.js`, `package.json`): `log-change.ps1` gọi `Get-FileHash` mà PowerShell máy mới không có, lỗi này chặn luôn `npm start` (script `prestart`). Viết lại thành `tools/log-change.js` (Node, không cần PowerShell), script `log` trong `package.json` trỏ sang file mới, và nếu bước ghi nhật ký lỗi thì chỉ in cảnh báo chứ không chặn app. `log-change.ps1` giữ lại nhưng không còn dùng. **Kiểm tra** bằng Node: lần đầu tạo mốc, không đổi gì, có sửa/thêm/xóa, có ghi chú, file mốc hỏng, README dùng CRLF. Chưa chạy trên Windows thật.
+
 ## Cấu trúc thư mục
 
 ```
 .
-├─ src/            mã nguồn app: main.js, preload.js, clippy-app.html
-├─ tools/          script build dữ liệu phim (build-film-*.js), film-*.json, gemini-hi.json (request mẫu)
+├─ src/
+│  ├─ main.js, preload.js      tiến trình chính và cầu nối của Electron
+│  ├─ clippy-app.html          khung trang (chỉ nạp css và js bên dưới)
+│  ├─ characters/              nhân vật tùy chỉnh (Mochi)
+│  └─ ui/
+│     ├─ css/                  giao diện, chia theo khung
+│     ├─ fonts/                font Inter (.woff2)
+│     ├─ data/                 dữ liệu phim: film-db/ (màu), film-looks-ai/ (diện mạo)
+│     └─ js/                   core/ character/ themes/ calendar/ agent/ commands/ pet/ app/
+├─ tools/          script build dữ liệu phim (build-film-*.js, lib/write-data.js), film-*.json
 ├─ demo/           bản demo xem trong trình duyệt (clippy-demo-v*.html)
 ├─ build/          icon.ico cho bộ cài
 ├─ electron-builder.yml, package.json, .env, .gitignore
@@ -269,7 +287,7 @@ Demo hiện làm được:
 ```
 
 - Chạy thử: `npm start`. Đóng gói: `npm run dist`.
-- Script trong `tools/` đọc `../src/clippy-app.html` và `../.env`.
+- Script `build-film-*.js` ghi dữ liệu vào `src/ui/data/` và đọc `../.env`.
 
 ## Giới hạn của demo
 

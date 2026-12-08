@@ -1,0 +1,41 @@
+/* Kính trong suốt cho khung chat (ghi đè lên các file trước, phải nạp cuối) */
+/* ===== Liquid glass cho khung chat =====
+   Cửa sổ app trong suốt nên backdrop-filter (làm mờ phía sau) không làm mờ được màn hình thật,
+   chỉ tốn GPU. Vì vậy kính được dựng bằng lớp màu mờ + ánh sáng cạnh + vệt phản chiếu, nhẹ cho CPU/GPU.
+   Chỉnh độ trong của kính ở --g (số càng nhỏ càng trong, chữ khó đọc hơn). */
+:root{--g:82%;--gh:rgba(255,255,255,.95);--gs:rgba(255,255,255,.5);--gm:rgba(255,255,255,.72);--gl:rgba(255,255,255,.16);--gd:rgba(22,12,36,.5)}
+@media(prefers-color-scheme:dark){:root{--gh:rgba(255,255,255,.34);--gs:rgba(255,255,255,.14);--gm:rgba(255,255,255,.24);--gl:rgba(255,255,255,.05);--gd:rgba(0,0,0,.62)}}
+@supports (color:light-dark(red,blue)){:root{--gh:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.34));--gs:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.14));--gm:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.24));--gl:light-dark(rgba(255,255,255,.16),rgba(255,255,255,.05));--gd:light-dark(rgba(22,12,36,.5),rgba(0,0,0,.62))}}
+.agent,.bubble{--fill:linear-gradient(180deg,color-mix(in srgb,var(--card) var(--g),transparent),color-mix(in srgb,var(--soft) var(--g),transparent))}
+.agent{border-radius:28px;border:1px solid var(--gm);
+  background:linear-gradient(158deg,var(--gs) 0%,var(--gl) 20%,transparent 46%,transparent 76%,var(--gl) 100%),var(--fill);
+  box-shadow:inset 0 1.5px 0 var(--gh),inset 0 -1px 0 var(--gl),inset 1.5px 0 0 var(--gl),inset -1px 0 0 var(--gl),inset 0 0 30px var(--gl),0 0 0 .5px rgba(0,0,0,.1),0 26px 56px -18px var(--gd),0 5px 14px -5px var(--gd)}
+.agent::after{width:24px;height:13px;margin:0 0 0 -12px;top:calc(100% - 1px);border:0;border-radius:0;transform:none;clip-path:polygon(0 0,100% 0,50% 100%);background:color-mix(in srgb,var(--soft) var(--g),transparent)}
+.agent header{background:none;border-bottom:1px solid color-mix(in srgb,var(--ink) 9%,transparent);border-radius:27px 27px 0 0;padding:12px 6px 10px 16px}
+#cav{width:46px;height:46px;border-radius:16px;border:1px solid var(--gm);background:linear-gradient(150deg,var(--gh),var(--gl)),color-mix(in srgb,var(--soft) 70%,transparent);box-shadow:inset 0 1px 0 var(--gh),0 6px 12px -6px var(--gd)}
+.who b{font:650 16px/1.2 "Inter",sans-serif;letter-spacing:-.01em;text-transform:none}
+.who span{font-size:12px;font-weight:450}
+.badge{font:600 11px/1.7 "Inter",sans-serif;letter-spacing:.01em;padding:2px 10px;border:1px solid var(--gm);background:linear-gradient(180deg,var(--gh),var(--gl)),color-mix(in srgb,var(--soft) 75%,transparent);box-shadow:inset 0 1px 0 var(--gh)}
+.badge.on{background:linear-gradient(180deg,rgba(255,255,255,.4),transparent),var(--ok);color:#fff;border-color:transparent}
+#cclose,#cclear{border-radius:50%;width:40px;height:40px}
+#cclose:hover,#cclear:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.you{align-self:flex-end;max-width:88%;padding:7px 14px;border-radius:20px 20px 7px 20px;font:500 14px/1.4 "Inter",sans-serif;color:var(--acc2);background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 55%),var(--acc);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 16px -9px var(--acc)}
+.you::before{content:none}
+.say{align-self:flex-start;max-width:94%;padding:8px 14px;border-radius:20px 20px 20px 7px;font-size:14.5px;line-height:1.5;background:linear-gradient(180deg,var(--gs),var(--gl)),color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:inset 0 1px 0 var(--gh)}
+.step{border-radius:999px;padding:5px 12px;border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:linear-gradient(180deg,var(--gs),var(--gl));box-shadow:inset 0 1px 0 var(--gh)}
+.ecard{border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 16px -10px var(--gd)}
+.ecard::before{border-radius:16px 0 0 16px}
+.ask button,.opts button,.chips button{border:1px solid var(--gm);border-radius:999px;background:linear-gradient(180deg,var(--gs),var(--gl)),color-mix(in srgb,var(--soft) 55%,transparent);color:var(--ink);font-family:"Inter",sans-serif;box-shadow:inset 0 1px 0 var(--gh),0 4px 10px -7px var(--gd);transition:background .15s,transform .12s}
+.chips button:hover,.opts button:hover:not(:disabled){background:linear-gradient(180deg,var(--gh),var(--gs)),color-mix(in srgb,var(--soft) 80%,transparent);color:var(--ink)}
+.chips button:active,.opts button:active:not(:disabled){transform:scale(.96)}
+.ask button.b1{background:linear-gradient(180deg,rgba(255,255,255,.32),transparent 60%),var(--acc);color:var(--acc2);border-color:transparent}
+.cmdline{margin:4px 12px 14px;padding:4px 4px 4px 16px;border:1px solid var(--gm);border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 8%,transparent),color-mix(in srgb,var(--card) 35%,transparent));box-shadow:inset 0 2px 5px color-mix(in srgb,var(--ink) 14%,transparent),inset 0 -1px 0 var(--gh)}
+.cmdline:focus-within{border-color:color-mix(in srgb,var(--acc) 70%,transparent);box-shadow:inset 0 2px 5px color-mix(in srgb,var(--ink) 14%,transparent),0 0 0 3px color-mix(in srgb,var(--acc) 28%,transparent)}
+.caret{display:none}
+.cmdline input{font:450 15px "Inter",sans-serif}
+.cmdline button{border-radius:999px;min-width:64px;background:linear-gradient(180deg,rgba(255,255,255,.34),transparent 58%),var(--acc);color:var(--acc2);font:600 14px "Inter",sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 16px -8px var(--acc)}
+.cmdline button.stop{background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 58%),#d4503a;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 16px -8px #d4503a}
+.bubble{border-radius:20px;border:1px solid var(--gm);background:linear-gradient(158deg,var(--gs),var(--gl) 40%,transparent 70%),var(--fill);box-shadow:inset 0 1.5px 0 var(--gh),inset 0 0 18px var(--gl),0 14px 30px -12px var(--gd)}
+.bubble::after{width:18px;height:10px;margin:-1px 0 0;left:calc(50% - 9px);border-radius:0;transform:none;clip-path:polygon(0 0,100% 0,50% 100%);background:color-mix(in srgb,var(--soft) var(--g),transparent)}
+.bubble.l::after{left:24px}.bubble.r::after{left:auto;right:24px}
+@media(prefers-reduced-motion:reduce){.actor.walk canvas,.actor.tap canvas,.new,.cloud,.pop,.out,.cal.pop,.cal.out,.feed>*,.bubble.on,.working .who span::before{animation:none!important}}

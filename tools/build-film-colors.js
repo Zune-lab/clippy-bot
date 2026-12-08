@@ -1,4 +1,4 @@
-// Đo màu chủ đạo của poster phim thật từ TMDB, rồi ghi đè FILMDB trong clippy-app.html
+// Đo màu chủ đạo của poster phim thật từ TMDB, rồi ghi lại FILMDB thành các file nhỏ trong src/ui/data/film-db/
 // Cách chạy:  npm i sharp   rồi   TMDB_KEY=khóa_của_bạn node build-film-colors.js [số_trang]
 // Mỗi trang = 20 phim, TMDB cho tối đa 500 trang (10.000 phim). Mặc định lấy 100 trang = 2.000 phim phổ biến nhất.
 const fs = require('fs'), path = require('path');
@@ -9,7 +9,6 @@ const USE_JSON = process.argv[2] === '--json'; // --json: dùng lại film-color
 const KEY = process.env.TMDB_KEY;
 if (!KEY && !USE_JSON) { console.error('Thiếu TMDB_KEY'); process.exit(1); }
 const PAGES = Math.min(500, parseInt(process.argv[2] || '100', 10));
-const HTML = path.join(__dirname, '..', 'src', 'clippy-app.html');
 
 const j = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); return r.json(); };
 
@@ -46,11 +45,6 @@ async function dominant(buf) {
   }
   if (!USE_JSON) fs.writeFileSync(path.join(__dirname, 'film-colors.json'), JSON.stringify(out));
   console.log(`\nĐã lưu ${out.length} phim vào film-colors.json`);
-  const lit = out.map(f => `[${JSON.stringify(f[0])},${f[1]},'${f[2]}']`).join(',\n');
-  let s = fs.readFileSync(HTML, 'utf8');
-  const re = /const FILMDB=\[[\s\S]*?\];\r?\n/;
-  if (!re.test(s)) throw new Error('Không thấy FILMDB trong ' + HTML + ' (đây là bản cũ: hãy chép clippy-app.html mới nhất vào thư mục này rồi chạy lại)');
-  s = s.replace(re, () => `const FILMDB=[\n${lit}];\n`);
-  fs.writeFileSync(HTML, s);
-  console.log(`\nXong: ${out.length} phim đã ghi vào ${HTML}`);
+  const n = require('./lib/write-data').writeFilmDb(out);
+  console.log(`\nXong: ${out.length} phim đã ghi vào src/ui/data/film-db/ (${n} file)`);
 })();

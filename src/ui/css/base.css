@@ -1,0 +1,19 @@
+/* Biến màu, reset, nền trong suốt */
+:root{--card:#fbf3e2;--ink:#2a1a12;--mute:#7a5f4b;--acc:#7a3b16;--acc2:#fbe9c9;--soft:#f0e0c0;--line:rgba(42,26,18,.18);--ok:#3f8f5f;--n0:#ffd37a;--n1:#f4a77b;--n2:#9fc4e8;--cw:#f4c08a;--cs:#c97a52;--bar:#1a1210;--thumb:rgba(42,26,18,.28);--thumbh:rgba(42,26,18,.5);color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--card:#2a2030;--ink:#f6ead8;--mute:#c4b09a;--acc:#f0c27a;--acc2:#2a1a12;--soft:#3a2d3a;--line:rgba(246,234,216,.2);--ok:#6fd49b;--cw:#f4c08a;--cs:#c97a52;--bar:#0c0a14;--thumb:rgba(246,234,216,.3);--thumbh:rgba(246,234,216,.55);color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%}
+html,body{background:transparent}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:transparent;color:var(--ink);font:16px/1.5 "Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;padding-top:env(safe-area-inset-top,0)}
+[hidden]{display:none!important}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* desktop trong suốt: chỉ còn nhân vật và các khung nổi */
+.desktop{position:relative;flex:1;overflow:hidden}
+.cal,.agent,.aif,.stage{z-index:2}
+.taskbar{display:none!important}
+.actor{transition:opacity .6s;will-change:transform}
+.actor.sleep{opacity:.55}
+textarea::placeholder{color:var(--mute)}

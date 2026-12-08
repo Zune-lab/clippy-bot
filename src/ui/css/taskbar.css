@@ -1,0 +1,9 @@
+/* Thanh tác vụ mô phỏng */
+/* taskbar */
+.taskbar{flex:none;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:var(--bar);color:#efe6cc}
+.tl{display:flex;gap:8px}
+.tl button{min-height:40px;padding:0 14px;font:600 14px "Inter",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#efe6cc;background:rgba(251,233,201,.08);border:1px solid rgba(251,233,201,.25);border-radius:10px;cursor:pointer}
+.tl button:hover{background:rgba(251,233,201,.18)}
+.tl button[aria-expanded="true"],.tl button[aria-pressed="true"]{background:rgba(251,233,201,.22);border-color:rgba(251,233,201,.55)}
+#clock{font:300 15px "Inter",sans-serif;padding:0 8px}
+@media(max-width:560px){#clock{display:none}.tl button{padding:0 10px}}

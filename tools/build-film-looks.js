@@ -1,5 +1,5 @@
 // Cho Gemini (gói miễn phí của Google) XEM poster từng phim và mô tả diện mạo nhân vật chính (da, tóc, áo, quần, giày, mắt, phụ kiện),
-// rồi ghi vào LOOKS_AI trong clippy-app.html. Chỉ ghi những gì nhìn thấy trên poster; chỗ nào không thấy thì để trống (app tự đổi màu thay vì bịa).
+// rồi ghi vào LOOKS_AI (src/ui/data/film-looks-ai/). Chỉ ghi những gì nhìn thấy trên poster; chỗ nào không thấy thì để trống (app tự đổi màu thay vì bịa).
 //
 // Chạy thử 10 phim trước (rẻ, để xem chất lượng):
 //   Lấy khóa Gemini miễn phí ở aistudio.google.com (Get API key). Không cần thẻ.
@@ -17,7 +17,7 @@ if (!TMDB || !GKEY) { console.error('Thiếu TMDB_KEY hoặc GEMINI_API_KEY'); p
 const TEST = process.argv.includes('--test');
 const RETRY = process.argv.includes('--retry-null'); // làm lại các phim đang bị ghi là trống
 const PAGES = TEST ? 1 : Math.min(500, parseInt(process.argv.find(a => /^\d+$/.test(a)) || '100', 10));
-const HTML = path.join(__dirname, '..', 'src', 'clippy-app.html'), STORE = path.join(__dirname, 'film-looks.json'), MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview', GAP_MS = 5000; // ~12 lượt/phút cho an toàn với gói miễn phí
+const STORE = path.join(__dirname, 'film-looks.json'), MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview', GAP_MS = 5000; // ~12 lượt/phút cho an toàn với gói miễn phí
 const ACC = ['none', 'hat', 'crown', 'sunglasses', 'hood', 'scarf', 'cape', 'headband'];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const stat = { ok: 0, none: 0, err: 0 };
@@ -112,11 +112,8 @@ function clean(o) {
     n = Object.values(store).filter(Boolean).length;
     process.stdout.write(`\rtrang ${p}/${PAGES} · tổng ${n} phim có diện mạo · lượt này: ${stat.ok} được, ${stat.none} trống, ${stat.err} lỗi`);
   }
-  if (TEST) { console.log('\nChạy thử xong, chưa ghi vào HTML. Ưng chất lượng thì chạy: node build-film-looks.js 100'); return; }
+  if (TEST) { console.log('\nChạy thử xong, chưa ghi vào dữ liệu của app. Ưng chất lượng thì chạy: node build-film-looks.js 100'); return; }
   const lit = {}; for (const k in store) if (store[k]) lit[k] = store[k];
-  let s = fs.readFileSync(HTML, 'utf8');
-  if (!/const LOOKS_AI=.*;\r?\n/.test(s)) throw new Error('Không thấy LOOKS_AI trong ' + HTML + ' (hãy chép clippy-app.html mới nhất vào thư mục này)');
-  s = s.replace(/const LOOKS_AI=.*;\r?\n/, () => `const LOOKS_AI=${JSON.stringify(lit)};\n`);
-  fs.writeFileSync(HTML, s);
-  console.log(`\nXong: ${Object.keys(lit).length} phim đã ghi vào ${HTML}`);
+  const nfiles = require('./lib/write-data').writeLooksAi(lit);
+  console.log(`\nXong: ${Object.keys(lit).length} phim đã ghi vào src/ui/data/film-looks-ai/ (${nfiles} file)`);
 })();
