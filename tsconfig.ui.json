@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "strict": false, "noImplicitAny": false, "types": [] },
+  "include": ["src/ui/**/*.ts", "src/ui/globals.d.ts", "src/characters/**/*.ts"]
+}

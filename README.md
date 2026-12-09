@@ -66,22 +66,27 @@ Chuột phải vào nhân vật hoặc biểu tượng ở khay hệ thống đ�
 ## Cấu trúc
 
 ```
-src/
-├── main.js            # Tiến trình chính Electron
-├── preload.js
+src/                   # Mã nguồn TypeScript (biên dịch sang out/, không sửa trong out/)
+├── main.ts            # Khởi động tiến trình chính Electron, nối các phần bên dưới
+├── main/              # window, tray, ipc, cursor, hook, watcher, settings, wallpaper, system, state
+├── preload.ts
+├── open-list.ts       # Danh sách web/ứng dụng được phép mở
 ├── clippy-app.html    # Giao diện
 ├── characters/        # Nhân vật tùy chỉnh
-└── ui/
-    ├── js/            # agent, calendar, character, pet, themes
-    ├── css/
-    └── data/          # Dữ liệu màu phim
-test/                  # Test ngày giờ và lệnh nhanh
-tools/                 # Script dựng dữ liệu và ghi changelog
+├── ui/
+│   ├── js/            # agent, calendar, character, pet, themes (script thường, dùng chung biến toàn cục)
+│   ├── css/
+│   └── data/          # Dữ liệu màu phim (.js, chép nguyên sang out/)
+└── test/              # Test ngày giờ và lệnh nhanh
+tools/                 # build.js, script dựng dữ liệu và ghi changelog
+out/                   # Kết quả biên dịch (git bỏ qua)
 ```
 
 ## Phát triển
 
 ```bash
+npm run build       # src/**/*.ts -> out/ (npm start và npm test tự chạy bước này)
+npm run typecheck   # kiểm tra kiểu: main/preload (strict) và giao diện
 npm test
 ```
 
@@ -89,7 +94,7 @@ Ghi các file vừa sửa vào CHANGELOG bằng `npm run log`.
 
 Mỗi lần push lên `main` hoặc mở pull request, GitHub Actions tự kiểm tra cú pháp và chạy test.
 
-Thêm nhân vật mới: xem hướng dẫn ở đầu file [`src/characters/mochi-cat.js`](src/characters/mochi-cat.js).
+Thêm nhân vật mới: xem hướng dẫn ở đầu file [`src/characters/mochi-cat.ts`](src/characters/mochi-cat.ts).
 
 ## Giới hạn và lộ trình
 

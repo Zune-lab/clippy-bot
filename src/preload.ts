@@ -3,12 +3,12 @@ const { ipcRenderer } = require('electron');
 
 // Trang gọi tắt bot / tắt máy qua sự kiện DOM (trang và preload tách biệt nên không gọi thẳng được)
 window.addEventListener('clippy-sys', (e) => {
-  const w = String(e.detail);
+  const w = String((e as CustomEvent).detail);
   if (w === 'quit' || w === 'shutdown') ipcRenderer.send('sys', w);
 });
 
 // Mở trang web / ứng dụng: chỉ gửi tên, main tự tra trong danh sách cho phép
-window.addEventListener('clippy-open', (e) => ipcRenderer.send('open', String(e.detail)));
+window.addEventListener('clippy-open', (e) => ipcRenderer.send('open', String((e as CustomEvent).detail)));
 
 window.addEventListener('DOMContentLoaded', () => {
   // Chỉ những vùng này bắt chuột; còn lại cho chuột xuyên xuống app bên dưới
@@ -17,8 +17,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Giữ sẵn tham chiếu, khỏi tìm lại DOM mỗi lần kiểm tra
   const flipEl = document.getElementById('flip');
-  let petCv = null;
-  const canvas = () => (petCv && petCv.isConnected ? petCv : (petCv = document.querySelector('#flip canvas')));
+  let petCv: HTMLCanvasElement | null = null;
+  const canvas = () => (petCv && petCv.isConnected ? petCv : (petCv = document.querySelector<HTMLCanvasElement>('#flip canvas')));
 
   // Nhân vật chỉ bắt chuột ở những điểm ảnh có màu (dư 1 điểm ảnh cho dễ bấm); phần trong suốt của khung thì cho xuyên
   // Chỉ đọc 1 lần vùng 3x3 (trước đây 9 lần getImageData, mỗi lần là một lượt đọc ngược từ canvas)
@@ -35,7 +35,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const w = Math.min(cv.width, X + 2) - x0, h = Math.min(cv.height, Y + 2) - y0;
     if (w <= 0 || h <= 0) return false;
     try {
-      const d = cv.getContext('2d').getImageData(x0, y0, w, h).data;
+      const d = cv.getContext('2d')!.getImageData(x0, y0, w, h).data;
       for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
       return false;
     } catch (_) { return true; } // không đọc được điểm ảnh thì cứ cho bắt chuột, tránh nhân vật không bấm được
@@ -49,15 +49,28 @@ window.addEventListener('DOMContentLoaded', () => {
     if (want !== ignoring) { ignoring = want; ipcRenderer.send('ignore', want); }
   };
 
-  ipcRenderer.on('cursor', (_e, x, y) => {
+  ipcRenderer.on('cursor', (_e: unknown, x: number, y: number) => {
     if (x === cx && y === cy) return; // chuột đứng yên: khỏi làm gì (nhân vật đi tới thì vòng kiểm tra bên dưới lo)
     cx = x; cy = y;
+    touch();
     test();
     // nhân vật nhìn theo chuột, kể cả khi chuột đang xuyên qua cửa sổ
     window.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }));
   });
   // nhân vật đi vào chỗ con trỏ đứng yên, hoặc khung chat đóng/mở dưới con trỏ (cửa sổ ẩn thì không cần)
-  setInterval(() => { if (!document.hidden) test(); }, 150);
+  // Kiểm tra thưa dần: 150ms khi chuột vừa động hoặc nhân vật/khung vừa đổi, 600ms khi mọi thứ đứng yên (trước đây luôn 150ms)
+  let activeUntil = 0;
+  const touch = () => { activeUntil = performance.now() + 2000; };
+  const actor = document.querySelector('.actor');
+  const wake = new MutationObserver(touch);
+  if (actor) wake.observe(actor, { attributes: true, attributeFilter: ['style', 'class'] });
+  ['chat', 'aif', 'thm', 'cal'].map((id) => document.getElementById(id)).filter((p): p is HTMLElement => !!p)
+    .forEach((p) => wake.observe(p, { attributes: true, attributeFilter: ['hidden', 'class'] }));
+  const poll = () => {
+    if (!document.hidden) test();
+    setTimeout(poll, performance.now() < activeUntil ? 150 : 600);
+  };
+  poll();
 
   // Phím nhấn ở app khác: cho nhân vật gõ theo (đã tắt khi cửa sổ này đang được focus). Gõ nhanh thì gộp lại, tối đa ~25 lần/giây
   let lastKey = 0;
@@ -73,11 +86,12 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Chuột phải lên nhân vật: mở menu (thoát, kích thước, ...)
   document.addEventListener('contextmenu', (e) => {
-    if (e.target.closest && e.target.closest('.actor')) { e.preventDefault(); ipcRenderer.send('pet-menu'); }
+    const t = e.target as Element | null;
+    if (t && t.closest && t.closest('.actor')) { e.preventDefault(); ipcRenderer.send('pet-menu'); }
   });
 
   // Chỉ xin focus khi có khung cần gõ chữ (chat, cài đặt AI, chủ đề); đóng hết thì trả focus cho app khác
-  const panels = ['chat', 'aif', 'thm'].map((id) => document.getElementById(id)).filter(Boolean);
+  const panels = ['chat', 'aif', 'thm'].map((id) => document.getElementById(id)).filter((p): p is HTMLElement => !!p);
   let needFocus = false;
   const checkFocus = () => {
     const v = panels.some((p) => !p.hidden);
@@ -93,7 +107,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const sendWall = () => {
     if (wallBusy) return;
     wallBusy = true;
-    ipcRenderer.invoke('wallpaper').then((u) => {
+    ipcRenderer.invoke('wallpaper').then((u: string | null) => {
       const force = ++wallTick % 5 === 0;
       if (u && (u !== lastWall || force)) { lastWall = u; window.dispatchEvent(new CustomEvent('clippy-wall', { detail: u })); }
     }).catch(() => {}).finally(() => { wallBusy = false; });
@@ -101,7 +115,7 @@ window.addEventListener('DOMContentLoaded', () => {
   sendWall(); setInterval(sendWall, 60000);
 
   // Lệnh từ menu khay hệ thống = bấm các nút của thanh tác vụ cũ (đang ẩn)
-  ipcRenderer.on('cmd', (_e, id) => {
+  ipcRenderer.on('cmd', (_e: unknown, id: string) => {
     const target = document.getElementById(id);
     if (target) target.click();
   });

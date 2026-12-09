@@ -19,3 +19,6 @@ async function go(v){
   }
   finally{busy=false;ctl=null;A.classList.remove('think');setStatus('Đang rảnh',0);updSend()}
 }
+
+/* go.off: cờ "AI đang tắt", các file khác ghi vào (không phát sinh mã khi chạy) */
+declare namespace go { var off: any }

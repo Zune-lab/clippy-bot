@@ -1,19 +1,13 @@
 // Test phần hiểu ngày giờ tiếng Việt
-const test = require('node:test');
-const assert = require('node:assert');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+import { test } from 'node:test';
+import * as assert from 'node:assert';
+import { loadUi, evalIn } from './helpers/load-ui';
 
-// Code chạy trong trình duyệt (không export), nên nạp bằng vm
-const ctx = vm.createContext({});
-for (const f of ['core/util.js', 'calendar/parser.js']) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/ui/js', f), 'utf8'), ctx);
-}
-const { parse } = ctx;
-const repOf = vm.runInContext('repOf', ctx);
+const ctx = loadUi(['core/util.js', 'calendar/parser.js']);
+const parse = ctx.parse as (s: string) => any;
+const repOf = evalIn<(s: string) => string | undefined>(ctx, 'repOf');
 
-const daysFromNow = ts => Math.round((new Date(ts).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+const daysFromNow = (ts: number) => Math.round((new Date(ts).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
 
 test('"2 ngày nữa họp"', () => {
   const r = parse('2 ngày nữa họp');
@@ -41,11 +35,11 @@ test('nhận ra lịch lặp', () => {
   assert.strictEqual(repOf('hàng tuần họp nhóm'), 'weekly');
 });
 
-const at = s => new Date(parse(s).ts);
-const hhmm = s => [at(s).getHours(), at(s).getMinutes()];
+const at = (s: string) => new Date(parse(s).ts);
+const hhmm = (s: string) => [at(s).getHours(), at(s).getMinutes()];
 
 test('hẹn theo phút và tiếng', () => {
-  for (const [s, min] of [['30 phút nữa uống nước', 30], ['2 tiếng nữa họp', 120], ['1 tiếng rưỡi nữa đi', 90], ['nửa tiếng nữa gọi mẹ', 30]]) {
+  for (const [s, min] of [['30 phút nữa uống nước', 30], ['2 tiếng nữa họp', 120], ['1 tiếng rưỡi nữa đi', 90], ['nửa tiếng nữa gọi mẹ', 30]] as [string, number][]) {
     assert.ok(Math.abs(parse(s).ts - Date.now() - min * 6e4) < 5000, s);
   }
   assert.strictEqual(parse('30 phút nữa nhắc uống nước').title, 'Uống nước');

@@ -16,8 +16,8 @@
   const domHex=im=>{const c=el('canvas');c.width=c.height=40;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,40,40);const d=x.getImageData(0,0,40,40).data;let r=0,g=0,b=0,w=0;for(let i=0;i<d.length;i+=4){const[,sa,l]=rgb2hs(d[i],d[i+1],d[i+2]),k=.05+sa*(1-Math.abs(2*l-1));r+=d[i]*k;g+=d[i+1]*k;b+=d[i+2]*k;w+=k}return'#'+[r,g,b].map(v=>Math.round(v/w).toString(16).padStart(2,'0')).join('')};
   const useWall=url=>{const im=new Image();im.onload=()=>{const hx=domHex(im);if(hx===lastHex&&theme.id==='color')return;lastHex=hx;const[h,sa]=rgb2hs(...rgbOf(hx));theme={id:'color',hue:h,sf:Math.max(.25,Math.min(1,sa*1.1)),follow:fol(),hex:hx};$('tcol').value=hx;applyTheme();showFilm(hx)};im.src=url};
   $('twauto').onchange=()=>{ls.set(AUTO,$('twauto').checked);if($('twauto').checked&&lastWall){lastHex='';useWall(lastWall)}};
-  addEventListener('clippy-wall',e=>{const u=String(e.detail);if(u===lastWall)return;lastWall=u;if($('twauto').checked)useWall(u)});
-  $('tcolgo').onclick=()=>{autoOff();const v=$('tcol').value,[h,sa]=rgb2hs(...[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)));theme={id:'color',hue:h,sf:Math.max(.25,Math.min(1,sa*1.1)),follow:fol(),hex:v};applyTheme();showFilm(v)};
+  addEventListener('clippy-wall',e=>{const u=String((e as CustomEvent).detail);if(u===lastWall)return;lastWall=u;if($('twauto').checked)useWall(u)});
+  $('tcolgo').onclick=()=>{autoOff();const v=$('tcol').value,[h,sa]=rgb2hs(...([1,3,5].map(i=>parseInt(v.slice(i,i+2),16)) as [number,number,number]));theme={id:'color',hue:h,sf:Math.max(.25,Math.min(1,sa*1.1)),follow:fol(),hex:v};applyTheme();showFilm(v)};
   $('treset').onclick=()=>{autoOff();theme={id:'goc',follow:fol()};applyTheme()};
   const domColor=im=>{const c=el('canvas');c.width=c.height=40;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,40,40);const d=x.getImageData(0,0,40,40).data;let sx=0,sy=0,ws=0,ss=0;
     for(let i=0;i<d.length;i+=4){const [h,sa,l]=rgb2hs(d[i],d[i+1],d[i+2]),w=sa*(1-Math.abs(2*l-1));sx+=Math.cos(h*Math.PI/180)*w;sy+=Math.sin(h*Math.PI/180)*w;ss+=sa*w;ws+=w}
@@ -26,7 +26,7 @@
     fr.onload=()=>{const im=new Image();im.onload=()=>{
       const k=Math.min(1,640/im.naturalWidth),c=el('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
       const url=c.toDataURL('image/jpeg',.82);
-      wallImg=new Image();wallImg.onload=()=>{const dc=domColor(wallImg);theme={id:'image',hue:dc.hue,sf:dc.sf,follow:fol()};applyTheme()};wallImg.src=url};im.src=fr.result};fr.readAsDataURL(f)};
+      wallImg=new Image();wallImg.onload=()=>{const dc=domColor(wallImg);theme={id:'image',hue:dc.hue,sf:dc.sf,follow:fol()};applyTheme()};wallImg.src=url};im.src=fr.result as string};fr.readAsDataURL(f)};
   $('thbtn').onclick=()=>{if(th.hidden){closeCmd();hideEl($('aif'));showEl(th);$('thbtn').setAttribute('aria-expanded','true')}else{hideEl(th);$('thbtn').setAttribute('aria-expanded','false')}};
   try{localStorage.removeItem('clippy-wall')}catch(_){}
   const oa=$('aibtn').onclick;$('aibtn').onclick=e=>{hideEl(th);$('thbtn').setAttribute('aria-expanded','false');oa(e)};

@@ -82,3 +82,7 @@ A.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropag
 function submitIn(){const v=$('in').value.trim();if(!v)return;if(choiceRes){$('in').value='';choiceRes(v);return}if(busy)return;$('in').value='';go(v)}
 $('send').onclick=()=>{if(busy&&ai.key&&online()&&!choiceRes){if(ctl)ctl.abort();return}submitIn()};
 $('in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();submitIn()}});
+
+/* thuộc tính phụ gắn vào hàm (không phát sinh mã khi chạy) */
+declare namespace say { var t: any }
+declare namespace loop { var w: any; var o: any }

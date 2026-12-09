@@ -26,7 +26,7 @@ function SZ(b){if(window.__dock)return Math.max(1,Math.round(b/3));const m=windo
 /* đang dock: thu nhỏ vừa chiều cao thanh tác vụ (window.__gbase = cao thanh tác vụ - 1) và đứng giữa thanh, không thò ra ngoài hay chìm xuống mép dưới */
 function petScale(k){const C=CH[k];let s=SZ(C.s||5);if(window.__dock&&window.__gbase>0)while(s>1&&(C.h||16)*s>window.__gbase-3)s--;return s}
 function dockGround(){if(!(window.__gbase>0))return 2;return Math.max(2,Math.floor((window.__gbase+1-(CH[cur].h||16)*petScale(cur))/2))}
-function setPet(k,hi){
+function setPet(k,hi?){
   cur=k;ls.set('clippy-pet3',k);const C=CH[k],s=petScale(k),w=C.w||16,h=C.h||16;
   clip.width=w;clip.height=h;clip.style.width=w*s+'px';clip.style.height=h*s+'px';FL.style.width=w*s+'px';FL.style.height=h*s+'px';A.style.width=w*s+'px';
   if(C.gen)A.dataset.fr=1;else{delete A.dataset.fr;base=build(k)}

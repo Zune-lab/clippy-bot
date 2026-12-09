@@ -11,7 +11,7 @@ const OPEN_NAMES = {
 };
 let timer = null; /* {id, end, label} */
 
-function startTimer(min, label, then) {
+function startTimer(min, label, then?) {
   if (timer) clearTimeout(timer.id);
   timer = { end: Date.now() + min * 6e4, label, id: setTimeout(() => { timer = null; cheerUntil = Date.now() + 4000; say('Hết giờ: ' + label + '!', 15000); if (then) then(); }, min * 6e4) };
 }
@@ -94,7 +94,7 @@ function extraCmd(v) {
 
 /* gõ "/" thì hiện gợi ý lệnh */
 if (typeof document !== 'undefined' && document.getElementById) {
-  const input = document.getElementById('in');
+  const input = document.getElementById('in') as HTMLInputElement | null;
   if (input) input.addEventListener('input', () => {
     const t = input.value.toLowerCase(), box = $('sug');
     if (t[0] !== '/') return;

@@ -1,5 +1,5 @@
 /* Áp chủ đề: sinh bảng màu nhân vật, đổi màu giao diện, vẽ avatar */
-const lookPal=L=>{const o={};if(L.skin){o.s=L.skin;o.d=shade(L.skin,-12);o.b=shade(L.skin,8)}
+const lookPal=(L:any)=>{const o:Record<string,string>={};if(L.skin){o.s=L.skin;o.d=shade(L.skin,-12);o.b=shade(L.skin,8)}
   if(L.hair==='none'&&L.skin){o.H=L.skin;o.h=shade(L.skin,8)}else if(L.hair){o.H=L.hair;o.h=shade(L.hair,14)}
   if(L.top){o.n=L.top;o.N=shade(L.top,12);o.D=shade(L.top,-18)}
   if(L.bottom){o.p=L.bottom;o.P=shade(L.bottom,14);o.u=o.p;o.U=o.P}
@@ -12,7 +12,7 @@ function applyFilmLook(f){const Lc=LOOKS[f[0]],La=LOOKS_AI[f[0]+'|'+f[1]];
   else if(La){ACC=La.accessory&&La.accessory!=='none'?La.accessory:null;HOOD=ACC==='hood';Object.assign(MC,lookPal(La));if(ACC==='sunglasses')MC.l='#0b0b10'}}
 const lumOf=hx=>{const[r,g,b]=rgbOf(hx);return(.299*r+.587*g+.114*b)/255};
 /* từ vài màu gốc của chủ đề, sinh ra bảng màu đầy đủ của nhân vật (áo choàng sáng/tối, đồ lót, bốt, tóc, mắt, da nếu có) */
-function filmChar(F){const c=F.c,o={n:c.robe,r:c.robe,N:shade(c.robe,12),q:shade(c.robe,22),D:shade(c.robe,-20),R:shade(c.robe,-20),c:c.suit,p:c.suit,u:c.suit,P:shade(c.suit,14),U:shade(c.suit,14),w:c.boots,x:shade(c.boots,-20),H:c.hair,h:shade(c.hair,12),e:c.eye};if(c.skin){o.s=c.skin;o.d=shade(c.skin,-12)}return o}
+function filmChar(F){const c=F.c,o:Record<string,string>={n:c.robe,r:c.robe,N:shade(c.robe,12),q:shade(c.robe,22),D:shade(c.robe,-20),R:shade(c.robe,-20),c:c.suit,p:c.suit,u:c.suit,P:shade(c.suit,14),U:shade(c.suit,14),w:c.boots,x:shade(c.boots,-20),H:c.hair,h:shade(c.hair,12),e:c.eye};if(c.skin){o.s=c.skin;o.d=shade(c.skin,-12)}return o}
 const DUNE={sky:['#04040d','#080818','#10102e','#1d1642','#3a1f4e','#6e2f55','#b4455a','#e2774a','#f4ad66'],dust:['#6a4a9a','#8a5aa8','#c27ab0','#e8b0c8'],
   dunes:[['#5a2c4c','#2e1a3e','#8a4a62'],['#b25a45','#5e2b3a','#e08a5a'],['#d98a52','#8a4638','#f5b873']],
   ground:['#f6c07c','#dd9558','#f2b878','#c97a48'],spark:['#ffd27a','#ff9f4a'],rocks:['#a76a58','#6a3640','#4a2530'],worm:true};
@@ -43,7 +43,7 @@ function applyUI(){
   for(const k in v)r.setProperty(k,v[k]);
 }
 function drawAva(){const q=$('cav').getContext('2d');q.clearRect(0,0,24,24);const C=CH[cur];if(C.custom){const a=C.ava||[0,0,Math.min(C.w,24),Math.min(C.h,24)],ox=(24-a[2])>>1,oy=(24-a[3])>>1;q.drawImage(base,a[0],a[1],a[2],a[3],ox,oy,a[2],a[3]);if(C.eyes){q.save();q.translate(ox-a[0],oy-a[1]);paintEyes(q,C,0,0,0);q.restore()}}else if(CH[cur].gen)q.drawImage(me('i0',0,0,0),4,2,24,24,0,0,24,24);else q.drawImage(base,0,0,16,16,4,4,16,16)}
-function applyTheme(keep){
+function applyTheme(keep?){
   applyUI();
   Object.assign(MC,MC0);HOOD=false;ACC=null;if(theme.id!=='goc'&&theme.follow===true){Object.assign(MC,FM[theme.id]?filmChar(FM[theme.id]):outfit());
   if(theme.id==='color'&&theme.hex){const r=nearestFilm(theme.hex,1);if(r.film)applyFilmLook(r.film)}}

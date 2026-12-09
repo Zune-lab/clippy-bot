@@ -13,7 +13,7 @@ const custom = args.filter(a => !a.startsWith('--')).join(' ').trim();
 const git = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8' });
 
 const TYPES = [
-  [/^\.github\//, 'ci'], [/^test\//, 'test'], [/^(README|CHANGELOG)\.md$|^docs\//, 'docs'],
+  [/^\.github\//, 'ci'], [/^src\/test\//, 'test'], [/^(README|CHANGELOG)\.md$|^docs\//, 'docs'],
   [/^src\/characters\//, 'mochi'], [/\.css$|clippy-app\.html$/, 'ui'], [/^tools\/|^package(-lock)?\.json$|^\.githooks\//, 'chore'],
 ];
 function guessMessage(rows) {

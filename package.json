@@ -2,13 +2,16 @@
   "name": "a.i-assistance",
   "version": "1.0.0",
   "description": "Bot kiểu Clippy sống ngay trên màn hình máy: bạn nhắn tiếng Việt bình thường (ví dụ \"2 ngày nữa họp\"), bot hiểu ngày giờ rồi hẹn vào lịch. Có avatar tự đi lại, chớp mắt, nhìn theo con trỏ chuột.",
-  "main": "src/main.js",
+  "main": "out/main.js",
   "scripts": {
-    "test": "node --test",
+    "build": "node tools/build.js",
+    "typecheck": "tsc -p tsconfig.main.json && tsc -p tsconfig.ui.json",
+    "pretest": "npm run build",
+    "test": "node --test \"out/test/*.test.js\"",
+    "prestart": "node tools/setup-hooks.js && npm run build",
     "start": "electron .",
     "log": "node tools/log-change.js",
     "prepare": "node tools/setup-hooks.js",
-    "prestart": "node tools/setup-hooks.js",
     "save": "node tools/auto-commit.js",
     "autocommit": "node tools/auto-commit.js --watch"
   },
@@ -20,5 +23,10 @@
     "electron": "^45.6.0",
     "sharp": "^0.35.6",
     "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
   }
 }

@@ -34,6 +34,8 @@ jobs:
         env:
           TZ: Asia/Ho_Chi_Minh
         run: npm test
+      - name: Biên dịch TypeScript sang out/
+        run: npm run build
       - name: Chuẩn bị đóng gói
         shell: bash
         run: node tools/ci-prepare-build.js

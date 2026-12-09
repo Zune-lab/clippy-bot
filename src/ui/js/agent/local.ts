@@ -1,5 +1,5 @@
 /* Bộ não offline: hiểu lệnh khi không bật AI */
-async function local(s,nl){
+async function local(s,nl?){
   const q=s.toLowerCase().trim();let m;
   const step=async(l,ms=260)=>{const st=addStep(l);await sleep(ms);return st};
   if(pending){

@@ -5,7 +5,7 @@ function render(){
   const now=new Date(),b0=new Date(now);b0.setHours(0,0,0,0);
   const cols=[];for(let i=0;i<7;i++){const d=new Date(b0);d.setDate(b0.getDate()+i);cols.push({d,items:[]})}
   cols.push({later:1,items:[]});
-  evs.forEach(e=>{const diff=Math.floor((day0(e.ts)-b0)/864e5);if(diff>=0)cols[diff<7?diff:7].items.push(e)});
+  evs.forEach(e=>{const diff=Math.floor((day0(e.ts)-b0.getTime())/864e5);if(diff>=0)cols[diff<7?diff:7].items.push(e)});
   const week=cols.slice(0,7).reduce((n,c)=>n+c.items.length,0);
   $('sub').textContent=DOW[now.getDay()]+' '+p2(now.getDate())+'/'+p2(now.getMonth()+1)+'. '+(week?'Bảy ngày tới có '+week+' việc.':'Bảy ngày tới chưa có việc nào.');
   const g=$('wk');g.innerHTML='';

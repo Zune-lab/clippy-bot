@@ -3,7 +3,7 @@
 const push=n=>{const L=$('log');L.append(n);while(L.children.length>60)L.firstChild.remove();L.scrollTop=1e6;return n};
 const addYou=t=>push(el('div','you',t));
 const addSay=t=>push(el('div','say',t));
-function addStep(l){const d=el('div','step'),i=el('i'),s=el('span','',l);d.append(i,s);push(d);return{done(t){d.classList.add('ok');if(t)s.textContent=t},fail(t){d.classList.add('bad');s.textContent=t}}}
+function addStep(l){const d=el('div','step'),i=el('i'),s=el('span','',l);d.append(i,s);push(d);return{done(t?){d.classList.add('ok');if(t)s.textContent=t},fail(t){d.classList.add('bad');s.textContent=t}}}
 function addCard(e){const d=el('div','ecard t'+tone(e.ts));d.append(el('div','tm',fmt(e.ts)),el('div','ti',e.title));if(e.repeat)d.append(el('div','rp',e.repeat==='daily'?'Lặp lại mỗi ngày':'Lặp lại mỗi tuần'));return push(d)}
 function addAsk(q,yes,no){return new Promise(res=>{const d=el('div','ask'),r=el('div','row2'),y=el('button','b1',yes),n=el('button','',no);y.type=n.type='button';r.append(y,n);d.append(el('div','say',q),r);push(d);const fin=v=>{d.classList.add('done');y.disabled=n.disabled=true;res(v)};y.onclick=()=>fin(true);n.onclick=()=>fin(false)})}
 function addChoice(q,opts){return new Promise(res=>{

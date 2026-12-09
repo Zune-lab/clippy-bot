@@ -2,7 +2,7 @@
 /* ---- agent core ---- */
 const near=(ts,id)=>evs.filter(e=>e.id!==id&&Math.abs(e.ts-ts)<36e5).map(e=>e.title+' ('+fmt(e.ts)+')');
 const brief=e=>({id:e.id,title:e.title,when:fmt(e.ts),repeat:e.repeat||'none'});
-function addEv(o){const e={id:uid(),title:o.title,ts:o.ts,remind:o.remind==null?10:o.remind};if(o.repeat)e.repeat=o.repeat;evs.push(e);evs.sort((a,b)=>a.ts-b.ts);save();fresh=e;pushCal();return e}
+function addEv(o){const e:any={id:uid(),title:o.title,ts:o.ts,remind:o.remind==null?10:o.remind};if(o.repeat)e.repeat=o.repeat;evs.push(e);evs.sort((a,b)=>a.ts-b.ts);save();fresh=e;pushCal();return e}
 function freeSlots(off){
   const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+off);const s=d.getTime();let from=s+8*36e5;const to=s+22*36e5;
   if(off===0)from=Math.max(from,Math.ceil(Date.now()/18e5)*18e5);

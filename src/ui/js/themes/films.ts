@@ -14,6 +14,6 @@ const FILMS=[
  {id:'candy',name:'Kẹo ngọt',ui:{card:'#fff0fa',ink:'#3a2548',acc:'#7a5cff',acc2:'#ffffff',soft:'#f0dcff',bar:'#3a2548',n:['#fff3a0','#ffc0e0','#b8f0e0']},c:{robe:'#7ad8c8',suit:'#7a5cff',boots:'#ffb0d8',hair:'#3a2548',eye:'#7a5cff'}}
 ];
 const FM={};FILMS.forEach(f=>FM[f.id]=f);
-const rgbOf=hx=>[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16));
+const rgbOf=(hx:string)=>[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16)) as [number,number,number];
 const shade=(hx,d)=>{const[h,sa,l]=rgb2hs(...rgbOf(hx));return hsl(h,sa*100,l*100+d)};
 const mixHex=(a,b,t)=>{const A=rgbOf(a),B=rgbOf(b);return'#'+A.map((v,i)=>Math.round(v*(1-t)+B[i]*t).toString(16).padStart(2,'0')).join('')};

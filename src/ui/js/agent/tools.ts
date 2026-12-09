@@ -13,7 +13,7 @@ const TOOLS=[
  {name:'ask_user',description:'Hỏi người dùng một câu ngắn với 2-4 lựa chọn bấm nhanh khi thiếu thông tin quan trọng. Người dùng cũng có thể gõ câu trả lời khác. Trả về câu trả lời.',input_schema:{type:'object',properties:{question:STR,options:{type:'array',items:STR,description:'2-4 lựa chọn ngắn'}},required:['question','options']}}];
 const TL={create_events:'Tạo nhiều việc',ask_user:'Hỏi lại bạn',create_event:'Tạo việc',list_events:'Xem lịch',update_event:'Sửa việc',delete_event:'Xóa việc',find_free_time:'Tìm giờ rảnh',remember:'Ghi nhớ',forget:'Quên'};
 const isoLocal=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
-const D=(s,end)=>{if(!s)return end?Infinity:-Infinity;const d=new Date(String(s).length===10?s+(end?'T23:59':'T00:00'):s);return isNaN(d)?(end?Infinity:-Infinity):d.getTime()};
+const D=(s,end)=>{if(!s)return end?Infinity:-Infinity;const d=new Date(String(s).length===10?s+(end?'T23:59':'T00:00'):s);return isNaN(+d)?(end?Infinity:-Infinity):d.getTime()};
 async function runTool(n,a){
   if(n==='create_event'){const ts=new Date(a.start).getTime();if(isNaN(ts))return{error:'start không hợp lệ, cần YYYY-MM-DDTHH:MM'};const e=addEv({title:String(a.title||'Sự kiện'),ts,remind:a.remind_minutes,repeat:a.repeat&&a.repeat!=='none'?a.repeat:undefined});return{ok:true,...brief(e),conflicts:near(ts,e.id)}}
   if(n==='list_events'){const f=D(a.from,0),t=D(a.to,1);return evs.filter(e=>e.ts>=f&&e.ts<=t&&(a.from||e.ts>Date.now()-36e5)).map(brief)}

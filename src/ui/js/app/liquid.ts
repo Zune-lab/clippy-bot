@@ -17,7 +17,7 @@
     });
   }, { passive: true });
   document.addEventListener('pointerdown', e => {
-    const b = e.target.closest && e.target.closest('button');
+    const tg = e.target as HTMLElement, b = tg.closest && tg.closest('button');
     if (!b || b.disabled || !b.closest(PANEL)) return;
     const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, i = document.createElement('i');
     i.className = 'ripple';

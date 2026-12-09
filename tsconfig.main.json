@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "strict": true, "types": ["node"] },
+  "include": ["src/main.ts", "src/preload.ts", "src/open-list.ts", "src/main/**/*.ts", "src/test/**/*.ts"]
+}
