@@ -23,5 +23,5 @@ Cần cho plugin dùng thêm gì thì thêm vào `plugin-api.ts` và `globals.d.
 
 ## Test
 - `parser.test.ts`, `commands.test.ts`: import trực tiếp module thuần (`calendar/parser`, `commands/calc`).
-- `characters.test.ts`: kiểm điểm ảnh thật của Mình nhí (`me()`), dữ liệu Ultron, ảnh đại diện và bộ nhớ đệm của Mochi, bằng canvas giả có bộ đệm (`helpers/pixel-canvas.ts`).
+- `characters.test.ts`: kiểm điểm ảnh thật của Zune (`me()`), dữ liệu Ultron, ảnh đại diện và bộ nhớ đệm của Mochi, bằng canvas giả có bộ đệm (`helpers/pixel-canvas.ts`).
 - `smoke.test.ts`: mở cả `clippy-app.html` bằng jsdom (canvas, localStorage, `document.write` được giả lập) rồi chạy các luồng chính. Không kiểm tra hình ảnh.

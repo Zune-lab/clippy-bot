@@ -9,7 +9,7 @@ const OFFV = new Set(
 );
 const OFFW = new Set(
   (
-    'bot app ung dung hoat chuong trinh clippy mochi minh nhi may tinh laptop pc computer nguon dien ava avatar nhan vat meo ban em no chatbot tro ly pet thu cung ' +
+    'bot app ung dung hoat chuong trinh clippy mochi zune minh nhi may tinh laptop pc computer nguon dien ava avatar nhan vat meo ban em no chatbot tro ly pet thu cung ' +
     'lam on nho hay giup di nhe nha nghe luon ngay cai con nay do gium dum cho toi tao oi e please pls a nhanh thoi bay gio roi da ok xong bye tam biet'
   ).split(' '),
 );

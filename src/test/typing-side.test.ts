@@ -50,7 +50,7 @@ test('nhân vật đang quay mặt trái (hình bị lật ngang): đổi bên �
   await boot;
   const doc = app.win.document,
     pet = app.win.CLIPPY.pet;
-  // Mình nhí nhìn nghiêng nên không bị lật lúc đứng; Ultron thì lật theo hướng quay
+  // Zune nhìn nghiêng nên không bị lật lúc đứng; Ultron thì lật theo hướng quay
   const input = doc.getElementById('in') as HTMLInputElement;
   input.value = 'đổi sang ultron';
   doc.getElementById('send')!.click();

@@ -1,4 +1,4 @@
-// Nét vẽ nhân vật: Mình nhí (me() trong sprites), Ultron (dữ liệu sprite), Mochi (bộ nhớ đệm theo bảng màu, ảnh đại diện).
+// Nét vẽ nhân vật: Zune (me() trong sprites), Ultron (dữ liệu sprite), Mochi (bộ nhớ đệm theo bảng màu, ảnh đại diện).
 // test/GIAO-DIEN.md ghi smoke test không kiểm hình ảnh; file này kiểm điểm ảnh thật bằng canvas giả có bộ đệm (helpers/pixel-canvas).
 import { test, after } from 'node:test';
 import * as assert from 'node:assert';
@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { makePixCanvas, pixelAt } from './helpers/pixel-canvas';
 import { bootApp, wait, type App } from './helpers/boot-app';
 
-// ---- Mình nhí: nạp sprites.js (CommonJS) với document/localStorage giả
+// ---- Zune: nạp sprites.js (CommonJS) với document/localStorage giả
 const g: any = globalThis;
 g.window = g;
 const mem: Record<string, string> = {};
@@ -24,7 +24,7 @@ const find = (c: any, color: string) => {
   return out;
 };
 
-test('Mình nhí nhìn lên: đồng tử cao hơn nhìn thẳng một hàng, nhìn xuống thấp hơn', () => {
+test('Zune nhìn lên: đồng tử cao hơn nhìn thẳng một hàng, nhìn xuống thấp hơn', () => {
   const e = S.MC.e,
     top = (c: any) => Math.min(...find(c, e).map((p) => p[1]));
   const mid = top(S.me('i0', 0, 0, 0)),
@@ -34,24 +34,24 @@ test('Mình nhí nhìn lên: đồng tử cao hơn nhìn thẳng một hàng, nh
   assert.ok(down > mid, 'nhìn xuống thấp hơn');
 });
 
-test('Mình nhí nhìn lên ở dáng nhìn nghiêng cũng đổi (trước đây giống nhìn thẳng)', () => {
+test('Zune nhìn lên ở dáng nhìn nghiêng cũng đổi (trước đây giống nhìn thẳng)', () => {
   const e = S.MC.e,
     top = (c: any) => Math.min(...find(c, e).map((p) => p[1]));
   assert.ok(top(S.me('s0', 0, 0, -1)) < top(S.me('s0', 0, 0, 0)));
 });
 
-test('Mình nhí đi nghiêng: chân xa là quần (tối hơn), không phải màu áo', () => {
+test('Zune đi nghiêng: chân xa là quần (tối hơn), không phải màu áo', () => {
   const c = S.me('s0', 0, 0, 0),
     legRows = ([, y]: number[]) => y >= 34 && y <= 40; // dưới thân, chỉ còn chân
   assert.ok(find(c, S.MC.P).filter(legRows).length > 0, 'có điểm ảnh quần tối ở vùng chân');
   assert.strictEqual(find(c, S.MC.D).filter(legRows).length, 0, 'vùng chân không còn màu áo D');
 });
 
-test('Mình nhí không còn dáng "w" (mã chết đã bỏ): dáng lạ vẽ như đứng, không báo lỗi', () => {
+test('Zune không còn dáng "w" (mã chết đã bỏ): dáng lạ vẽ như đứng, không báo lỗi', () => {
   assert.doesNotThrow(() => S.me('w0', 0, 0, 0));
 });
 
-test('Mình nhí có mũ hoặc vương miện: dáng nhảy mừng và đi nghiêng giữ viền trên (hàng 0 chỉ có viền)', () => {
+test('Zune có mũ hoặc vương miện: dáng nhảy mừng và đi nghiêng giữ viền trên (hàng 0 chỉ có viền)', () => {
   const OUTLINE = S.OL;
   for (const acc of ['hat', 'crown']) {
     S.costume.acc = acc;
@@ -72,7 +72,7 @@ test('Phụ kiện có màu mặc định (A, a, J) nên theme không để sót
   ['A', 'a', 'J'].forEach((k) => assert.ok(S.MC0[k], 'MC0.' + k));
 });
 
-test('Mình nhí: 5 kiểu đầu đều vẽ được ở mọi dáng, đầu trọc không có tóc phía trên mắt, búi và tóc nhọn giữ viền trên khi nhảy', () => {
+test('Zune: 5 kiểu đầu đều vẽ được ở mọi dáng, đầu trọc không có tóc phía trên mắt, búi và tóc nhọn giữ viền trên khi nhảy', () => {
   assert.deepStrictEqual(Object.keys(S.HAIRS), ['short', 'bald', 'bun', 'spiky', 'long']);
   const hairRows = (c: any) => find(c, S.MC.H).filter(([, y]) => y < 12); /* hàng 12 = lông mày (2 + 2 + 8) */
   for (const hair of Object.keys(S.HAIRS)) {
@@ -98,7 +98,31 @@ test('Mình nhí: 5 kiểu đầu đều vẽ được ở mọi dáng, đầu t
   for (const k in S.MEC) delete S.MEC[k];
 });
 
-test('Mình nhí: đầu tròn rộng 16 điểm có tai hai bên, nhìn nghiêng vẫn có mũi và kính', () => {
+test('Zune: tóc đen rối có mái nhọn rủ chạm lông mày (hàng 11), chẻ lệch để hở trán, ở cả dáng thẳng và nghiêng', () => {
+  S.costume.hair = 'short';
+  for (const k in S.MEC) delete S.MEC[k];
+  const H = S.MC.H;
+  for (const pose of ['i0', 'c0', 't0l']) {
+    const c = S.me(pose, 0, 0, 0),
+      oy = pose === 'c0' ? 0 : 2,
+      strandRow = 2 + 7 + oy; /* y + 7 */
+    const xs = find(c, H)
+      .filter(([, y]) => y === strandRow)
+      .map(([x]) => x);
+    assert.ok(xs.length >= 6, pose + ': có các lọn mái chạm lông mày, thấy ' + xs.length);
+    const fore = [...Array(c.width).keys()].filter((x) => pixelAt(c, x, 2 + 5 + oy) === S.MC.s);
+    assert.ok(fore.includes(14) && fore.includes(15), pose + ': hở trán giữa mái (x 14..15)');
+  }
+  const s = S.me('s0', 0, 0, 0);
+  assert.ok(find(s, H).filter(([, y]) => y === 2 + 2 + 6).length >= 5, 'nghiêng: mái rủ nhọn phía mặt');
+});
+
+test('Gọi nhân vật mặc định là Zune, tên cũ "Mình nhí" vẫn là bí danh', () => {
+  assert.strictEqual(S.CH.me.name, 'Zune');
+  assert.ok(S.CH.me.al.includes('minh nhi'));
+});
+
+test('Zune: đầu tròn rộng 16 điểm có tai hai bên, nhìn nghiêng vẫn có mũi và kính', () => {
   S.costume.hair = 'bald';
   for (const k in S.MEC) delete S.MEC[k];
   const c = S.me('i0', 0, 0, 0),
@@ -178,7 +202,7 @@ test('Đổi kiểu đầu bằng câu nói: "đổi tóc búi", "đầu trọc"
       doc.getElementById('send')!.click();
       await wait(250);
     };
-  await say('về mình nhí');
+  await say('về zune');
   await say('đổi tóc búi');
   assert.strictEqual(JSON.parse(app.win.localStorage.getItem('clippy-hair')), 'bun');
   await say('đầu trọc');

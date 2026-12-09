@@ -14,7 +14,7 @@ Những phần dưới đây không chạy được trong môi trường phát t
 ## 2. Phần chỉ có trên Windows
 - [ ] PowerShell theo dõi cửa sổ (watcher): đổi cửa sổ đang dùng, nhân vật phản ứng đúng.
 - [ ] Hook phím và chuột: gõ phím thì nhân vật gõ theo; chuột lướt qua thì mắt nhìn theo.
-- [ ] Gõ đúng bên: ở app khác (Notepad, trình duyệt) gõ riêng `qwert`, rồi riêng `yuiop`, rồi phím cách. Mình nhí, Mochi, Ultron: phím nửa trái thì tay trái (trên màn hình) động, nửa phải thì tay phải, phím cách đổi tay. Thử cả lúc nhân vật vừa quay mặt trái.
+- [ ] Gõ đúng bên: ở app khác (Notepad, trình duyệt) gõ riêng `qwert`, rồi riêng `yuiop`, rồi phím cách. Zune, Mochi, Ultron: phím nửa trái thì tay trái (trên màn hình) động, nửa phải thì tay phải, phím cách đổi tay. Thử cả lúc nhân vật vừa quay mặt trái.
 - [ ] `reg query` hình nền: đổi hình nền Windows, chủ đề theo hình nền cập nhật.
 - [ ] Lối tắt khởi động cùng Windows: bật và tắt trong cài đặt, kiểm tra thư mục Startup.
 - [ ] Thu nhỏ xuống thanh tác vụ: nhân vật đứng giữa thanh, không lệch.

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/minh-nhi.png" alt="Mình nhí" height="200">
+<img src="docs/zune.png" alt="Zune" height="200">
 
 # Clippy Bot
 
@@ -20,8 +20,8 @@ Một nhân vật pixel sống ngay trên màn hình máy tính. Nhắn một c�
 - **Lệnh nhanh không cần AI:** hẹn giờ, pomodoro, ghi chú, tính toán, mở web và ứng dụng
 - **Giao diện liquid glass:** nút nảy kiểu lò xo, gợn sóng khi bấm, vệt sáng theo chuột
 - **Thú cưng trên màn hình:** đi dạo, chớp mắt (Mochi có dáng đi và chạy như mèo), nhìn theo chuột, ngủ gật, thu nhỏ khi có cửa sổ phóng to
-- **Nhiều nhân vật:** Mình nhí (mặc định), Mochi, Ultron, Mèo, Ma, Nấm
-- **Kiểu đầu của Mình nhí:** tóc ngắn, đầu trọc, búi tóc, tóc nhọn, tóc dài; nói `đổi tóc búi`, `đầu trọc`, `đổi đầu` (kiểu kế tiếp) hoặc `danh sách đầu`
+- **Nhiều nhân vật:** Zune (mặc định), Mochi, Ultron, Mèo, Ma, Nấm
+- **Kiểu đầu của Zune:** tóc ngắn, đầu trọc, búi tóc, tóc nhọn, tóc dài; nói `đổi tóc búi`, `đầu trọc`, `đổi đầu` (kiểu kế tiếp) hoặc `danh sách đầu`
 - **Gõ đúng tay:** bạn gõ phím nửa trái bàn phím thì nhân vật gõ tay trái, nửa phải thì tay phải (chỉ biết nửa nào, không biết phím nào)
 - **Chủ đề:** theo màu chọn, ảnh hoặc hình nền; trang phục đổi theo chủ đề là tùy chọn
 - **AI tùy chọn:** Claude hoặc Gemini bằng khóa API của bạn; không có khóa vẫn dùng được chế độ offline
@@ -50,7 +50,7 @@ Bấm vào nhân vật để mở khung chat.
 | `2 ngày nữa họp` | Tạo lịch "Họp" sau 2 ngày |
 | `mai 3 giờ chiều đi học` | Tạo lịch lúc 15:00 ngày mai |
 | `đổi sang mochi` | Đổi nhân vật |
-| `đổi tóc búi`, `đầu trọc` | Đổi kiểu đầu của Mình nhí |
+| `đổi tóc búi`, `đầu trọc` | Đổi kiểu đầu của Zune |
 | `30 phút nữa uống nước` | Nhắc sau 30 phút |
 | `hẹn giờ 10 phút`, `pomodoro` | Đếm ngược |
 | `ghi chú mua pin`, `xem ghi chú` | Ghi chú nhanh |
@@ -114,7 +114,8 @@ Xem [lịch sử thay đổi](CHANGELOG.md).
 Mỗi việc làm xong được ghi ở đây (bản chi tiết theo từng commit nằm trong [CHANGELOG](CHANGELOG.md)).
 
 - **2026-12-09** Vẽ lại Ultron theo ảnh phim (40 x 64, trước là 24 x 40): sọ nứt đỏ, mặt nạ thon, cáp hai bên má, vai tròn lộ lõi đỏ, ngực có tấm kính và dải đồng, sống lưng đèn đỏ, gối đỏ, vuốt chân. Sprite sinh từ `tools/gen-ultron.js`.
-- **2026-12-09** Mình nhí: nhìn lên có đổi (cả dáng nhìn thẳng và nhìn nghiêng), chân xa khi đi nghiêng dùng màu quần tối thay vì màu áo, bỏ mã chết (dáng `w`, bảng `WALK`).
+- **2026-12-09** Đổi tên nhân vật mặc định từ "Mình nhí" thành **Zune** (câu lệnh `về mình nhí` vẫn dùng được), vẽ lại tóc đen rối có mái nhọn và chẻ lệch theo ảnh Zune, đổi màu tóc sang đen, thay ảnh minh họa README bằng `docs/zune.png`.
+- **2026-12-09** Zune: nhìn lên có đổi (cả dáng nhìn thẳng và nhìn nghiêng), chân xa khi đi nghiêng dùng màu quần tối thay vì màu áo, bỏ mã chết (dáng `w`, bảng `WALK`).
 - **2026-12-09** Mochi: ảnh đại diện lấy từ khung đứng yên vẽ bằng code (cùng nét với lúc chạy), bộ nhớ đệm khung dáng đi và dáng đứng/gõ tự làm mới khi đổi bảng màu.
 - **2026-12-09** Thêm `src/test/characters.test.ts` (kiểm điểm ảnh thật qua canvas giả `helpers/pixel-canvas.ts`): 33 test qua.
 

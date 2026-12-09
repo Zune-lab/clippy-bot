@@ -1,9 +1,9 @@
-/* Nhân vật “Mình nhí” vẽ bằng code, bảng nhân vật CH và nhân vật tùy chỉnh từ characters/ */
+/* Nhân vật “Zune” vẽ bằng code, bảng nhân vật CH và nhân vật tùy chỉnh từ characters/ */
 import { el, ls } from '../core/util';
-/* ---- pixel character "Mình nhí", drawn procedurally, one frame per pose ---- */
+/* ---- pixel character "Zune", drawn procedurally, one frame per pose ---- */
 export const MC = {
-  H: '#1c1b33',
-  h: '#3b3d66',
+  H: '#17161f',
+  h: '#3d3e4e',
   s: '#f6cfa9',
   d: '#dba982',
   g: '#12121f',
@@ -36,7 +36,7 @@ export const MC0 = Object.assign({}, MC);
 export const MW = 34,
   MH = 46,
   MEC = {};
-/* kiểu đầu (tóc) của Mình nhí: đổi bằng câu nói “đổi đầu”, “đổi tóc búi”, “đầu trọc”… */
+/* kiểu đầu (tóc) của Zune: đổi bằng câu nói “đổi đầu”, “đổi tóc búi”, “đầu trọc”… */
 export const HAIRS = {
   short: { name: 'Tóc ngắn', al: ['ngan', 'mac dinh', 'goc'] },
   bald: { name: 'Đầu trọc', al: ['troc', 'khong toc', 'dau tron'] },
@@ -146,15 +146,35 @@ export function me(p, cl, ex, ey) {
       R(23, y + 4, 2, 13, 'H');
     }
     if (costume.hair !== 'bald') {
+      /* tóc đen rối của Zune: khối tóc dày, mái chẻ lệch giữa, vài lọn nhọn rủ xuống chạm lông mày, tóc mai che đỉnh tai */
       R(11, y, 10, 1, 'H');
       R(9, y + 1, 14, 1, 'H');
       R(8, y + 2, 16, 3, 'H');
+      R(7, y + 3, 1, 2, 'H');
+      R(24, y + 3, 1, 2, 'H');
       R(11, y + 1, 4, 1, 'h');
       R(17, y + 2, 3, 1, 'h');
-      R(8, y + 5, 9, 1, 'H');
-      R(20, y + 5, 4, 1, 'H');
-      R(8, y + 6, 2, 3, 'H');
-      R(22, y + 6, 2, 3, 'H');
+      R(21, y + 3, 2, 1, 'h');
+      R(9, y + 3, 2, 1, 'h');
+      R(8, y + 5, 6, 1, 'H');
+      R(16, y + 5, 8, 1, 'H');
+      for (const [x0, w] of [
+        [8, 3],
+        [11, 3],
+        [16, 3],
+        [21, 3],
+      ])
+        R(x0, y + 6, w, 1, 'H');
+      for (const [x0, w] of [
+        [8, 2],
+        [12, 2],
+        [17, 2],
+        [22, 2],
+      ])
+        R(x0, y + 7, w, 1, 'H');
+      R(8, y + 8, 1, 1, 'H');
+      R(23, y + 8, 1, 1, 'H');
+      R(13, y + 6, 1, 1, 'h');
     }
     if (costume.hair === 'bun') {
       R(14, y - 2, 4, 2, 'H');
@@ -350,10 +370,15 @@ export function me(p, cl, ex, ey) {
       RH(11, ys, 9, 1, 'H');
       RH(10, ys + 1, 11, 1, 'H');
       RH(9, ys + 2, 13, 3, 'H');
+      RH(8, ys + 3, 1, 2, 'H');
       RH(12, ys + 1, 4, 1, 'h');
       RH(16, ys + 2, 3, 1, 'h');
       RH(9, ys + 5, 12, 1, 'H');
       RH(9, ys + 6, 4, 3, 'H');
+      /* mái rủ nhọn phía mặt */
+      RH(14, ys + 6, 2, 1, 'H');
+      RH(17, ys + 6, 3, 1, 'H');
+      RH(14, ys + 7, 1, 1, 'H');
     }
     if (costume.hair === 'bun') {
       RH(8, ys - 2, 4, 3, 'H');
@@ -431,7 +456,7 @@ const F = 'o' + 'b'.repeat(14) + 'o',
   MO = 'o' + 'b'.repeat(6) + 'oo' + 'b'.repeat(6) + 'o',
   BD = '.o' + 'b'.repeat(12) + 'o.';
 export const CH = {
-  me: { name: 'Mình nhí', al: ['ban dau', 'mac dinh'], gen: 1, w: MW, h: MH, s: 3, sf: 1 },
+  me: { name: 'Zune', al: ['minh nhi', 'ban dau', 'mac dinh'], gen: 1, w: MW, h: MH, s: 3, sf: 1 },
   cat: {
     name: 'Mèo',
     al: ['meo hong'],

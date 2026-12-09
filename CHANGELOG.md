@@ -270,3 +270,4 @@
 51. **Thay đổi** (`README.md`, `package.json`, `src/characters/ultron.ts`, `src/characters/mochi-pose.ts`, `src/characters/mochi-walk.ts`, `src/ui/js/character/sprites.ts`, +8 file khác): vẽ lại Ultron 40x64, sửa nốt lỗi nhân vật, thêm test điểm ảnh
 52. **Thay đổi** (`README.md`, `docs/GIAO-DIEN.md`, `docs/KIEM-TRA-THU-CONG.md`, `package.json`, `src/characters/mochi-pose.ts`, `src/characters/mochi-walk.ts`, +8 file khác): fix some model error and update ultron model
 53. **Thay đổi** (`README.md`, `src/test/characters.test.ts`, `src/ui/js/character/sprites.ts`, `src/ui/js/commands/avatar.ts`): update model
+54. **Thay đổi** (`README.md`, `docs/GIAO-DIEN.md`, `docs/KIEM-TRA-THU-CONG.md`, `docs/minh-nhi.png`, `docs/zune.png`, `src/test/characters.test.ts`, +4 file khác): change default model name and hair

@@ -5,7 +5,7 @@ import { cur, hooks, resetPose, setPet } from '../character/render';
 import { drawAva } from '../themes/engine';
 import { ls } from '../core/util';
 import { addSay, setChips } from '../agent/panel';
-/* ---- đổi nhân vật bằng câu nói: "đổi ava", "đổi sang mochi", "danh sách ava", "về mình nhí" ---- */
+/* ---- đổi nhân vật bằng câu nói: "đổi ava", "đổi sang mochi", "danh sách ava", "về zune" ---- */
 export const nz = (s) =>
   String(s)
     .toLowerCase()
@@ -17,7 +17,7 @@ export const nz = (s) =>
     .trim();
 late.nz = nz;
 const chKeys = (k) => [k, CH[k].name, ...(CH[k].alias || []), ...(CH[k].al || [])].map(nz).filter(Boolean);
-/* ---- kiểu đầu của Mình nhí: "đổi đầu", "đổi tóc búi", "đầu trọc", "danh sách đầu" ---- */
+/* ---- kiểu đầu của Zune: "đổi đầu", "đổi tóc búi", "đầu trọc", "danh sách đầu" ---- */
 const hairKeys = Object.keys(HAIRS);
 const hairOf = (t) =>
   hairKeys.find((k) =>
@@ -40,7 +40,7 @@ export function headCmd(q) {
     /^(?:danh sach|liet ke|xem|cac)\s+(?:kieu\s+)?(?:dau|toc)$|^(?:kieu\s+)?(?:dau|toc)\s+(?:nao|gi)$/.test(q)
   ) {
     addSay(
-      'Kiểu đầu của Mình nhí: ' +
+      'Kiểu đầu của Zune: ' +
         hairKeys.map((k) => HAIRS[k].name + (k === costume.hair ? ' (đang dùng)' : '')).join(', ') +
         '. Nói “đổi đầu” và tên kiểu, ví dụ “đổi tóc búi”.',
     );
