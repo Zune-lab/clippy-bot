@@ -13,6 +13,7 @@
 - Bỏ tự ghi nhật ký mỗi lần `npm start` (gỡ `prestart`); chỉ ghi khi chạy `npm run log`.
 - CHANGELOG tự thêm dòng mới sau mỗi commit (hook `commit-msg`, `tools/changelog-commit.js`).
 - Thêm: tự ghi changelog bằng hook
+- update chatbox ui
 
 ### 
 2026-12-08 18:59
