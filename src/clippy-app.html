@@ -40,6 +40,19 @@
     <feColorMatrix in="ring" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .7 0" result="rim"/>
     <feMerge><feMergeNode in="goo"/><feMergeNode in="hl1"/><feMergeNode in="hl2"/><feMergeNode in="rim"/></feMerge>
   </filter>
+  <filter id="lgb" x="-8%" y="-12%" width="116%" height="124%" color-interpolation-filters="sRGB">
+    <!-- viền kính cho nút: ánh sáng từ trên-trái, hắt lại ở dưới-phải -->
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="h"/>
+    <feSpecularLighting in="h" surfaceScale="5" specularConstant="1.5" specularExponent="22" lighting-color="#ffffff" result="a">
+      <feDistantLight azimuth="235" elevation="28"/>
+    </feSpecularLighting>
+    <feComposite in="a" in2="SourceAlpha" operator="in" result="a1"/>
+    <feSpecularLighting in="h" surfaceScale="5" specularConstant=".9" specularExponent="22" lighting-color="#ffffff" result="b">
+      <feDistantLight azimuth="55" elevation="28"/>
+    </feSpecularLighting>
+    <feComposite in="b" in2="SourceAlpha" operator="in" result="b1"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="a1"/><feMergeNode in="b1"/></feMerge>
+  </filter>
 </svg>
   <aside class="cal" id="cal" hidden aria-label="Lịch tuần">
     <header><h1>Lịch tuần</h1><p id="sub"></p>

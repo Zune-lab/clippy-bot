@@ -23,3 +23,41 @@
 
 .agent header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
 @media(prefers-reduced-transparency:reduce){.agent{--ga:1}}
+
+/* ===== Nút liquid glass: chip gợi ý, nút lựa chọn, Gửi, đóng/xóa, huy hiệu ===== */
+.chips button,.ask button,.opts button,.cmdline button,#cclose,#cclear,.badge{
+  position:relative;isolation:isolate;overflow:visible;background:none!important;
+  border-color:transparent!important;box-shadow:0 8px 14px -8px var(--gd)!important;
+  backdrop-filter:none;
+}
+/* thân kính: màu trong + vệt sáng cong ở nửa trên, rồi đi qua bộ lọc #lgb để có viền dày */
+.chips button::before,.ask button::before,.opts button::before,.cmdline button::before,#cclose::before,#cclear::before,.badge::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:
+    radial-gradient(120% 70% at 28% 0%,var(--gh),transparent 62%),
+    linear-gradient(180deg,var(--gs),var(--gl) 55%,var(--gs)),
+    color-mix(in srgb,var(--soft) 78%,var(--card));
+  filter:url(#lgb);transition:filter .3s,opacity .3s,transform .5s var(--spring);
+}
+/* nút chính (Gửi, Có/Đồng ý): kính nhuộm màu nhấn */
+.cmdline button::before,.ask button.b1::before{
+  background:
+    radial-gradient(110% 70% at 30% 0%,rgba(255,255,255,.55),transparent 60%),
+    linear-gradient(180deg,rgba(255,255,255,.22),transparent 50%,rgba(255,255,255,.12)),
+    var(--acc);
+}
+.cmdline button.stop::before{background:radial-gradient(110% 70% at 30% 0%,rgba(255,255,255,.5),transparent 60%),#d4503a}
+.badge.on::before{background:radial-gradient(120% 80% at 30% 0%,rgba(255,255,255,.6),transparent 62%),var(--ok)}
+/* nút tròn đóng/xóa: chỉ hiện kính khi rê chuột, để thanh tiêu đề đỡ rối */
+#cclose::before,#cclear::before{opacity:0;transform:scale(.7)}
+#cclose,#cclear{box-shadow:none!important}
+#cclose:hover::before,#cclear:hover::before,#cclose:focus-visible::before,#cclear:focus-visible::before{opacity:1;transform:none}
+#cclose:hover,#cclear:hover{box-shadow:0 8px 14px -8px var(--gd)!important}
+/* rê chuột: kính sáng và dày hơn, bấm: lún xuống */
+.chips button:hover:not(:disabled)::before,.ask button:hover:not(:disabled)::before,.opts button:hover:not(:disabled)::before,.cmdline button:hover:not(:disabled)::before{filter:url(#lgb) brightness(1.08) saturate(1.15)}
+.chips button:active::before,.ask button:active::before,.opts button:active::before,.cmdline button:active::before{transform:scale(.96)}
+/* ô nhập: máng kính lõm */
+.cmdline{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 9%,transparent),color-mix(in srgb,var(--card) 45%,transparent))!important;
+  border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)!important;
+  box-shadow:inset 0 2px 6px color-mix(in srgb,var(--ink) 16%,transparent),inset 0 -1.5px 0 var(--gh),0 1px 0 var(--gh)!important}
+.cmdline:focus-within{box-shadow:inset 0 2px 6px color-mix(in srgb,var(--ink) 16%,transparent),inset 0 -1.5px 0 var(--gh),0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)!important}
