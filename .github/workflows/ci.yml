@@ -4,15 +4,51 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# Push mới lên cùng nhánh thì hủy lần chạy cũ đang dở
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   test:
-    runs-on: windows-latest
+    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        node: [22, 24]
     env:
       TZ: Asia/Ho_Chi_Minh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Kiểm tra cú pháp .js
+        shell: bash
+        run: git ls-files '*.js' '*.mjs' | while read -r f; do node --check "$f" || exit 1; done
+      - name: Kiểm tra file .json hợp lệ
+        shell: bash
+        run: |
+          git ls-files '*.json' | while read -r f; do
+            node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8").replace(/^\uFEFF/, ""))' "$f" || { echo "::error file=$f::JSON không hợp lệ"; exit 1; }
+          done
+      - name: Chạy test
+        run: npm test
+
+  security:
+    name: Bảo mật
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,7 +56,32 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Kiểm tra cú pháp
+      - name: Quét khóa bí mật trong code
+        run: |
+          if git grep -nIE 'AIza[0-9A-Za-z_-]{35}|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{40,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' -- . ':!package-lock.json'; then
+            echo "::error::Có vẻ có khóa bí mật trong code. Xóa khỏi repo và đổi khóa mới."
+            exit 1
+          fi
+      - name: npm audit (chỉ báo, không chặn)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
+  build:
+    name: Thử đóng gói Windows
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Đưa electron sang devDependencies (electron-builder bắt buộc, chỉ trong CI)
         shell: bash
-        run: git ls-files '*.js' | while read -r f; do node --check "$f" || exit 1; done
-      - run: npm test
+        run: node tools/ci-prepare-build.js
+      # --dir: chỉ dựng thư mục chạy được, không làm bộ cài, để nhanh; bắt lỗi cấu hình sớm
+      - name: electron-builder --dir
+        shell: bash
+        run: npx --yes electron-builder@26 --win --x64 --dir --publish never

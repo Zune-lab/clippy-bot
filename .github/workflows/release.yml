@@ -1,0 +1,57 @@
+name: Release
+
+# Phát hành: đẩy tag dạng v1.0.1 (xem README) hoặc bấm "Run workflow" để chỉ dựng bộ cài thử.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Dựng bộ cài Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Tag phải khớp version trong package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "refs/tags/v$v" != "$GITHUB_REF" ]; then
+            echo "::error::Tag $GITHUB_REF không khớp version $v trong package.json. Chạy 'npm version patch' rồi push tag."
+            exit 1
+          fi
+      - name: Chạy test
+        env:
+          TZ: Asia/Ho_Chi_Minh
+        run: npm test
+      - name: Chuẩn bị đóng gói
+        shell: bash
+        run: node tools/ci-prepare-build.js
+      - name: Dựng bộ cài
+        shell: bash
+        run: npx --yes electron-builder@26 --win --x64 --publish never
+      - name: Soạn ghi chú phát hành từ CHANGELOG
+        shell: bash
+        run: node tools/release-notes.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clippy-bot-windows
+          path: dist/*.exe
+          if-no-files-found: error
+      - name: Tạo GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
+          body_path: release-notes.md
+          generate_release_notes: true

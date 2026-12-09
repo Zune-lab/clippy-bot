@@ -11,6 +11,7 @@ files:
   - "!node_modules/uiohook-napi/prebuilds/{darwin,linux}*/**"
   - "!node_modules/uiohook-napi/prebuilds/win32-arm64/**"
   - "!node_modules/uiohook-napi/{src,libuiohook}/**"
+artifactName: clippy-bot-${version}-setup.${ext}
 asar: true
 asarUnpack:
   - "**/node_modules/uiohook-napi/**"
@@ -18,7 +19,7 @@ win:
   target:
     - target: nsis
       arch: [x64]
-  icon: build/icon.ico
+  icon: icon.ico
 nsis:
   oneClick: true
   perMachine: false

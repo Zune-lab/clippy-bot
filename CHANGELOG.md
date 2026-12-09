@@ -259,3 +259,4 @@
 40. **Thêm** (`tools/changelog-commit.js`, `tools/migrate-changelog.js`): đánh số changelog tự động
 41. **Thay đổi**: fix changelog
 42. **Thay đổi** (`.githooks/post-commit`, `package.json`, `tools/auto-commit.js`, `tools/changelog-commit.js`): add a auto commit
+43. **CI** (`.github/dependabot.yml`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `electron-builder.yml`, `tools/ci-prepare-build.js`, `tools/release-notes.js`): CI/CD mạnh hơn, thêm release tự động
