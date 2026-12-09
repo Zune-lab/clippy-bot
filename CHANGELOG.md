@@ -257,3 +257,4 @@
 38. **Bỏ tự ghi nhật ký mỗi lần `npm start`** (`package.json`): gỡ `prestart`; chỉ ghi khi chạy `npm run log`.
 39. **Liquid glass thật cho khung chat và các nút** (`src/ui/css/liquid-glass.css`, `src/clippy-app.html`): khung chat dựng bằng bộ lọc SVG, thân khung nối với giọt đuôi bằng cổ mềm và có viền kính dày (sáng trên-trái, hắt lại dưới-phải); khung đặc (`--ga:1`) vì cửa sổ trong suốt không làm mờ được màn hình thật. Nút gợi ý, Gửi, Có/Không, huy hiệu, đóng/xóa thành viên kính; ô nhập thành máng lõm.
 40. **Thêm** (`tools/changelog-commit.js`, `tools/migrate-changelog.js`): đánh số changelog tự động
+41. **Thay đổi**: fix changelog
