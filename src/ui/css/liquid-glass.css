@@ -1,0 +1,25 @@
+/* Liquid glass thật cho khung chat (nạp sau motion.css).
+   Cửa sổ app trong suốt nên không làm mờ/khúc xạ được màn hình thật; thay vào đó kính được dựng bằng bộ lọc SVG #lg:
+   gộp giọt (metaball) giữa thân khung và giọt đuôi, rồi tạo viền dày bằng ánh sáng phản xạ (specular) từ trên-trái và dưới-phải.
+   Chỉnh độ trong ở --ga (nhỏ hơn thì trong hơn nhưng chữ phía sau lộ ra, nên mặc định gần đặc). */
+.agent{
+  --ga:1; --r:30px; --tail:16px;
+  background:none;border-color:transparent;box-shadow:none;border-radius:var(--r);
+  isolation:isolate;overflow:visible;
+}
+.agent::after{content:none}
+
+/* lớp kính: thân + giọt đuôi, đi qua bộ lọc #lg */
+.lg{position:absolute;inset:0 0 calc(var(--tail) * -1) 0;z-index:-2;pointer-events:none;
+  filter:url(#lg) drop-shadow(0 12px 18px color-mix(in srgb,var(--gd) 55%,transparent));opacity:var(--ga)}
+.lg-b,.lg-t{position:absolute;display:block}
+.lg-b{inset:0 0 var(--tail) 0;border-radius:var(--r);
+  background:linear-gradient(172deg,color-mix(in srgb,var(--card) 82%,#fff),var(--card) 38%,var(--soft))}
+.lg-t{left:var(--tx,50%);bottom:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--soft)}
+
+/* vệt sáng theo con trỏ (liquid.js cập nhật --mx, --my), nằm trên kính, dưới chữ */
+.agent::before{content:"";position:absolute;inset:0 0 var(--tail) 0;z-index:-1;border-radius:var(--r);pointer-events:none;
+  background:radial-gradient(240px circle at var(--mx) var(--my),var(--gs),transparent 70%)}
+
+.agent header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
+@media(prefers-reduced-transparency:reduce){.agent{--ga:1}}
