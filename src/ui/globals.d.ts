@@ -1,6 +1,4 @@
 // Biến toàn cục do dữ liệu (src/ui/data/*.js) và preload tạo ra, không nằm trong file .ts nào.
-declare var FILMDB: any;
-declare var LOOKS_AI: any;
 declare var CLIPPY_CHARS: any[];
 /* Hợp đồng cho plugin nhân vật (src/characters/*.ts), do src/ui/js/app/plugin-api.ts tạo ra */
 declare var CLIPPY: {

@@ -7,8 +7,6 @@ import './character/sprites';
 import './character/render';
 import './themes/palette';
 import './themes/films';
-import './themes/looks';
-import './themes/film-match';
 import './themes/engine';
 import './calendar/parser';
 import './calendar/panel';

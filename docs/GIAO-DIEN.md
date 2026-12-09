@@ -4,7 +4,7 @@
 - Mã giao diện viết bằng module `import/export`. Điểm vào là `src/ui/js/main.ts`: file này import các file theo đúng thứ tự chạy lúc khởi động. Thêm file mới thì thêm một dòng import vào đó.
 - `tools/build.js` dùng esbuild gom `main.ts` thành một file `out/ui/app.js` (IIFE) và nạp bằng một thẻ `<script>`, nên không phải cấu hình CORS hay CSP cho module trên `file://`.
 - Mỗi file `ui/js` cũng được chuyển riêng sang CommonJS trong `out/ui/js/` chỉ để test import trực tiếp. Các file này không dùng lúc chạy và electron-builder bỏ qua.
-- Trong `clippy-app.html`, dữ liệu phim (`film-db`, `film-looks-ai`) nạp trước `app.js`; plugin nhân vật (`characters/index.js`) cũng nạp trước.
+- Trong `clippy-app.html`, plugin nhân vật (`characters/index.js`) cũng nạp trước.
 
 ## Trạng thái dùng chung (core/state.ts và vài file khác)
 Không dùng biến toàn cục rời. Các file khác đọc và ghi qua object có tên:

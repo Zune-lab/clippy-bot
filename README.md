@@ -20,7 +20,7 @@ Một nhân vật pixel sống ngay trên màn hình máy tính. Nhắn một c�
 - **Lệnh nhanh không cần AI:** hẹn giờ, pomodoro, ghi chú, tính toán, mở web và ứng dụng
 - **Giao diện liquid glass:** nút nảy kiểu lò xo, gợn sóng khi bấm, vệt sáng theo chuột
 - **Thú cưng trên màn hình:** đi dạo, chớp mắt (Mochi có dáng đi và chạy như mèo), nhìn theo chuột, ngủ gật, thu nhỏ khi có cửa sổ phóng to
-- **Nhiều nhân vật:** Zune (mặc định), Mochi, Ultron, Mèo, Ma, Nấm
+- **Nhiều nhân vật:** Zune (mặc định), Mochi, Ultron, Ma
 - **Kiểu đầu của Zune:** tóc ngắn, đầu trọc, búi tóc, tóc nhọn, tóc dài; nói `đổi tóc búi`, `đầu trọc`, `đổi đầu` (kiểu kế tiếp) hoặc `danh sách đầu`
 - **Gõ đúng tay:** bạn gõ phím nửa trái bàn phím thì nhân vật gõ tay trái, nửa phải thì tay phải (chỉ biết nửa nào, không biết phím nào)
 - **Chủ đề:** theo màu chọn, ảnh hoặc hình nền; trang phục đổi theo chủ đề là tùy chọn
@@ -79,7 +79,6 @@ src/                   # Mã nguồn TypeScript (biên dịch sang out/, không 
 ├── ui/
 │   ├── js/            # agent, calendar, character, pet, themes (module import/export, main.ts là điểm vào, xem docs/GIAO-DIEN.md)
 │   ├── css/
-│   └── data/          # Dữ liệu màu phim (.js, chép nguyên sang out/)
 └── test/              # Test ngày giờ, lệnh nhanh, và smoke test mở cả giao diện bằng jsdom
 tools/                 # build.js, script dựng dữ liệu và ghi changelog
 out/                   # Kết quả biên dịch (git bỏ qua)

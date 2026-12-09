@@ -2,8 +2,6 @@
 import { $, el, ls } from '../core/util';
 import { PRESETS, rgb2hs, themeState } from '../themes/palette';
 import { FILMS, rgbOf } from '../themes/films';
-import { LOOKS } from '../themes/looks';
-import { nearestFilm } from '../themes/film-match';
 import { applyTheme } from '../themes/engine';
 import { hideEl, showEl } from '../calendar/panel';
 import { closeCmd } from '../agent/panel';
@@ -35,27 +33,9 @@ import { closeCmd } from '../agent/panel';
     };
     sw.append(b);
   });
-  const showFilm = (v) => {
-    const r = nearestFilm(v, 1),
-      q = r.d < 10 ? 'rất gần' : r.d < 25 ? 'gần' : 'còn xa',
-      L = LOOKS[r.film[0]];
-    $('tfilm').textContent =
-      'Diện mạo theo phim: ' +
-      r.film[0] +
-      ' (' +
-      r.film[1] +
-      ') · ΔE ' +
-      r.d.toFixed(1) +
-      ' (' +
-      q +
-      ')' +
-      (L ? ' · ' + L.note : '');
-  };
-  $('tcol').oninput = () => showFilm($('tcol').value);
   if (themeState.theme.id === 'color' && themeState.theme.hex) {
     $('tcol').value = themeState.theme.hex;
   }
-  showFilm($('tcol').value);
   const fol = () => $('tfol').checked;
   $('tfol').checked = themeState.theme.follow === true;
   $('tfol').onchange = () => {
@@ -115,7 +95,6 @@ import { closeCmd } from '../agent/panel';
       };
       $('tcol').value = hx;
       applyTheme();
-      showFilm(hx);
     };
     im.src = url;
   };
@@ -146,7 +125,6 @@ import { closeCmd } from '../agent/panel';
       hex: v,
     };
     applyTheme();
-    showFilm(v);
   };
   $('treset').onclick = () => {
     autoOff();

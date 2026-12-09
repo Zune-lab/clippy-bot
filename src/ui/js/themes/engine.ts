@@ -4,63 +4,6 @@ import { CH, MC, MC0, MEC, costume, me } from '../character/sprites';
 import { base, cur, hooks, paintEyes, resetPose } from '../character/render';
 import { hsl, rgba, themeState } from './palette';
 import { FM, mixHex, rgbOf, shade } from './films';
-import { LOOKS } from './looks';
-import { nearestFilm } from './film-match';
-const lookPal = (L: any) => {
-  const o: Record<string, string> = {};
-  if (L.skin) {
-    o.s = L.skin;
-    o.d = shade(L.skin, -12);
-    o.b = shade(L.skin, 8);
-  }
-  if (L.hair === 'none' && L.skin) {
-    o.H = L.skin;
-    o.h = shade(L.skin, 8);
-  } else if (L.hair) {
-    o.H = L.hair;
-    o.h = shade(L.hair, 14);
-  }
-  if (L.top) {
-    o.n = L.top;
-    o.N = shade(L.top, 12);
-    o.D = shade(L.top, -18);
-  }
-  if (L.bottom) {
-    o.p = L.bottom;
-    o.P = shade(L.bottom, 14);
-    o.u = o.p;
-    o.U = o.P;
-  }
-  if (L.shoes) {
-    o.w = L.shoes;
-    o.x = shade(L.shoes, -20);
-  }
-  if (L.eyes) o.e = L.eyes;
-  if (L.accColor) {
-    o.A = L.accColor;
-    o.a = shade(L.accColor, -18);
-    o.J = shade(L.accColor, 25);
-    o.r = o.A;
-    o.R = o.a;
-    o.q = o.J;
-  }
-  return o;
-};
-function applyFilmLook(f) {
-  const Lc = LOOKS[f[0]],
-    La = LOOKS_AI[f[0] + '|' + f[1]];
-  if (Lc) {
-    costume.hood = !!Lc.hood;
-    costume.acc = costume.hood ? 'hood' : null;
-    const { hood, note, ...c } = Lc;
-    Object.assign(MC, c);
-  } else if (La) {
-    costume.acc = La.accessory && La.accessory !== 'none' ? La.accessory : null;
-    costume.hood = costume.acc === 'hood';
-    Object.assign(MC, lookPal(La));
-    if (costume.acc === 'sunglasses') MC.l = '#0b0b10';
-  }
-}
 const lumOf = (hx) => {
   const [r, g, b] = rgbOf(hx);
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
@@ -256,10 +199,6 @@ export function applyTheme(keep?) {
   costume.acc = null;
   if (themeState.theme.id !== 'goc' && themeState.theme.follow === true) {
     Object.assign(MC, FM[themeState.theme.id] ? filmChar(FM[themeState.theme.id]) : outfit());
-    if (themeState.theme.id === 'color' && themeState.theme.hex) {
-      const r = nearestFilm(themeState.theme.hex, 1);
-      if (r.film) applyFilmLook(r.film);
-    }
   }
   for (const k in MEC) delete MEC[k];
   drawScene();
