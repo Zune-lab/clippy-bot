@@ -260,3 +260,5 @@
 41. **Thay đổi**: fix changelog
 42. **Thay đổi** (`.githooks/post-commit`, `package.json`, `tools/auto-commit.js`, `tools/changelog-commit.js`): add a auto commit
 43. **CI** (`.github/dependabot.yml`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `electron-builder.yml`, `tools/ci-prepare-build.js`, `tools/release-notes.js`): CI/CD mạnh hơn, thêm release tự động
+44. **Giao diện** (`src/ui/css/liquid-glass.css`): nút Gửi thành kính nhuộm màu nhấn: giữa thân sẫm hơn, đáy sáng lên, vệt bóng cong ở nửa trên, viền sáng bên trong; nút Dừng cùng kiểu nhưng màu đỏ.
+45. **Tối ưu** (`src/characters/auto-motion.js`, `src/characters/mochi-walk.js`, `src/clippy-app.html`, `src/main.js`, `src/ui/css/liquid-glass.css`, `src/ui/js/agent/ai-call.js`, +2 file khác): vệt sáng theo chuột dịch bằng transform thay vì vẽ lại cả khung chat; gộp các timer chạy mãi thành một nhịp chỉ chạy khi nhân vật đi hoặc gõ; sửa lỗi ngủ giữa đường vẫn chạy 60 khung hình/giây; gom chữ AI trả lời mỗi khung hình ghi một lần; hỏi vị trí chuột thưa lại khi đứng yên; không chạy PowerShell theo dõi cửa sổ khi chọn "Giữ nguyên"; tắt kiểm tra chính tả ô chat.

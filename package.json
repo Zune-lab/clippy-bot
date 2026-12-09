@@ -7,7 +7,8 @@
     "test": "node --test",
     "start": "electron .",
     "log": "node tools/log-change.js",
-    "prepare": "git config core.hooksPath .githooks",
+    "prepare": "node tools/setup-hooks.js",
+    "prestart": "node tools/setup-hooks.js",
     "save": "node tools/auto-commit.js",
     "autocommit": "node tools/auto-commit.js --watch"
   },
