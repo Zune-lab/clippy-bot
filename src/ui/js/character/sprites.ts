@@ -1,5 +1,5 @@
 /* Nhân vật “Mình nhí” vẽ bằng code, bảng nhân vật CH và nhân vật tùy chỉnh từ characters/ */
-import { el } from '../core/util';
+import { el, ls } from '../core/util';
 /* ---- pixel character "Mình nhí", drawn procedurally, one frame per pose ---- */
 export const MC = {
   H: '#1c1b33',
@@ -36,13 +36,25 @@ export const MC0 = Object.assign({}, MC);
 export const MW = 34,
   MH = 46,
   MEC = {};
+/* kiểu đầu (tóc) của Mình nhí: đổi bằng câu nói “đổi đầu”, “đổi tóc búi”, “đầu trọc”… */
+export const HAIRS = {
+  short: { name: 'Tóc ngắn', al: ['ngan', 'mac dinh', 'goc'] },
+  bald: { name: 'Đầu trọc', al: ['troc', 'khong toc', 'dau tron'] },
+  bun: { name: 'Búi tóc', al: ['bui', 'toc bui', 'bui cao'] },
+  spiky: { name: 'Tóc nhọn', al: ['nhon', 'toc dung', 'dung'] },
+  long: { name: 'Tóc dài', al: ['dai', 'toc xoa', 'xoa'] },
+};
+const hairSaved = ls.get('clippy-hair', 'short');
 export const costume = {
   hood: false,
   acc: null,
-}; /* acc: phụ kiện theo phim: hood, hat, crown, sunglasses, scarf, cape, headband */
+  hair: HAIRS[hairSaved] ? hairSaved : 'short',
+};
+export const OL =
+  '#2e1a24'; /* màu viền: nâu mận đậm như base sprite */ /* acc: phụ kiện theo phim: hood, hat, crown, sunglasses, scarf, cape, headband */
 /* hood: mũ trùm + cổ stillsuit + đai lưng kiểu Fremen (Dune); false = nhân vật gốc áo polo */
 export function me(p, cl, ex, ey) {
-  const key = p + cl + ex + ey;
+  const key = p + cl + ex + ey + costume.hair;
   if (MEC[key]) return MEC[key];
   const c = el('canvas');
   c.width = MW;
@@ -65,7 +77,9 @@ export function me(p, cl, ex, ey) {
   }
   if (t === 't') by = (f >> 1) & 1; /* gật đầu theo nhịp gõ */
   /* nhảy mừng: nhấc người lên 2 điểm; có mũ/vương miện thì chỉ nhấc 1 để đỉnh mũ không chạm hàng 0 (mất viền trên) */
-  if (t === 'c' && f === 0) oy = costume.acc === 'hat' || costume.acc === 'crown' ? 1 : 0;
+  const tall =
+    costume.acc === 'hat' || costume.acc === 'crown' || costume.hair === 'bun' || costume.hair === 'spiky';
+  if (t === 'c' && f === 0) oy = tall ? 1 : 0;
   const R = (X, Y, W, H, k) => {
     q.fillStyle = MC[k];
     q.fillRect(X, Y + oy, W, H);
@@ -101,28 +115,66 @@ export function me(p, cl, ex, ey) {
       R(24, y + 3, 1, 13, 'R');
       R(10, y - 1, 12, 1, 'R');
     }
-    /* head */
+    /* đầu tròn to kiểu chibi (theo base sprite): tai hai bên, bóng da bên phải và dưới cằm; tóc theo costume.hair */
     R(14, y + 16, 4, 2, 'd');
-    R(10, y, 12, 1, 'H');
-    R(9, y + 1, 14, 1, 'H');
-    R(8, y + 2, 16, 4, 'H');
-    R(11, y + 1, 4, 1, 'h');
-    R(17, y + 2, 3, 1, 'h');
-    R(10, y + 6, 12, 9, 's');
-    R(11, y + 15, 10, 1, 's');
-    R(8, y + 6, 2, 4, 'H');
-    R(22, y + 6, 2, 4, 'H');
-    R(10, y + 6, 7, 1, 'H');
-    R(10, y + 7, 3, 1, 'H');
-    R(8, y + 10, 2, 3, 's');
-    R(22, y + 10, 2, 3, 's');
-    R(10, y + 9, 5, 4, 'g');
-    R(17, y + 9, 5, 4, 'g');
-    R(11, y + 10, 3, 2, 'l');
-    R(18, y + 10, 3, 2, 'l');
-    R(15, y + 9, 2, 1, 'g');
-    R(9, y + 9, 1, 1, 'g');
-    R(22, y + 9, 1, 1, 'g');
+    const HR = [
+      [11, 10],
+      [9, 14],
+      [8, 16],
+      [8, 16],
+      [8, 16],
+      [8, 16],
+      [8, 16],
+      [8, 16],
+      [8, 16],
+      [8, 16],
+      [8, 16],
+      [8, 16],
+      [8, 16],
+      [9, 14],
+      [10, 12],
+      [12, 8],
+    ];
+    HR.forEach(([x0, w], r) => R(x0, y + r, w, 1, 's'));
+    for (let r = 5; r < 14; r++) R(22, y + r, 2, 1, 'd');
+    R(10, y + 14, 12, 1, 'd');
+    R(12, y + 15, 8, 1, 'd');
+    R(7, y + 8, 1, 4, 'd');
+    R(24, y + 8, 1, 4, 'd');
+    if (costume.hair === 'long') {
+      R(7, y + 4, 2, 13, 'H');
+      R(23, y + 4, 2, 13, 'H');
+    }
+    if (costume.hair !== 'bald') {
+      R(11, y, 10, 1, 'H');
+      R(9, y + 1, 14, 1, 'H');
+      R(8, y + 2, 16, 3, 'H');
+      R(11, y + 1, 4, 1, 'h');
+      R(17, y + 2, 3, 1, 'h');
+      R(8, y + 5, 9, 1, 'H');
+      R(20, y + 5, 4, 1, 'H');
+      R(8, y + 6, 2, 3, 'H');
+      R(22, y + 6, 2, 3, 'H');
+    }
+    if (costume.hair === 'bun') {
+      R(14, y - 2, 4, 2, 'H');
+      R(15, y - 2, 2, 1, 'h');
+    }
+    if (costume.hair === 'spiky') {
+      R(10, y - 1, 2, 1, 'H');
+      R(14, y - 2, 2, 2, 'H');
+      R(18, y - 1, 2, 1, 'H');
+    }
+    /* kính tròn: viền g, tròng l, đồng tử e */
+    for (const X0 of [10, 17]) {
+      R(X0 + 1, y + 9, 3, 1, 'g');
+      R(X0, y + 10, 5, 2, 'g');
+      R(X0 + 1, y + 12, 3, 1, 'g');
+      R(X0 + 1, y + 10, 3, 2, 'l');
+    }
+    R(15, y + 10, 2, 1, 'g');
+    R(9, y + 10, 1, 1, 'g');
+    R(22, y + 10, 1, 1, 'g');
     if (cl) {
       R(11, y + 11, 3, 1, 'g');
       R(18, y + 11, 3, 1, 'g');
@@ -271,18 +323,49 @@ export function me(p, cl, ex, ey) {
     R(14, ys + 15, 4, 2, 'd');
     const hx = f & 1 ? 0 : 1,
       RH = (X, Y, W, H, k) => R(X + hx, Y, W, H, k);
-    RH(11, ys, 9, 1, 'H');
-    RH(10, ys + 1, 11, 1, 'H');
-    RH(9, ys + 2, 13, 4, 'H');
-    RH(12, ys + 1, 4, 1, 'h');
-    RH(16, ys + 2, 3, 1, 'h');
-    RH(9, ys + 6, 4, 5, 'H');
-    RH(10, ys + 11, 2, 1, 'H');
-    RH(14, ys + 6, 8, 1, 'H');
-    RH(13, ys + 7, 9, 7, 's');
-    RH(14, ys + 14, 7, 1, 's');
-    RH(12, ys + 8, 2, 3, 's');
-    RH(12, ys + 9, 1, 1, 'd');
+    /* đầu tròn nhìn nghiêng: nền da, tai, tóc theo costume.hair, kính, mũi */
+    const SHR = [
+      [11, 9],
+      [10, 11],
+      [9, 13],
+      [9, 13],
+      [9, 13],
+      [9, 13],
+      [9, 13],
+      [9, 13],
+      [9, 13],
+      [9, 13],
+      [9, 13],
+      [9, 13],
+      [9, 13],
+      [10, 11],
+      [11, 9],
+      [13, 5],
+    ];
+    SHR.forEach(([x0, w], r) => RH(x0, ys + r, w, 1, 's'));
+    RH(11, ys + 14, 9, 1, 'd');
+    RH(13, ys + 15, 5, 1, 'd');
+    if (costume.hair === 'long') RH(8, ys + 4, 5, 13, 'H');
+    if (costume.hair !== 'bald') {
+      RH(11, ys, 9, 1, 'H');
+      RH(10, ys + 1, 11, 1, 'H');
+      RH(9, ys + 2, 13, 3, 'H');
+      RH(12, ys + 1, 4, 1, 'h');
+      RH(16, ys + 2, 3, 1, 'h');
+      RH(9, ys + 5, 12, 1, 'H');
+      RH(9, ys + 6, 4, 3, 'H');
+    }
+    if (costume.hair === 'bun') {
+      RH(8, ys - 2, 4, 3, 'H');
+      RH(9, ys - 2, 2, 1, 'h');
+    }
+    if (costume.hair === 'spiky') {
+      RH(10, ys - 1, 2, 1, 'H');
+      RH(14, ys - 2, 2, 2, 'H');
+      RH(18, ys - 1, 2, 1, 'H');
+    }
+    RH(12, ys + 8, 3, 3, 'd');
+    RH(13, ys + 9, 1, 1, 's');
     RH(18, ys + 7, 3, 1, 'H');
     RH(13, ys + 9, 4, 1, 'g');
     RH(17, ys + 8, 5, 4, 'g');
@@ -336,9 +419,9 @@ export function me(p, cl, ex, ey) {
       if (!on(X, Y) && (on(X - 1, Y) || on(X + 1, Y) || on(X, Y - 1) || on(X, Y + 1)))
         add.push((Y * MW + X) * 4);
   add.forEach((i) => {
-    a[i] = 14;
-    a[i + 1] = 13;
-    a[i + 2] = 34;
+    a[i] = 0x2e;
+    a[i + 1] = 0x1a;
+    a[i + 2] = 0x24;
     a[i + 3] = 255;
   });
   q.putImageData(d, 0, 0);

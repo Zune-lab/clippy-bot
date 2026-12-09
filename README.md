@@ -21,6 +21,7 @@ Một nhân vật pixel sống ngay trên màn hình máy tính. Nhắn một c�
 - **Giao diện liquid glass:** nút nảy kiểu lò xo, gợn sóng khi bấm, vệt sáng theo chuột
 - **Thú cưng trên màn hình:** đi dạo, chớp mắt (Mochi có dáng đi và chạy như mèo), nhìn theo chuột, ngủ gật, thu nhỏ khi có cửa sổ phóng to
 - **Nhiều nhân vật:** Mình nhí (mặc định), Mochi, Ultron, Mèo, Ma, Nấm
+- **Kiểu đầu của Mình nhí:** tóc ngắn, đầu trọc, búi tóc, tóc nhọn, tóc dài; nói `đổi tóc búi`, `đầu trọc`, `đổi đầu` (kiểu kế tiếp) hoặc `danh sách đầu`
 - **Gõ đúng tay:** bạn gõ phím nửa trái bàn phím thì nhân vật gõ tay trái, nửa phải thì tay phải (chỉ biết nửa nào, không biết phím nào)
 - **Chủ đề:** theo màu chọn, ảnh hoặc hình nền; trang phục đổi theo chủ đề là tùy chọn
 - **AI tùy chọn:** Claude hoặc Gemini bằng khóa API của bạn; không có khóa vẫn dùng được chế độ offline
@@ -49,6 +50,7 @@ Bấm vào nhân vật để mở khung chat.
 | `2 ngày nữa họp` | Tạo lịch "Họp" sau 2 ngày |
 | `mai 3 giờ chiều đi học` | Tạo lịch lúc 15:00 ngày mai |
 | `đổi sang mochi` | Đổi nhân vật |
+| `đổi tóc búi`, `đầu trọc` | Đổi kiểu đầu của Mình nhí |
 | `30 phút nữa uống nước` | Nhắc sau 30 phút |
 | `hẹn giờ 10 phút`, `pomodoro` | Đếm ngược |
 | `ghi chú mua pin`, `xem ghi chú` | Ghi chú nhanh |

@@ -1,7 +1,9 @@
 /* Đổi nhân vật bằng câu nói */
 import { late } from '../core/late';
-import { CH } from '../character/sprites';
-import { cur, setPet } from '../character/render';
+import { CH, HAIRS, MEC, costume } from '../character/sprites';
+import { cur, hooks, resetPose, setPet } from '../character/render';
+import { drawAva } from '../themes/engine';
+import { ls } from '../core/util';
 import { addSay, setChips } from '../agent/panel';
 /* ---- đổi nhân vật bằng câu nói: "đổi ava", "đổi sang mochi", "danh sách ava", "về mình nhí" ---- */
 export const nz = (s) =>
@@ -15,10 +17,68 @@ export const nz = (s) =>
     .trim();
 late.nz = nz;
 const chKeys = (k) => [k, CH[k].name, ...(CH[k].alias || []), ...(CH[k].al || [])].map(nz).filter(Boolean);
+/* ---- kiểu đầu của Mình nhí: "đổi đầu", "đổi tóc búi", "đầu trọc", "danh sách đầu" ---- */
+const hairKeys = Object.keys(HAIRS);
+const hairOf = (t) =>
+  hairKeys.find((k) =>
+    [k, HAIRS[k].name, ...HAIRS[k].al]
+      .map(nz)
+      .filter(Boolean)
+      .includes(t.replace(/^(?:kieu\s+)?(?:dau|toc)\s+/, '')),
+  );
+export function setHair(k) {
+  if (!CH[cur].gen) setPet('me');
+  costume.hair = k;
+  ls.set('clippy-hair', k);
+  Object.keys(MEC).forEach((m) => delete MEC[m]);
+  resetPose();
+  hooks.paint();
+  drawAva();
+}
+export function headCmd(q) {
+  if (
+    /^(?:danh sach|liet ke|xem|cac)\s+(?:kieu\s+)?(?:dau|toc)$|^(?:kieu\s+)?(?:dau|toc)\s+(?:nao|gi)$/.test(q)
+  ) {
+    addSay(
+      'Kiểu đầu của Mình nhí: ' +
+        hairKeys.map((k) => HAIRS[k].name + (k === costume.hair ? ' (đang dùng)' : '')).join(', ') +
+        '. Nói “đổi đầu” và tên kiểu, ví dụ “đổi tóc búi”.',
+    );
+    setChips(hairKeys.filter((k) => k !== costume.hair).map((k) => 'Đổi đầu ' + HAIRS[k].name.toLowerCase()));
+    return true;
+  }
+  const m = q.match(
+    /^(?:(?:hay|lam on|nho|cho)\s+)*(?:(doi|chuyen|thay|dung|cho)\s+(?:sang\s+|qua\s+|thanh\s+)?)?(?:kieu\s+)?(dau|toc)\s*(.*)$/,
+  );
+  if (!m) return false;
+  const rest = m[3].replace(/(?:\s+(?:di|nhe|nha|giup|voi|nao|khac))+$/, '').trim(),
+    more = /(?:^|\s)khac$/.test(m[3]);
+  const named = rest ? hairOf(rest) || hairOf(m[2] + ' ' + rest) : null;
+  if (!m[1] && !named)
+    return false; /* không có động từ thì chỉ nhận khi gọi đúng tên kiểu, ví dụ “đầu trọc” */
+  if (named) {
+    if (named === costume.hair && CH[cur].gen)
+      addSay('Mình đang để ' + HAIRS[named].name.toLowerCase() + ' rồi.');
+    else {
+      setHair(named);
+      addSay('Đổi sang ' + HAIRS[named].name.toLowerCase() + ' nhé.');
+    }
+  } else if (!rest || more) {
+    const nx = hairKeys[(hairKeys.indexOf(costume.hair) + 1) % hairKeys.length];
+    setHair(nx);
+    addSay('Đổi sang ' + HAIRS[nx].name.toLowerCase() + ' nhé.');
+  } else {
+    addSay('Mình chưa có kiểu đầu đó. Hiện có: ' + hairKeys.map((k) => HAIRS[k].name).join(', ') + '.');
+    return true;
+  }
+  setChips(['Đổi đầu khác', 'Danh sách đầu']);
+  return true;
+}
 export function avaCmd(v) {
   const q = nz(v),
     ks = Object.keys(CH),
     AV = '(?:ava|avatar|nhan vat|skin)';
+  if (headCmd(q)) return true;
   const to = (k) => {
     if (k === cur) {
       addSay('Mình đang là ' + CH[k].name + ' rồi.');

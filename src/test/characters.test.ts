@@ -52,7 +52,7 @@ test('Mình nhí không còn dáng "w" (mã chết đã bỏ): dáng lạ vẽ n
 });
 
 test('Mình nhí có mũ hoặc vương miện: dáng nhảy mừng và đi nghiêng giữ viền trên (hàng 0 chỉ có viền)', () => {
-  const OUTLINE = '#0e0d22';
+  const OUTLINE = S.OL;
   for (const acc of ['hat', 'crown']) {
     S.costume.acc = acc;
     for (const k in S.MEC) delete S.MEC[k];
@@ -70,6 +70,46 @@ test('Mình nhí có mũ hoặc vương miện: dáng nhảy mừng và đi nghi
 
 test('Phụ kiện có màu mặc định (A, a, J) nên theme không để sót màu cũ', () => {
   ['A', 'a', 'J'].forEach((k) => assert.ok(S.MC0[k], 'MC0.' + k));
+});
+
+test('Mình nhí: 5 kiểu đầu đều vẽ được ở mọi dáng, đầu trọc không có tóc phía trên mắt, búi và tóc nhọn giữ viền trên khi nhảy', () => {
+  assert.deepStrictEqual(Object.keys(S.HAIRS), ['short', 'bald', 'bun', 'spiky', 'long']);
+  const hairRows = (c: any) => find(c, S.MC.H).filter(([, y]) => y < 12); /* hàng 12 = lông mày (2 + 2 + 8) */
+  for (const hair of Object.keys(S.HAIRS)) {
+    S.costume.hair = hair;
+    for (const k in S.MEC) delete S.MEC[k];
+    for (const pose of ['i0', 's0', 's2', 't0l', 'c0', 'c1', 'v0', 'h0'])
+      assert.doesNotThrow(() => S.me(pose, 0, 0, 0), hair + ' ' + pose);
+    assert.strictEqual(
+      hairRows(S.me('i0', 0, 0, 0)).length === 0,
+      hair === 'bald',
+      'tóc phía trên mắt: ' + hair,
+    );
+    if (hair === 'bun' || hair === 'spiky')
+      for (const pose of ['c0', 'c1']) {
+        const c = S.me(pose, 0, 0, 0);
+        for (let x = 0; x < c.width; x++) {
+          const v = pixelAt(c, x, 0);
+          assert.ok(v === null || v === S.OL, `${hair} ${pose}: hàng 0, cột ${x} là ${v}`);
+        }
+      }
+  }
+  S.costume.hair = 'short';
+  for (const k in S.MEC) delete S.MEC[k];
+});
+
+test('Mình nhí: đầu tròn rộng 16 điểm có tai hai bên, nhìn nghiêng vẫn có mũi và kính', () => {
+  S.costume.hair = 'bald';
+  for (const k in S.MEC) delete S.MEC[k];
+  const c = S.me('i0', 0, 0, 0),
+    row = (y: number) =>
+      [...Array(c.width).keys()].filter((x) => pixelAt(c, x, y) !== null && pixelAt(c, x, y) !== S.OL);
+  assert.deepStrictEqual([row(4 + 5)[0], row(4 + 5).slice(-1)[0]], [8, 23], 'thân đầu rộng x 8..23');
+  assert.ok(row(4 + 9).includes(7) && row(4 + 9).includes(24), 'có tai ở hai bên');
+  const s = S.me('s0', 0, 0, 0);
+  assert.ok(find(s, S.MC.l).length > 0 && find(s, S.MC.b).length > 0, 'nghiêng: có tròng kính và má hồng');
+  S.costume.hair = 'short';
+  for (const k in S.MEC) delete S.MEC[k];
 });
 
 // ---- Ultron: dữ liệu sprite
@@ -127,6 +167,37 @@ test('Ultron: tay trên, tay dưới, đùi và cẳng chân đều có đủ �
     [14, 58],
     [25, 58],
   ].forEach(([x, y]) => assert.ok(px(x, y), `thiếu bộ phận tại ${x},${y}`));
+});
+
+test('Đổi kiểu đầu bằng câu nói: "đổi tóc búi", "đầu trọc", "đổi đầu" (kế tiếp), "danh sách đầu"', async () => {
+  await boot;
+  const doc = app.win.document,
+    input = doc.getElementById('in') as HTMLInputElement,
+    say = async (t: string) => {
+      input.value = t;
+      doc.getElementById('send')!.click();
+      await wait(250);
+    };
+  await say('về mình nhí');
+  await say('đổi tóc búi');
+  assert.strictEqual(JSON.parse(app.win.localStorage.getItem('clippy-hair')), 'bun');
+  await say('đầu trọc');
+  assert.strictEqual(JSON.parse(app.win.localStorage.getItem('clippy-hair')), 'bald');
+  await say('đổi đầu');
+  assert.strictEqual(
+    JSON.parse(app.win.localStorage.getItem('clippy-hair')),
+    'bun',
+    'đổi đầu không kèm tên: sang kiểu kế tiếp',
+  );
+  await say('danh sách đầu');
+  assert.strictEqual(
+    JSON.parse(app.win.localStorage.getItem('clippy-hair')),
+    'bun',
+    'chỉ liệt kê, không đổi',
+  );
+  await say('đổi tóc ngắn');
+  assert.strictEqual(JSON.parse(app.win.localStorage.getItem('clippy-hair')), 'short');
+  assert.deepStrictEqual(app.errors, []);
 });
 
 // ---- Mochi: ảnh đại diện và bộ nhớ đệm theo bảng màu
