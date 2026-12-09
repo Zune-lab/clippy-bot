@@ -1,6 +1,6 @@
 /* mochi-pose.js: dáng đứng yên và gõ phím của Mochi (nhìn thẳng), vẽ bằng code, cùng kiểu mochi-walk.js.
      đứng yên: ngồi thở (ngực phồng, đầu nhấp nhẹ), đuôi đung đưa, thỉnh thoảng giật tai, tay đặt hai bên bụng
-     gõ phím : ngồi sau bàn phím, hai tay gõ luân phiên theo từng phím bấm, đầu gật, mắt nhìn xuống bàn phím
+     gõ phím : ngồi sau bàn phím, gõ bên nào thì tay bên đó nhấn (P.hs), đầu gật, mắt nhìn xuống bàn phím về phía tay đang gõ
    Đang đi thì nhường cho mochi-walk.js. Tắt: thêm  pose:false  vào mochi-cat.js. */
 (function () {
   var W = 24,
@@ -79,7 +79,7 @@
       y = cy - 2,
       ex = Math.max(0, Math.min(2, 1 + o.ex)),
       ey = o.ey > 0 ? 1 : 0;
-    [5, 15].forEach(function (x) {
+    [6, 15].forEach(function (x) {
       if (o.blink) {
         q.fillStyle = P.o;
         q.fillRect(x, y + 2, 3, 1);
@@ -92,13 +92,13 @@
         q.fillStyle = '#9cc4f1';
         q.fillRect(x, y + 2, 3, 2);
         q.fillStyle = '#2b1c2e';
-        q.fillRect(x + 1, y + 2, 1, 2);
+        q.fillRect(x + (o.hand ? (o.hand < 0 ? 0 : 2) : 1), y + 2, 1, 2); // liếc về phía tay đang gõ
         return;
       }
       q.fillStyle = '#9cc4f1';
       q.fillRect(x, y, 3, 4);
       q.fillStyle = '#2b1c2e';
-      q.fillRect(x + (ex - 1 < 0 ? 0 : ex - 1 > 1 ? 2 : 1) + (ex === 2 ? 0 : 0), y + 1 + ey, 1, 2);
+      q.fillRect(x + ex, y + 1 + ey, 1, 2); // ex đã kẹp 0..2: trái, giữa, phải
       q.fillStyle = '#fff';
       q.fillRect(x, y, 1, 1);
     });
@@ -167,15 +167,16 @@
     cv.width = W;
     cv.height = H;
     q = cv.getContext('2d');
-    var L = o.f & 1, // tay nào đang nhấn
+    var right = o.hand > 0, // tay nào đang nhấn: theo nửa bàn phím vừa gõ (o.hand: -1 trái, 1 phải; hình có lật ngang thì đã tính sẵn)
+      tap = o.f & 1, // mỗi lần bấm, tay nhấn chạm phím sâu / nông xen kẽ
       nod = (o.f >> 1) & 1;
     o.hy = 2 + nod;
     o.down = 1;
     // đuôi vẫy theo phím
     var T = new Layer();
     T.line([15, 22], [20, 22], 2, 'b');
-    T.line([20, 21], [21 + (L ? 1 : 0), 17], 2, 'b');
-    T.line([21 + (L ? 1 : 0), 17], [20 + (L ? 1 : -1), 13], 2, 'd');
+    T.line([20, 21], [21 + (right ? 1 : 0), 17], 2, 'b');
+    T.line([21 + (right ? 1 : 0), 17], [20 + (right ? 1 : -1), 13], 2, 'd');
     T.draw(q, P);
     // thân ngồi sau bàn phím
     var B = new Layer();
@@ -184,11 +185,11 @@
     scarf(q, P, { hy: 1 });
     // hai tay: tay nhấn thì áp xuống phím, tay kia nhấc lên
     [
-      { x: 5, down: !L },
-      { x: 17, down: !!L },
+      { x: 5, down: !right },
+      { x: 17, down: right },
     ].forEach(function (h) {
       var A = new Layer(),
-        py = h.down ? 23 : 20.5;
+        py = h.down ? 23 - tap * 0.6 : 20.5;
       A.line([h.x + 1, 18], [h.x + 1, py - 1], 2, 'b');
       A.oval(h.x + 1.5, py, 2.3, 1.7, 'w');
       A.draw(q, P);
@@ -200,9 +201,9 @@
     for (y = 24; y <= 25; y++) for (x = 3; x <= 20; x++) K.set(x, y, (x + y) & 1 ? 'k' : 'K');
     for (x = 3; x <= 20; x++) K.set(x, 26, 'L');
     K.draw(q, P);
-    // phím vừa bị nhấn sáng lên
+    // phím vừa bị nhấn sáng lên: nằm dưới tay đang gõ, đổi chỗ theo nhịp
     q.fillStyle = '#fff6c9';
-    q.fillRect(L ? 6 : 16, 24, 2, 1);
+    q.fillRect(right ? [16, 14, 12, 15][o.f & 3] : [6, 8, 10, 7][o.f & 3], 24, 2, 1);
     head(q, P, o);
     eyes(q, P, o);
     return cv;
@@ -215,7 +216,7 @@
       return idleFrame(C, o);
     },
     type: function (C, f, o) {
-      o = Object.assign({ f: f, ex: 0, ey: 0, blink: 0, twL: 0, twR: 0 }, o);
+      o = Object.assign({ f: f, hand: 1, ex: 0, ey: 0, blink: 0, twL: 0, twR: 0 }, o);
       return typeFrame(C, o);
     },
   };
@@ -241,7 +242,7 @@
         step = CLIPPY.RM.matches ? 0 : P.ph & 7,
         tw = !sl && step === 5 && (P.ph >> 3) % 3 === 0 ? 1 : 0,
         k = typing
-          ? 'mt|' + (P.tk & 3) + '|' + P.blink
+          ? 'mt|' + (P.tk & 3) + '|' + (P.hs < 0 ? 'l' : 'r') + '|' + P.blink
           : 'mi|' + (sl ? 'z' : step + '|' + tw + '|' + P.blink + P.eyeX + P.eyeY);
       if (k === CLIPPY.pk) return;
       CLIPPY.pk = k;
@@ -250,7 +251,7 @@
       var cv =
         FR[fk] ||
         (FR[fk] = typing
-          ? typeFrame(C, { f: P.tk & 3, ex: 0, ey: 1, blink: P.blink })
+          ? typeFrame(C, { f: P.tk & 3, hand: P.hs < 0 ? -1 : 1, ex: 0, ey: 1, blink: P.blink })
           : idleFrame(C, {
               i: sl ? 0 : step,
               sl: sl,

@@ -7,6 +7,7 @@ import { cur, hooks } from '../character/render';
 import { closeCal, hideEl } from '../calendar/panel';
 import { addSay, closeCmd, online, openCmd } from '../agent/panel';
 import { go } from '../commands/go';
+import { domKeySide } from './key-hand';
 /* ---- pet behaviour ---- */
 export const W = () => Math.max(0, $('stage').clientWidth - (A.offsetWidth || 80) - 8);
 const wake = () => {
@@ -41,6 +42,8 @@ function puff() {
   st.insertBefore(d, st.firstChild);
   setTimeout(() => d.remove(), 520);
 }
+/* hướng lật ngang đang áp lên nhân vật (1 hoặc -1): nhân vật nhìn nghiêng (sf) chỉ lật khi đang đi, còn lại lật theo hướng quay */
+const flipX = (walking: boolean) => (CH[cur].sf ? (walking ? pet.dir : 1) : pet.dir);
 let lt = '',
   lf = '',
   lb = '';
@@ -94,7 +97,7 @@ function loop(n) {
     lt = t;
     A.style.transform = t;
   }
-  const f = CH[cur].sf ? (walking ? pet.dir : 1) : pet.dir,
+  const f = flipX(walking),
     fs = 'scaleX(' + f + ')';
   if (fs !== lf) {
     lf = fs;
@@ -218,6 +221,10 @@ addEventListener('keydown', (e) => {
   }
   if (e.key.length > 1 && e.key !== 'Backspace' && e.key !== 'Enter') return;
   wake();
+  /* gõ bên nào thì tay bên đó động: nửa trái bàn phím = trái MÀN HÌNH. Nhân vật bị lật ngang (đang quay mặt trái) thì tay trái màn hình là tay phải của hình,
+     nên nhân với hướng lật. Phím cách/phím lạ: đổi tay so với lần trước */
+  const side = domKeySide(e.code);
+  pet.hs = side ? side * flipX(false) : pet.hs ? -pet.hs : 1;
   pet.typed = Date.now();
   pet.tk++;
   pet.tx = pet.x;

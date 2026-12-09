@@ -5,6 +5,7 @@ Những phần dưới đây không chạy được trong môi trường phát t
 ## 1. Chạy bản dev trên Windows
 - [ ] `npm ci` rồi `npm start`: cửa sổ hiện, nhân vật xuất hiện, không có lỗi đỏ trong DevTools (Ctrl+Shift+I).
 - [ ] Chat: gõ `2+3*4`, `mai 3 giờ chiều đi học`; lịch hiện trong khay lịch.
+- [ ] Ultron: `đổi sang ultron`; đứng, đi, gõ phím (tay bên gõ nhấc lên), mắt đỏ liếc theo chuột và chớp.
 - [ ] Mochi: đổi sang Mochi, kéo nhân vật qua lại và gõ phím; dáng đi, dáng chạy, dáng gõ hoạt động (đây là phần dựa vào `window.CLIPPY`).
 - [ ] Bảng chủ đề: chọn vài phim, nền và màu đổi đúng; đóng mở lại app thì chủ đề còn.
 - [ ] Mở `out/ui/app.js` trong DevTools Sources: có source map, breakpoint hoạt động.
@@ -12,6 +13,7 @@ Những phần dưới đây không chạy được trong môi trường phát t
 ## 2. Phần chỉ có trên Windows
 - [ ] PowerShell theo dõi cửa sổ (watcher): đổi cửa sổ đang dùng, nhân vật phản ứng đúng.
 - [ ] Hook phím và chuột: gõ phím thì nhân vật gõ theo; chuột lướt qua thì mắt nhìn theo.
+- [ ] Gõ đúng bên: ở app khác (Notepad, trình duyệt) gõ riêng `qwert`, rồi riêng `yuiop`, rồi phím cách. Mình nhí, Mochi, Ultron: phím nửa trái thì tay trái (trên màn hình) động, nửa phải thì tay phải, phím cách đổi tay. Thử cả lúc nhân vật vừa quay mặt trái.
 - [ ] `reg query` hình nền: đổi hình nền Windows, chủ đề theo hình nền cập nhật.
 - [ ] Lối tắt khởi động cùng Windows: bật và tắt trong cài đặt, kiểm tra thư mục Startup.
 - [ ] Thu nhỏ xuống thanh tác vụ: nhân vật đứng giữa thanh, không lệch.

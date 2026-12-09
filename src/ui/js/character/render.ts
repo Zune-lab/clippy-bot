@@ -26,7 +26,8 @@ function build(k) {
 function pose() {
   const n = Date.now(),
     sl = A.classList;
-  if (n - pet.typed < 1500) return 't' + (pet.tk & 3);
+  if (n - pet.typed < 1500)
+    return 't' + (pet.tk & 3) + (pet.hs < 0 ? 'l' : 'r'); /* số = nhịp gật đầu, chữ = tay đang gõ */
   if (sl.contains('think')) return 'h';
   if (n < pet.cheerUntil) return 'c' + (pet.ph & 1);
   if (n < pet.waveUntil) return 'v' + (pet.ph & 1);

@@ -26,6 +26,11 @@ export const MC = {
   q: '#f1e7cf',
   u: '#2c2a33',
   U: '#55505f',
+  /* phụ kiện (mũ, vương miện, khăn, áo choàng, băng đô): màu mặc định để theme không có accColor vẫn vẽ đúng, và để
+     applyTheme (Object.assign(MC, MC0)) xóa màu phụ kiện của theme trước */
+  A: '#b9985a',
+  a: '#8a6d3b',
+  J: '#d94f4f',
 };
 export const MC0 = Object.assign({}, MC);
 export const MW = 34,
@@ -75,7 +80,8 @@ export function me(p, cl, ex, ey) {
     gL = -w.s;
     gR = w.s;
   }
-  if (t === 'c' && f === 0) oy = 0;
+  /* nhảy mừng: nhấc người lên 2 điểm; có mũ/vương miện thì chỉ nhấc 1 để đỉnh mũ không chạm hàng 0 (mất viền trên) */
+  if (t === 'c' && f === 0) oy = costume.acc === 'hat' || costume.acc === 'crown' ? 1 : 0;
   const R = (X, Y, W, H, k) => {
     q.fillStyle = MC[k];
     q.fillRect(X, Y + oy, W, H);
@@ -196,16 +202,18 @@ export function me(p, cl, ex, ey) {
       R(X, y + 27 + dy, 2, 1, 'd');
     };
     if (t === 't') {
-      /* bàn phím trước bụng: mặt phím caro, cạnh dày; phím vừa bấm sáng lên */
+      /* bàn phím trước bụng: mặt phím caro, cạnh dày; phím vừa bấm sáng lên.
+         Gõ bên nào thì tay bên đó nhấn (p[2] = 'l' | 'r'), tay kia nhấc hờ; mỗi lần bấm tay nhấn chạm phím sâu / nông xen kẽ */
       for (let i = 0; i < 14; i++) {
         R(9 + i, y + 25, 1, 1, i & 1 ? 'k' : 'K');
         R(9 + i, y + 26, 1, 1, i & 1 ? 'K' : 'k');
       }
       R(9, y + 27, 14, 1, 'x');
       R(9, y + 28, 14, 1, 'D');
-      const pl = f & 1 ? 0 : 2,
-        pr = f & 1 ? 2 : 0; /* 0 = tay đang nhấn xuống phím, 2 = tay nhấc lên */
-      R(f & 1 ? 20 : 10, y + 25, 2, 1, 'w');
+      const left = p[2] === 'l',
+        pl = left ? f & 1 : 2,
+        pr = left ? 2 : f & 1; /* 0 = tay đang nhấn xuống phím, 1 = vừa nhấc nhẹ, 2 = tay nhấc lên */
+      R(left ? [10, 12, 14, 11][f & 3] : [20, 18, 16, 19][f & 3], y + 25, 2, 1, 'w');
       R(8, y + 18, 2, 5, 'n');
       R(8, y + 22, 2, 1, 'c');
       R(9, y + 23 - pl, 3, 2, 's');

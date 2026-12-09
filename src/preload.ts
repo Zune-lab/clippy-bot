@@ -88,13 +88,18 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   poll();
 
-  // Phím nhấn ở app khác: cho nhân vật gõ theo (đã tắt khi cửa sổ này đang được focus). Gõ nhanh thì gộp lại, tối đa ~25 lần/giây
-  let lastKey = 0;
-  ipcRenderer.on('key', () => {
+  // Phím nhấn ở app khác: cho nhân vật gõ theo (đã tắt khi cửa sổ này đang được focus). main chỉ báo nửa bàn phím (L / R / rỗng),
+  // đổi thành mã phím giả cùng bên (F = tay trái, J = tay phải, phím cách = không rõ) để giao diện xử lý giống phím thật.
+  // Gõ nhanh cùng một bên thì gộp lại, tối đa ~25 lần/giây
+  let lastKey = 0,
+    lastSide = '';
+  ipcRenderer.on('key', (_e: unknown, side: string) => {
     const n = performance.now();
-    if (n - lastKey < 40) return;
+    if (n - lastKey < 40 && side === lastSide) return;
     lastKey = n;
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+    lastSide = side;
+    const code = side === 'L' ? 'KeyF' : side === 'R' ? 'KeyJ' : 'Space';
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code }));
   });
 
   // Bấm ra ngoài khi đang mở khung chat/cài đặt/chủ đề: main báo sang, đóng giống phím Esc

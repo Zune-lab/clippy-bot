@@ -1,20 +1,25 @@
 // Hook toàn hệ thống (uiohook-napi):
-// - phím: chỉ gửi "có một phím được nhấn" để nhân vật gõ theo, KHÔNG gửi phím nào và không lưu gì
+// - phím: chỉ gửi "có một phím được nhấn" và nó nằm ở nửa bàn phím TRÁI hay PHẢI (để nhân vật gõ đúng tay).
+//   KHÔNG gửi phím nào, không lưu gì: nửa bàn phím là tất cả những gì rời khỏi file này
 // - chuột: nếu bấm/cuộn ở ngoài nhân vật mà cửa sổ này vẫn đang giữ focus thì trả focus lại cho app bên dưới
 import { state } from './state';
 import { raiseSoon } from './window';
+import { keySide } from './key-side';
 
 export function startHook(): void {
   try {
     const hook = require('uiohook-napi').uIOhook;
     state.hook = hook;
-    let lastKey = 0;
-    hook.on('keydown', () => {
-      const n = Date.now();
-      if (n - lastKey < 40) return; // gõ nhanh thì gộp, đỡ bắn IPC mỗi phím
+    let lastKey = 0,
+      lastSide = '';
+    hook.on('keydown', (e: { keycode: number }) => {
+      const n = Date.now(),
+        side = keySide(e.keycode);
+      if (n - lastKey < 40 && side === lastSide) return; // gõ nhanh cùng một bên thì gộp, đỡ bắn IPC mỗi phím (đổi bên thì vẫn gửi để tay kia động đậy)
       lastKey = n;
+      lastSide = side;
       const win = state.win;
-      if (win && !win.isDestroyed() && win.isVisible() && !win.isFocused()) win.webContents.send('key');
+      if (win && !win.isDestroyed() && win.isVisible() && !win.isFocused()) win.webContents.send('key', side);
     });
     const release = (dismiss: boolean) => {
       const win = state.win;

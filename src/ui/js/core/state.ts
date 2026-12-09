@@ -42,6 +42,7 @@ export const pet = {
   cheerUntil: 0,
   waveUntil: 0,
   typed: 0,
+  hs: 0, // tay vừa gõ, theo hướng của sprite: -1 = bên trái (cột nhỏ) của hình, 1 = bên phải. Đã tính cả việc nhân vật bị lật ngang
   x: 30,
   tx: 30,
   dir: 1,
