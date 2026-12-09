@@ -2,4 +2,8 @@
 declare var FILMDB: any;
 declare var LOOKS_AI: any;
 declare var CLIPPY_CHARS: any[];
-interface Window { CLIPPY_CHARS: any[]; applyAppSettings?: (s: any) => void; [k: string]: any }
+interface Window {
+  CLIPPY_CHARS: any[];
+  applyAppSettings?: (s: any) => void;
+  [k: string]: any;
+}

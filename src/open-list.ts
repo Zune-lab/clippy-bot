@@ -1,9 +1,18 @@
 // Danh sách trang web và ứng dụng bot được phép mở
 const SITES: Record<string, string> = {
-  youtube: 'https://www.youtube.com', google: 'https://www.google.com', gmail: 'https://mail.google.com',
-  facebook: 'https://www.facebook.com', github: 'https://github.com', drive: 'https://drive.google.com',
+  youtube: 'https://www.youtube.com',
+  google: 'https://www.google.com',
+  gmail: 'https://mail.google.com',
+  facebook: 'https://www.facebook.com',
+  github: 'https://github.com',
+  drive: 'https://drive.google.com',
 };
-const APPS: Record<string, string> = { notepad: 'notepad.exe', calc: 'calc.exe', paint: 'mspaint.exe', explorer: 'explorer.exe' };
+const APPS: Record<string, string> = {
+  notepad: 'notepad.exe',
+  calc: 'calc.exe',
+  paint: 'mspaint.exe',
+  explorer: 'explorer.exe',
+};
 const SEARCH: Record<string, string> = {
   google: 'https://www.google.com/search?q=',
   youtube: 'https://www.youtube.com/results?search_query=',

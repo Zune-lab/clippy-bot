@@ -87,6 +87,7 @@ out/                   # Kết quả biên dịch (git bỏ qua)
 ```bash
 npm run build       # src/**/*.ts -> out/ (npm start và npm test tự chạy bước này)
 npm run typecheck   # kiểm tra kiểu: main/preload (strict) và giao diện
+npm run format      # định dạng lại code bằng Prettier (cấu hình trong .prettierrc.json)
 npm test
 ```
 

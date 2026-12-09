@@ -20,7 +20,12 @@ export function startHook(): void {
       const win = state.win;
       if (!win || win.isDestroyed() || !state.passThrough) return;
       if (dismiss === true && state.panelOpen) win.webContents.send('dismiss'); // bấm ra ngoài: đóng khung đang mở (con trỏ đang ở vùng xuyên = không nằm trên nhân vật/khung)
-      setTimeout(() => { if (state.win && !state.win.isDestroyed() && state.passThrough && state.win.isFocused()) { state.win.blur(); raiseSoon(); } }, 80);
+      setTimeout(() => {
+        if (state.win && !state.win.isDestroyed() && state.passThrough && state.win.isFocused()) {
+          state.win.blur();
+          raiseSoon();
+        }
+      }, 80);
     };
     hook.on('mousedown', () => release(true));
     hook.on('wheel', () => release(false)); // cuộn ở ngoài chỉ nhả focus, không đóng khung

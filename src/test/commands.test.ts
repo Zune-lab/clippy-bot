@@ -17,5 +17,6 @@ test('chỉ mở những thứ trong danh sách', () => {
   assert.ok(resolve('youtube')?.url);
   assert.strictEqual(resolve('calc')?.exe, 'calc.exe');
   assert.ok(resolve('search:google:mèo & chó')?.url?.endsWith('m%C3%A8o%20%26%20ch%C3%B3'));
-  for (const bad of ['cmd.exe', 'file:///c:/', 'constructor', 'search:evil:x']) assert.strictEqual(resolve(bad), null);
+  for (const bad of ['cmd.exe', 'file:///c:/', 'constructor', 'search:evil:x'])
+    assert.strictEqual(resolve(bad), null);
 });

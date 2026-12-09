@@ -32,7 +32,10 @@ export function registerIpc(): void {
   // Lệnh tắt từ khung chat (đã hỏi lại "tắt bot hay tắt máy" bên trang): chỉ nhận từ cửa sổ của mình, chỉ 2 giá trị
   ipcMain.on('sys', (e, what: unknown) => {
     if (!fromWin(e)) return;
-    if (what === 'quit') { app.quit(); return; }
+    if (what === 'quit') {
+      app.quit();
+      return;
+    }
     if (what === 'shutdown') shutdownPC();
   });
 
@@ -41,11 +44,18 @@ export function registerIpc(): void {
     const t = resolve(String(what));
     if (!t) return;
     if (t.url) shell.openExternal(t.url).catch(() => {});
-    else if (t.exe && process.platform === 'win32') spawn(t.exe, [], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+    else if (t.exe && process.platform === 'win32')
+      spawn(t.exe, [], { stdio: 'ignore', detached: true })
+        .on('error', () => {})
+        .unref();
   });
 
   ipcMain.handle('wallpaper', (e) => (fromWin(e) ? wallpaperDataUrl() : null));
 
   // Chuột phải lên nhân vật = mở cùng menu với khay hệ thống (để thoát mà không cần terminal)
-  ipcMain.on('pet-menu', (e) => { if (!fromWin(e)) return; buildMenu(); if (state.tray) state.tray.popUpContextMenu(); });
+  ipcMain.on('pet-menu', (e) => {
+    if (!fromWin(e)) return;
+    buildMenu();
+    if (state.tray) state.tray.popUpContextMenu();
+  });
 }

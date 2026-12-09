@@ -7,7 +7,8 @@ const ctx = loadUi(['core/util.js', 'calendar/parser.js']);
 const parse = ctx.parse as (s: string) => any;
 const repOf = evalIn<(s: string) => string | undefined>(ctx, 'repOf');
 
-const daysFromNow = (ts: number) => Math.round((new Date(ts).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+const daysFromNow = (ts: number) =>
+  Math.round((new Date(ts).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
 
 test('"2 ngày nữa họp"', () => {
   const r = parse('2 ngày nữa họp');
@@ -39,7 +40,12 @@ const at = (s: string) => new Date(parse(s).ts);
 const hhmm = (s: string) => [at(s).getHours(), at(s).getMinutes()];
 
 test('hẹn theo phút và tiếng', () => {
-  for (const [s, min] of [['30 phút nữa uống nước', 30], ['2 tiếng nữa họp', 120], ['1 tiếng rưỡi nữa đi', 90], ['nửa tiếng nữa gọi mẹ', 30]] as [string, number][]) {
+  for (const [s, min] of [
+    ['30 phút nữa uống nước', 30],
+    ['2 tiếng nữa họp', 120],
+    ['1 tiếng rưỡi nữa đi', 90],
+    ['nửa tiếng nữa gọi mẹ', 30],
+  ] as [string, number][]) {
     assert.ok(Math.abs(parse(s).ts - Date.now() - min * 6e4) < 5000, s);
   }
   assert.strictEqual(parse('30 phút nữa nhắc uống nước').title, 'Uống nước');

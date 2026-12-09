@@ -9,12 +9,15 @@ const PAGE = 'clippy-app.html'; // đổi tên file ở đây nếu sau này có
 
 export const isDocked = () => state.manualDock || (state.S.dock === 'mini' && state.fg === 'Z');
 export const wantAutoHide = () => state.S.dock === 'hide' && state.fg === 'Z';
-export const fromWin = (e: { sender: unknown }) => !!state.win && !state.win.isDestroyed() && e.sender === state.win.webContents;
+export const fromWin = (e: { sender: unknown }) =>
+  !!state.win && !state.win.isDestroyed() && e.sender === state.win.webContents;
 
 // Cửa sổ phủ cả màn hình (gồm thanh tác vụ nếu nó nằm dưới) để nhân vật đứng được trong thanh tác vụ
 export function geometry(): Geometry {
-  const d = screen.getPrimaryDisplay(), b = d.bounds, w = d.workArea;
-  const taskbarBottom = (b.y + b.height) - (w.y + w.height);
+  const d = screen.getPrimaryDisplay(),
+    b = d.bounds,
+    w = d.workArea;
+  const taskbarBottom = b.y + b.height - (w.y + w.height);
   // bớt 1px chiều cao để Windows không coi đây là ứng dụng toàn màn hình (tránh tắt thông báo)
   if (w.x === b.x && w.width === b.width && w.y === b.y && taskbarBottom > 0) {
     return { rect: { x: b.x, y: b.y, width: b.width, height: b.height - 1 }, ground: taskbarBottom - 1 };
@@ -35,8 +38,17 @@ export function applyState(): void {
   pushSettings();
   const win = state.win;
   if (!win || win.isDestroyed()) return;
-  if (wantAutoHide()) { if (win.isVisible()) { win.hide(); state.autoHidden = true; buildMenu(); } }
-  else if (state.autoHidden) { state.autoHidden = false; win.showInactive(); buildMenu(); }
+  if (wantAutoHide()) {
+    if (win.isVisible()) {
+      win.hide();
+      state.autoHidden = true;
+      buildMenu();
+    }
+  } else if (state.autoHidden) {
+    state.autoHidden = false;
+    win.showInactive();
+    buildMenu();
+  }
 }
 
 // Đưa nhân vật lên lại trên cùng ngay (thanh tác vụ cũng "luôn trên cùng" nên hay giành lại sau khi đổi focus)
@@ -47,7 +59,9 @@ export function raiseNow(): void {
     win.setSkipTaskbar(true); // đổi focusable trên Windows có thể làm nút ứng dụng hiện lại trên thanh tác vụ
     win.setAlwaysOnTop(true, 'screen-saver');
     win.moveTop();
-  } catch (_) { /* cửa sổ vừa bị đóng */ }
+  } catch (_) {
+    /* cửa sổ vừa bị đóng */
+  }
 }
 // gọi vài lần liên tiếp vì Windows sắp xếp lại thứ tự cửa sổ trễ một chút sau khi đổi focus
 export function raiseSoon(): void {
@@ -59,8 +73,11 @@ export function raiseSoon(): void {
 export function createWindow(): void {
   state.geo = geometry();
   const { x, y, width, height } = state.geo.rect;
-  const win = state.win = new BrowserWindow({
-    x, y, width, height,
+  const win = (state.win = new BrowserWindow({
+    x,
+    y,
+    width,
+    height,
     transparent: true,
     backgroundColor: '#00000000',
     frame: false,
@@ -80,7 +97,7 @@ export function createWindow(): void {
       spellcheck: false, // ô chat không cần gạch chân lỗi chính tả: khỏi nạp từ điển (tốn RAM) và chạy kiểm tra mỗi lần gõ
       enableWebSQL: false,
     },
-  });
+  }));
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile(path.join(ROOT, PAGE));
@@ -89,7 +106,13 @@ export function createWindow(): void {
   win.webContents.on('did-finish-load', pushSettings);
   // Trang không còn nền web; chỉ chờ tải xong + áp cài đặt để nhân vật không nhảy vị trí lúc vừa hiện
   win.webContents.once('did-finish-load', async () => {
-    try { await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))'); } catch (_) { /* trang đóng sớm */ }
+    try {
+      await win.webContents.executeJavaScript(
+        'new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))',
+      );
+    } catch (_) {
+      /* trang đóng sớm */
+    }
     setTimeout(() => {
       if (!state.win || state.win.isDestroyed() || wantAutoHide()) return;
       state.win.showInactive();
@@ -105,7 +128,11 @@ export function createWindow(): void {
 export function cmd(id: string): void {
   const win = state.win;
   if (!win) return;
-  if (!win.isVisible()) { state.autoHidden = false; win.showInactive(); buildMenu(); }
+  if (!win.isVisible()) {
+    state.autoHidden = false;
+    win.showInactive();
+    buildMenu();
+  }
   win.webContents.send('cmd', id);
 }
 
@@ -113,6 +140,7 @@ export function toggleVisible(): void {
   const win = state.win;
   if (!win || win.isDestroyed()) return;
   state.autoHidden = false;
-  if (win.isVisible()) win.hide(); else win.showInactive();
+  if (win.isVisible()) win.hide();
+  else win.showInactive();
   buildMenu();
 }
