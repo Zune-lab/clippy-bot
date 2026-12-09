@@ -6,8 +6,7 @@
   "scripts": {
     "test": "node --test",
     "start": "electron .",
-    "log": "node tools/log-change.js",
-    "prestart": "npm run log"
+    "log": "node tools/log-change.js"
   },
   "keywords": [],
   "author": "",

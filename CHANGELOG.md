@@ -2,6 +2,11 @@
 
 ## Nhật ký thay đổi
 
+### 2026-12-09 07:07
+- sửa: `src/clippy-app.html`
+- thêm: `src/ui/css/motion.css`
+- thêm: `src/ui/js/app/liquid.js`
+
 ### 2026-12-09
 - Giao diện: liquid glass cho khung chat, cài đặt và lịch; nút nảy kiểu lò xo, gợn sóng khi bấm, vệt sáng theo chuột.
 - Hiểu thêm: phút/tiếng nữa, thứ viết bằng chữ, cuối tuần, ngày/tháng, giờ kém, "tối nay"/"chiều mai".
