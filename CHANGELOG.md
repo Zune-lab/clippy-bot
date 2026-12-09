@@ -267,3 +267,5 @@
 48. **Thay đổi** (`README.md`, `docs/GIAO-DIEN.md`, `docs/KIEM-TRA-THU-CONG.md`, `electron-builder.yml`, `package.json`, `src/characters/auto-motion.ts`, +55 file khác): major fix and upgrade
 49. **Thay đổi** (`src/characters/index.ts`, `src/characters/mochi-pose.ts`, `src/characters/mochi-walk.ts`, `src/test/smoke.test.ts`, `src/ui/js/character/render.ts`, `src/ui/js/character/sprites.ts`): update bot model
 50. **Thay đổi** (`README.md`, `docs/KIEM-TRA-THU-CONG.md`, `src/characters/auto-motion.ts`, `src/characters/index.ts`, `src/characters/mochi-pose.ts`, `src/characters/ultron.ts`, +9 file khác): fix char and add ultron
+51. **Thay đổi** (`README.md`, `package.json`, `src/characters/ultron.ts`, `src/characters/mochi-pose.ts`, `src/characters/mochi-walk.ts`, `src/ui/js/character/sprites.ts`, +8 file khác): vẽ lại Ultron 40x64, sửa nốt lỗi nhân vật, thêm test điểm ảnh
+52. **Thay đổi** (`README.md`, `docs/GIAO-DIEN.md`, `docs/KIEM-TRA-THU-CONG.md`, `package.json`, `src/characters/mochi-pose.ts`, `src/characters/mochi-walk.ts`, +8 file khác): fix some model error and update ultron model

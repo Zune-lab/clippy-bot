@@ -41,12 +41,6 @@ export const costume = {
   acc: null,
 }; /* acc: phụ kiện theo phim: hood, hat, crown, sunglasses, scarf, cape, headband */
 /* hood: mũ trùm + cổ stillsuit + đai lưng kiểu Fremen (Dune); false = nhân vật gốc áo polo */
-const WALK = [
-  { s: 1, l: 0, r: 0, a: 0, b: 0 },
-  { s: 0, l: 1, r: 0, a: -1, b: -1 },
-  { s: 1, l: 0, r: 0, a: 0, b: 0 },
-  { s: 0, l: 0, r: 1, a: 1, b: -1 },
-];
 export function me(p, cl, ex, ey) {
   const key = p + cl + ex + ey;
   if (MEC[key]) return MEC[key];
@@ -70,16 +64,6 @@ export function me(p, cl, ex, ey) {
     aR = [0, 0, 1, 1][f & 3];
   }
   if (t === 't') by = (f >> 1) & 1; /* gật đầu theo nhịp gõ */
-  if (t === 'w') {
-    const w = WALK[f];
-    lL = w.l;
-    lR = w.r;
-    aL = w.a;
-    aR = -w.a;
-    by = w.b;
-    gL = -w.s;
-    gR = w.s;
-  }
   /* nhảy mừng: nhấc người lên 2 điểm; có mũ/vương miện thì chỉ nhấc 1 để đỉnh mũ không chạm hàng 0 (mất viền trên) */
   if (t === 'c' && f === 0) oy = costume.acc === 'hat' || costume.acc === 'crown' ? 1 : 0;
   const R = (X, Y, W, H, k) => {
@@ -148,6 +132,10 @@ export function me(p, cl, ex, ey) {
       if (ey > 0) {
         R(a, y + 11, 1, 1, 'e');
         R(b, y + 11, 1, 1, 'e');
+      } else if (ey < 0) {
+        /* nhìn lên: đồng tử dịch lên một hàng */
+        R(a, y + 9, 1, 2, 'e');
+        R(b, y + 9, 1, 2, 'e');
       } else {
         R(a, y + 10, 1, 2, 'e');
         R(b, y + 10, 1, 2, 'e');
@@ -253,7 +241,7 @@ export function me(p, cl, ex, ey) {
       const L = 11 - lift;
       for (let r = 0; r < L; r++) {
         const o = Math.round((dx * r) / (L - 1) + kn * Math.max(0, 1 - Math.abs(r - 5) / 5));
-        R(13 + o, 28 + r, 5, 1, hi ? 'p' : 'D');
+        R(13 + o, 28 + r, 5, 1, hi ? 'p' : 'P'); /* chân xa: quần tối hơn, không dùng màu áo */
         if (hi) R(13 + o, 28 + r, 1, 1, 'P');
       }
       const fx = 13 + dx;
@@ -302,7 +290,7 @@ export function me(p, cl, ex, ey) {
     if (cl) RH(18, ys + 10, 3, 1, 'g');
     else {
       const px = 19 + (ex > 0 ? 1 : ex < 0 ? -1 : 0);
-      RH(px, ys + 10, 1, ey > 0 ? 1 : 2, 'e');
+      RH(px, ey < 0 ? ys + 9 : ys + 10, 1, ey > 0 ? 1 : 2, 'e');
     }
     RH(22, ys + 11, 1, 1, 's');
     RH(21, ys + 12, 1, 1, 'd');

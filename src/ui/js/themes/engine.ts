@@ -233,6 +233,12 @@ export function drawAva() {
     const a = C.ava || [0, 0, Math.min(C.w, 24), Math.min(C.h, 24)],
       ox = (24 - a[2]) >> 1,
       oy = (24 - a[3]) >> 1;
+    const pf = window.CLIPPY && window.CLIPPY.ava && window.CLIPPY.ava[C.id],
+      fr = pf ? pf(C) : null; // khung đứng yên vẽ bằng code (đã có mắt), cùng nét với lúc chạy
+    if (fr) {
+      q.drawImage(fr, a[0], a[1], a[2], a[3], ox, oy, a[2], a[3]);
+      return;
+    }
     q.drawImage(base, a[0], a[1], a[2], a[3], ox, oy, a[2], a[3]);
     if (C.eyes) {
       q.save();

@@ -1,0 +1,164 @@
+// Nét vẽ nhân vật: Mình nhí (me() trong sprites), Ultron (dữ liệu sprite), Mochi (bộ nhớ đệm theo bảng màu, ảnh đại diện).
+// test/GIAO-DIEN.md ghi smoke test không kiểm hình ảnh; file này kiểm điểm ảnh thật bằng canvas giả có bộ đệm (helpers/pixel-canvas).
+import { test, after } from 'node:test';
+import * as assert from 'node:assert';
+import * as path from 'node:path';
+import { makePixCanvas, pixelAt } from './helpers/pixel-canvas';
+import { bootApp, wait, type App } from './helpers/boot-app';
+
+// ---- Mình nhí: nạp sprites.js (CommonJS) với document/localStorage giả
+const g: any = globalThis;
+g.window = g;
+const mem: Record<string, string> = {};
+g.localStorage = {
+  getItem: (k: string) => mem[k] ?? null,
+  setItem: (k: string, v: string) => void (mem[k] = String(v)),
+};
+g.CLIPPY_CHARS = [];
+g.document = { createElement: () => makePixCanvas() };
+const S = require(path.join(__dirname, '..', 'ui', 'js', 'character', 'sprites.js'));
+const find = (c: any, color: string) => {
+  const out: [number, number][] = [];
+  for (let y = 0; y < c.height; y++)
+    for (let x = 0; x < c.width; x++) if (pixelAt(c, x, y) === color) out.push([x, y]);
+  return out;
+};
+
+test('Mình nhí nhìn lên: đồng tử cao hơn nhìn thẳng một hàng, nhìn xuống thấp hơn', () => {
+  const e = S.MC.e,
+    top = (c: any) => Math.min(...find(c, e).map((p) => p[1]));
+  const mid = top(S.me('i0', 0, 0, 0)),
+    up = top(S.me('i0', 0, 0, -1)),
+    down = top(S.me('i0', 0, 0, 1));
+  assert.strictEqual(up, mid - 1, 'nhìn lên cao hơn một hàng');
+  assert.ok(down > mid, 'nhìn xuống thấp hơn');
+});
+
+test('Mình nhí nhìn lên ở dáng nhìn nghiêng cũng đổi (trước đây giống nhìn thẳng)', () => {
+  const e = S.MC.e,
+    top = (c: any) => Math.min(...find(c, e).map((p) => p[1]));
+  assert.ok(top(S.me('s0', 0, 0, -1)) < top(S.me('s0', 0, 0, 0)));
+});
+
+test('Mình nhí đi nghiêng: chân xa là quần (tối hơn), không phải màu áo', () => {
+  const c = S.me('s0', 0, 0, 0),
+    legRows = ([, y]: number[]) => y >= 34 && y <= 40; // dưới thân, chỉ còn chân
+  assert.ok(find(c, S.MC.P).filter(legRows).length > 0, 'có điểm ảnh quần tối ở vùng chân');
+  assert.strictEqual(find(c, S.MC.D).filter(legRows).length, 0, 'vùng chân không còn màu áo D');
+});
+
+test('Mình nhí không còn dáng "w" (mã chết đã bỏ): dáng lạ vẽ như đứng, không báo lỗi', () => {
+  assert.doesNotThrow(() => S.me('w0', 0, 0, 0));
+});
+
+test('Mình nhí có mũ hoặc vương miện: dáng nhảy mừng và đi nghiêng giữ viền trên (hàng 0 chỉ có viền)', () => {
+  const OUTLINE = '#0e0d22';
+  for (const acc of ['hat', 'crown']) {
+    S.costume.acc = acc;
+    for (const k in S.MEC) delete S.MEC[k];
+    for (const pose of ['c0', 'c1', 's1', 's3']) {
+      const c = S.me(pose, 0, 0, 0);
+      for (let x = 0; x < c.width; x++) {
+        const v = pixelAt(c, x, 0);
+        assert.ok(v === null || v === OUTLINE, `${acc} ${pose}: hàng 0, cột ${x} là ${v}`);
+      }
+    }
+  }
+  S.costume.acc = null;
+  for (const k in S.MEC) delete S.MEC[k];
+});
+
+test('Phụ kiện có màu mặc định (A, a, J) nên theme không để sót màu cũ', () => {
+  ['A', 'a', 'J'].forEach((k) => assert.ok(S.MC0[k], 'MC0.' + k));
+});
+
+// ---- Ultron: dữ liệu sprite
+let app: App;
+const boot = (async () => (app = await bootApp()))();
+after(() => app && app.close());
+
+test('Ultron: 40 x 64, chỉ dùng màu trong bảng, bóng đối xứng, mắt nằm trong ổ mắt tối', async () => {
+  await boot;
+  const C = app.win.CLIPPY.CH.ultron;
+  assert.ok(C, 'nhân vật ultron đã đăng ký');
+  assert.strictEqual(C.w, 40);
+  assert.strictEqual(C.h, 64);
+  C.rows.forEach((r: string, y: number) =>
+    [...r].forEach((ch, x) => assert.ok(ch === '.' || C.pal[ch], `màu lạ '${ch}' tại ${x},${y}`)),
+  );
+  C.rows.forEach((r: string, y: number) => {
+    for (let x = 0; x < 20; x++)
+      assert.strictEqual(r[x] === '.', r[39 - x] === '.', `bóng lệch tại hàng ${y}, cột ${x}`);
+  });
+  const E = C.eyes;
+  E.x.forEach((x: number) => {
+    for (let j = 0; j < E.h; j++)
+      for (let i = 0; i < E.w; i++)
+        assert.ok('DR'.includes(C.rows[E.y + j][x + i]), `ổ mắt ${x + i},${E.y + j}`);
+  });
+  assert.deepStrictEqual(E.x.map((x: number) => 39 - (x + E.w - 1)).reverse(), E.x, 'hai mắt đối xứng');
+});
+
+test('Ultron: vùng tay, khe giữa hai chân và vùng cắt ảnh đại diện hợp lệ', async () => {
+  await boot;
+  const C = app.win.CLIPPY.CH.ultron,
+    A = C.motion.arms;
+  assert.ok(A.l[1] < A.r[0], 'tay trái nằm bên trái tay phải');
+  assert.ok(A.elbow > C.eyes.y && A.bot < C.h);
+  for (let y = C.motion.feetTop; y < C.h - 1; y++)
+    assert.ok(C.rows[y][19] !== '.' && C.rows[y][20] !== '.', 'hai chân liền thân đến chân ở hàng ' + y);
+  const a = C.ava;
+  assert.ok(a[2] <= 24 && a[3] <= 24 && a[0] + a[2] <= C.w && a[1] + a[3] <= C.h);
+});
+
+test('Ultron: tay trên, tay dưới, đùi và cẳng chân đều có đủ ở hai bên', async () => {
+  await boot;
+  const C = app.win.CLIPPY.CH.ultron,
+    px = (x: number, y: number) => C.rows[y][x] !== '.';
+  [
+    [4, 32],
+    [35, 32],
+    [5, 45],
+    [34, 45],
+    [5, 52],
+    [34, 52],
+    [14, 46],
+    [25, 46],
+    [14, 58],
+    [25, 58],
+  ].forEach(([x, y]) => assert.ok(px(x, y), `thiếu bộ phận tại ${x},${y}`));
+});
+
+// ---- Mochi: ảnh đại diện và bộ nhớ đệm theo bảng màu
+test('Mochi: ảnh đại diện lấy từ khung đứng yên vẽ bằng code', async () => {
+  await boot;
+  const doc = app.win.document,
+    input = doc.getElementById('in') as HTMLInputElement;
+  input.value = 'đổi sang mochi';
+  doc.getElementById('send')!.click();
+  await wait(250);
+  assert.strictEqual(app.win.CLIPPY.cur, 'mochi');
+  const f = app.win.CLIPPY.ava.mochi(app.win.CLIPPY.CH.mochi);
+  assert.ok(f && f.width === 24 && f.height === 28, 'có khung 24 x 28');
+  assert.deepStrictEqual(app.errors, []);
+});
+
+test('Mochi: đổi bảng màu thì khung đã lưu được vẽ lại, không dùng màu cũ', async () => {
+  await boot;
+  const W = app.win.CLIPPY,
+    C = W.CH.mochi;
+  W.pet.vx = 0;
+  W.pet.typed = 0;
+  W.pk = '';
+  W.hooks.paint();
+  const n0 = app.canvasCalls.fillRect || 0;
+  W.pk = '';
+  W.hooks.paint();
+  assert.strictEqual(app.canvasCalls.fillRect || 0, n0, 'cùng bảng màu: dùng lại khung đã lưu');
+  const old = C.pal.b;
+  C.pal.b = '#00ff00';
+  W.pk = '';
+  W.hooks.paint();
+  assert.ok((app.canvasCalls.fillRect || 0) > n0, 'đổi màu: vẽ lại khung');
+  C.pal.b = old;
+});

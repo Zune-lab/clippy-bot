@@ -15,7 +15,16 @@
     walk: { duty: 0.65, stride: 5, lift: 2, hn: 0, fn: 0.25, hf: 0.5, ff: 0.75 },
     run: { duty: 0.3, stride: 7, lift: 3, hf: 0, hn: 0.12, fn: 0.5, ff: 0.62 },
   };
-  var FR = {};
+  var FR = {},
+    FRSIG = '';
+  // bộ nhớ đệm khung hình phụ thuộc bảng màu: đổi màu (chủ đề) thì vẽ lại, không dùng khung màu cũ
+  function palSig(pal) {
+    return Object.keys(pal)
+      .map(function (k) {
+        return k + pal[k];
+      })
+      .join();
+  }
 
   function foot(g, t) {
     var p = ((t % 1) + 1) % 1;
@@ -178,7 +187,12 @@
   }
 
   function frame(mode, i, C) {
-    var key = mode + i;
+    var key = mode + i,
+      sg = palSig(C.pal);
+    if (sg !== FRSIG) {
+      FR = {};
+      FRSIG = sg;
+    }
     if (FR[key]) return FR[key];
     var cv = document.createElement('canvas');
     cv.width = W;
@@ -212,6 +226,7 @@
     q.fillRect(x + 1, y, 1, 2);
   }
 
+  window.__mochiPalSig = palSig;
   window.__mochiLayer = Layer; // dùng chung với mochi-pose.js (dáng đứng yên và gõ phím)
   window.__mochiFrame = frame;
   window.__mochiEye = eye;

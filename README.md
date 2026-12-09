@@ -98,12 +98,23 @@ Mỗi lần push lên `main` hoặc mở pull request, GitHub Actions tự kiể
 
 Thêm nhân vật mới: xem hướng dẫn ở đầu file [`src/characters/mochi-cat.ts`](src/characters/mochi-cat.ts).
 
+Ultron vẽ bằng hình khối trong `tools/gen-ultron.js` (sprite 40 x 64). Sửa hình khối rồi chạy `npm run ultron` để dán lại phần `rows` vào `src/characters/ultron.ts`.
+
 ## Giới hạn và lộ trình
 
 - Lịch lưu trong app, chưa ghi vào lịch của hệ điều hành
 - Chưa phát hành bộ cài `.exe`
 
 Xem [lịch sử thay đổi](CHANGELOG.md).
+
+## Nhật ký thay đổi
+
+Mỗi việc làm xong được ghi ở đây (bản chi tiết theo từng commit nằm trong [CHANGELOG](CHANGELOG.md)).
+
+- **2026-12-09** Vẽ lại Ultron theo ảnh phim (40 x 64, trước là 24 x 40): sọ nứt đỏ, mặt nạ thon, cáp hai bên má, vai tròn lộ lõi đỏ, ngực có tấm kính và dải đồng, sống lưng đèn đỏ, gối đỏ, vuốt chân. Sprite sinh từ `tools/gen-ultron.js`.
+- **2026-12-09** Mình nhí: nhìn lên có đổi (cả dáng nhìn thẳng và nhìn nghiêng), chân xa khi đi nghiêng dùng màu quần tối thay vì màu áo, bỏ mã chết (dáng `w`, bảng `WALK`).
+- **2026-12-09** Mochi: ảnh đại diện lấy từ khung đứng yên vẽ bằng code (cùng nét với lúc chạy), bộ nhớ đệm khung dáng đi và dáng đứng/gõ tự làm mới khi đổi bảng màu.
+- **2026-12-09** Thêm `src/test/characters.test.ts` (kiểm điểm ảnh thật qua canvas giả `helpers/pixel-canvas.ts`): 33 test qua.
 
 ## Tác giả
 

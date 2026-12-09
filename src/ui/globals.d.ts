@@ -11,6 +11,8 @@ declare var CLIPPY: {
   pet: any;
   paintEyes: (...a: any[]) => any;
   hooks: { paint: () => void };
+  ava: Record<string, (C: any) => HTMLCanvasElement | null>;
+  redrawAva: () => void;
   readonly cur: string;
   readonly base: any;
   pk: string;

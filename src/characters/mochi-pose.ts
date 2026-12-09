@@ -6,7 +6,8 @@
   var W = 24,
     H = 28;
   var X = { k: '#d5d9ea', K: '#9aa1bd', L: '#4b5073', y: '#fff6c9' }; // màu thêm cho bàn phím
-  var FR = {};
+  var FR = {},
+    FRSIG = '';
   var Layer;
 
   function pal(C) {
@@ -232,6 +233,11 @@
       console.warn('mochi-pose: thieu mochi-walk.js');
       return;
     }
+    // ảnh đại diện lấy từ khung đứng yên vẽ bằng code, cùng nét với lúc chạy (không dùng sprite tĩnh trong mochi-cat)
+    CLIPPY.ava.mochi = function (C) {
+      return C.pose === false ? null : idleFrame(C, { i: 0, ex: 0, ey: 0, blink: 0, twL: 0, twR: 0, sl: 0 });
+    };
+    CLIPPY.redrawAva();
     CLIPPY.hooks.paint = function () {
       var C = CLIPPY.CH[CLIPPY.cur];
       if (!C || C.id !== 'mochi' || C.pose === false || !CLIPPY.base) return inner();
@@ -246,6 +252,11 @@
           : 'mi|' + (sl ? 'z' : step + '|' + tw + '|' + P.blink + P.eyeX + P.eyeY);
       if (k === CLIPPY.pk) return;
       CLIPPY.pk = k;
+      var sg = window.__mochiPalSig(C.pal);
+      if (sg !== FRSIG) {
+        FR = {}; // đổi bảng màu thì bỏ khung cũ
+        FRSIG = sg;
+      }
       var q = CLIPPY.clip.getContext('2d'),
         fk = k + (sl ? 's' : '');
       var cv =

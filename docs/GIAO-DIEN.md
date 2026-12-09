@@ -18,9 +18,10 @@ File nạp trước cần gọi hàm của file nạp sau thì gọi qua `late.t
 
 ## Hợp đồng với plugin nhân vật: `window.CLIPPY`
 Plugin trong `src/characters/` là script riêng nạp trước bundle, không import được. Chúng đọc `window.CLIPPY` (app/plugin-api.ts) trong sự kiện `load`:
-`CH`, `A`, `clip`, `RM`, `pet`, `paintEyes`, `cur` và `base` (chỉ đọc), `pk` (đọc và ghi), `hooks.paint` (plugin bọc hàm này để vẽ dáng riêng).
+`CH`, `A`, `clip`, `RM`, `pet`, `paintEyes`, `cur` và `base` (chỉ đọc), `pk` (đọc và ghi), `hooks.paint` (plugin bọc hàm này để vẽ dáng riêng), `ava` (id nhân vật → hàm trả về canvas khung đứng yên để làm ảnh đại diện) và `redrawAva` (vẽ lại ảnh đại diện sau khi đăng ký `ava`).
 Cần cho plugin dùng thêm gì thì thêm vào `plugin-api.ts` và `globals.d.ts`. `smoke.test.ts` có một bài kiểm tra riêng cho Mochi.
 
 ## Test
 - `parser.test.ts`, `commands.test.ts`: import trực tiếp module thuần (`calendar/parser`, `commands/calc`).
+- `characters.test.ts`: kiểm điểm ảnh thật của Mình nhí (`me()`), dữ liệu Ultron, ảnh đại diện và bộ nhớ đệm của Mochi, bằng canvas giả có bộ đệm (`helpers/pixel-canvas.ts`).
 - `smoke.test.ts`: mở cả `clippy-app.html` bằng jsdom (canvas, localStorage, `document.write` được giả lập) rồi chạy các luồng chính. Không kiểm tra hình ảnh.
