@@ -265,3 +265,4 @@
 46. **Thay đổi** (`.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.gitignore`, `README.md`, `electron-builder.yml`, `package.json`, +62 file khác): change to typescripts
 47. **Thay đổi** (`.prettierignore`, `.prettierrc.json`, `README.md`, `package.json`, `src/characters/auto-motion.ts`, `src/characters/index.ts`, +50 file khác): more fix
 48. **Thay đổi** (`README.md`, `docs/GIAO-DIEN.md`, `docs/KIEM-TRA-THU-CONG.md`, `electron-builder.yml`, `package.json`, `src/characters/auto-motion.ts`, +55 file khác): major fix and upgrade
+49. **Thay đổi** (`src/characters/index.ts`, `src/characters/mochi-pose.ts`, `src/characters/mochi-walk.ts`, `src/test/smoke.test.ts`, `src/ui/js/character/render.ts`, `src/ui/js/character/sprites.ts`): update bot model

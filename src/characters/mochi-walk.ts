@@ -212,6 +212,7 @@
     q.fillRect(x + 1, y, 1, 2);
   }
 
+  window.__mochiLayer = Layer; // dùng chung với mochi-pose.js (dáng đứng yên và gõ phím)
   window.__mochiFrame = frame;
   window.__mochiEye = eye;
   window.addEventListener('load', function () {

@@ -59,7 +59,12 @@ export function me(p, cl, ex, ey) {
     gL = 0,
     gR = 0,
     oy = 2;
-  if (t === 'i') by = f;
+  if (t === 'i') {
+    by = [0, 0, 1, 1][f & 3];
+    aL = [0, 1, 1, 0][f & 3];
+    aR = [0, 0, 1, 1][f & 3];
+  }
+  if (t === 't') by = (f >> 1) & 1; /* gật đầu theo nhịp gõ */
   if (t === 'w') {
     const w = WALK[f];
     lL = w.l;
@@ -191,16 +196,22 @@ export function me(p, cl, ex, ey) {
       R(X, y + 27 + dy, 2, 1, 'd');
     };
     if (t === 't') {
-      R(9, y + 26, 14, 3, 'k');
-      R(10, y + 27, 12, 1, 'K');
+      /* bàn phím trước bụng: mặt phím caro, cạnh dày; phím vừa bấm sáng lên */
+      for (let i = 0; i < 14; i++) {
+        R(9 + i, y + 25, 1, 1, i & 1 ? 'k' : 'K');
+        R(9 + i, y + 26, 1, 1, i & 1 ? 'K' : 'k');
+      }
+      R(9, y + 27, 14, 1, 'x');
+      R(9, y + 28, 14, 1, 'D');
+      const pl = f & 1 ? 0 : 2,
+        pr = f & 1 ? 2 : 0; /* 0 = tay đang nhấn xuống phím, 2 = tay nhấc lên */
+      R(f & 1 ? 20 : 10, y + 25, 2, 1, 'w');
       R(8, y + 18, 2, 5, 'n');
       R(8, y + 22, 2, 1, 'c');
-      R(9, y + 23, 3, 2, 's');
-      R(11, y + 24 + f, 2, 2, 's');
+      R(9, y + 23 - pl, 3, 2, 's');
       R(22, y + 18, 2, 5, 'n');
       R(22, y + 22, 2, 1, 'c');
-      R(20, y + 23, 3, 2, 's');
-      R(19, y + 25 - f, 2, 2, 's');
+      R(20, y + 23 - pr, 3, 2, 's');
     } else if (t === 'c') {
       R(8, y + 17, 2, 3, 'n');
       R(6, y + 9, 2, 9, 's');

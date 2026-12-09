@@ -77,7 +77,7 @@ test('plugin Mochi bọc hooks.paint và vẽ khung dáng đi', async () => {
   const w = app.win;
   const api = w.CLIPPY;
   assert.ok(api && api.hooks && typeof api.hooks.paint === 'function', 'có window.CLIPPY.hooks.paint');
-  assert.match(String(api.hooks.paint), /mw\|/, 'plugin mochi-walk đã bọc hooks.paint');
+  assert.match(String(api.hooks.paint), /mi\|/, 'plugin mochi-pose đã bọc hooks.paint');
   w.document.getElementById('actor').click(); // đóng chat nếu đang mở, tránh nhiễu
   w.document.getElementById('pet').click();
   await wait(30);
@@ -97,5 +97,26 @@ test('plugin Mochi bọc hooks.paint và vẽ khung dáng đi', async () => {
   api.pk = '';
   api.hooks.paint();
   assert.doesNotMatch(api.pk, /^mw\|/, 'đứng yên thì không dùng khung dáng đi: ' + api.pk);
+  assert.match(api.pk, /^mi\|/, 'đứng yên thì dùng dáng ngồi thở: ' + api.pk);
+  // đứng yên: các nhịp thở cho ra khung khác nhau (không còn là một ảnh tĩnh)
+  const idle = new Set<string>();
+  for (let ph = 0; ph < 8; ph++) {
+    api.pet.ph = ph;
+    api.pet.typed = 0;
+    api.hooks.paint();
+    idle.add(api.pk);
+  }
+  assert.ok(idle.size >= 6, 'có nhiều khung đứng yên: ' + [...idle].join(' '));
+  // gõ phím: mỗi phím một khung (tay nhấn luân phiên, đầu gật), khác dáng đứng yên
+  const typed = new Set<string>();
+  for (let tk = 0; tk < 4; tk++) {
+    api.pet.typed = Date.now();
+    api.pet.tk = tk;
+    api.hooks.paint();
+    assert.match(api.pk, /^mt\|/, 'đang gõ thì dùng dáng gõ phím: ' + api.pk);
+    typed.add(api.pk);
+  }
+  assert.strictEqual(typed.size, 4, 'gõ phím có 4 khung khác nhau');
+  api.pet.typed = 0;
   assert.deepStrictEqual(app.errors, []);
 });

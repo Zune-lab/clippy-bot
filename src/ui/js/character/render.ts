@@ -26,12 +26,12 @@ function build(k) {
 function pose() {
   const n = Date.now(),
     sl = A.classList;
-  if (n - pet.typed < 1500) return 't' + (pet.tk & 1);
+  if (n - pet.typed < 1500) return 't' + (pet.tk & 3);
   if (sl.contains('think')) return 'h';
   if (n < pet.cheerUntil) return 'c' + (pet.ph & 1);
   if (n < pet.waveUntil) return 'v' + (pet.ph & 1);
   if (sl.contains('walk')) return 's' + (pet.wf & 3);
-  return 'i' + ((pet.ph >> 2) & 1);
+  return 'i' + ((pet.ph >> 1) & 3);
 }
 let pk = '',
   CTX = null;
