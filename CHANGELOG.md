@@ -2,11 +2,6 @@
 
 ## Nhật ký thay đổi
 
-### 2026-12-09 07:07
-- sửa: `src/clippy-app.html`
-- thêm: `src/ui/css/motion.css`
-- thêm: `src/ui/js/app/liquid.js`
-
 ### 2026-12-09
 - Giao diện: liquid glass cho khung chat, cài đặt và lịch; nút nảy kiểu lò xo, gợn sóng khi bấm, vệt sáng theo chuột.
 - Hiểu thêm: phút/tiếng nữa, thứ viết bằng chữ, cuối tuần, ngày/tháng, giờ kém, "tối nay"/"chiều mai".
@@ -14,7 +9,9 @@
 - Thêm CI trên GitHub Actions: kiểm tra cú pháp và test bộ đọc ngày giờ tiếng Việt.
 - Mochi: vẽ lại dáng đi (8 khung, từng chân một) và thêm dáng chạy phi nước đại (8 khung); tốc độ chạy 130px/giây.
 - Sửa Mình nhí tự mặc đồ Dune: trang phục theo chủ đề giờ tắt sẵn, mặc định áo xanh.
-- Viết lại README, tách nhật ký sang CHANGELOG.md.
+- Viết lại README, tách nhật ký sang CHANGELOG.md; README bổ sung các lệnh nhanh, liquid glass và mẫu ngày giờ mới.
+- Bỏ tự ghi nhật ký mỗi lần `npm start` (gỡ `prestart`); chỉ ghi khi chạy `npm run log`.
+- CHANGELOG tự thêm dòng mới sau mỗi commit (hook `commit-msg`, `tools/changelog-commit.js`).
 
 ### 
 2026-12-08 18:59
