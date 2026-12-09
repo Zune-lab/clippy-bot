@@ -4,6 +4,9 @@ const { spawn, execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
+// Cửa sổ luôn nằm trên cùng, không bao giờ bị che: khỏi tốn công theo dõi che khuất (CalculateNativeWinOcclusion)
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+
 const PAGE = 'clippy-app.html'; // đổi tên file ở đây nếu sau này có bản mới
 const HOTKEY_HIDE = 'CommandOrControl+Alt+P'; // ẩn/hiện nhanh
 const HOTKEY_QUIT = 'CommandOrControl+Alt+Q'; // thoát app, không cần mở terminal hay VS Code
@@ -55,7 +58,10 @@ function applyState() {
   if (wantAutoHide()) { if (win.isVisible()) { win.hide(); autoHidden = true; buildMenu(); } }
   else if (autoHidden) { autoHidden = false; win.showInactive(); buildMenu(); }
 }
-function setSetting(patch) { S = { ...S, ...patch }; saveSettings(); applyState(); }
+function setSetting(patch) {
+  S = { ...S, ...patch }; saveSettings(); applyState();
+  if ('dock' in patch) { if (watcherNeeded()) { watchRestarts = 0; startWatcher(); } else stopWatcher(); }
+}
 
 const gotLock = app.requestSingleInstanceLock();
 let quitting = false;
@@ -104,6 +110,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true, // preload chỉ dùng ipcRenderer nên chạy sandbox được
+      spellcheck: false, // ô chat không cần gạch chân lỗi chính tả: khỏi nạp từ điển (tốn RAM) và chạy kiểm tra mỗi lần gõ
+      enableWebSQL: false,
     },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
@@ -305,16 +313,21 @@ ipcMain.handle('wallpaper', (e) => (fromWin(e) ? wallpaperDataUrl() : null));
 ipcMain.on('pet-menu', (e) => { if (!fromWin(e)) return; buildMenu(); if (tray) tray.popUpContextMenu(); });
 
 // Gửi vị trí chuột (toạ độ trong cửa sổ) để nhân vật nhìn theo và biết khi nào chuột đang ở trên nó
+// Chuột đang di chuyển: hỏi 30 lần/giây; đứng yên quá 1 giây: 10 lần/giây; cửa sổ đang ẩn: 2 lần/giây
+// (trước đây luôn 30 lần/giây, kể cả khi không làm gì)
 function startCursorPoll() {
-  let last = '';
-  setInterval(() => {
-    if (!win || win.isDestroyed() || !win.isVisible()) return;
-    const p = screen.getCursorScreenPoint(), b = win.getBounds();
-    const x = p.x - b.x, y = p.y - b.y, k = x + ',' + y;
-    if (k === last) return;
-    last = k;
-    win.webContents.send('cursor', x, y);
-  }, 33);
+  let last = '', still = 0;
+  const tick = () => {
+    let next = 33;
+    if (win && !win.isDestroyed() && win.isVisible()) {
+      const p = screen.getCursorScreenPoint(), b = win.getBounds();
+      const x = p.x - b.x, y = p.y - b.y, k = x + ',' + y;
+      if (k !== last) { last = k; still = 0; win.webContents.send('cursor', x, y); }
+      else if (++still > 30) next = 100;
+    } else next = 500;
+    setTimeout(tick, next);
+  };
+  tick();
 }
 
 // Giữ cửa sổ nằm trên thanh tác vụ (thanh tác vụ cũng "luôn trên cùng" nên có lúc nó giành lại)
@@ -408,7 +421,7 @@ while ($true) {
   $s = 'N'
   if ([FW]::Covered($ours)) { $s = 'Z' }
   if ($s -ne $last) { $last = $s; [Console]::Out.WriteLine($s); [Console]::Out.Flush() }
-  Start-Sleep -Milliseconds 400
+  Start-Sleep -Milliseconds 600
 }
 `;
 let watcher = null, watchRestarts = 0;
@@ -421,14 +434,21 @@ function setFg(next) {
   if (next === 'Z') { fg = 'Z'; applyState(); }
   else fgTimer = setTimeout(() => { fg = 'N'; applyState(); }, 1500);
 }
+const watcherNeeded = () => S.dock !== 'keep'; // chế độ 'giữ nguyên' không cần biết có cửa sổ phóng to hay không
+function stopWatcher() {
+  clearTimeout(fgTimer);
+  if (watcher) { const w = watcher; watcher = null; try { w.kill(); } catch (_) {} }
+  if (fg !== 'N') { fg = 'N'; applyState(); }
+}
 function startWatcher() {
-  if (process.platform !== 'win32') return;
+  if (process.platform !== 'win32' || watcher || !watcherNeeded()) return;
   try {
     const encoded = Buffer.from(WATCH.replace('__PID__', String(process.pid)), 'utf16le').toString('base64');
-    watcher = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded],
+    const proc = watcher = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded],
       { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
     let buf = '';
-    watcher.stdout.on('data', (d) => {
+    proc.stdout.on('data', (d) => {
+      if (watcher !== proc) return; // tiến trình cũ đã bị dừng
       buf += d;
       let i;
       while ((i = buf.indexOf('\n')) >= 0) {
@@ -437,10 +457,11 @@ function startWatcher() {
         if (line === 'Z' || line === 'N') setFg(line);
       }
     });
-    watcher.on('error', (e) => console.log('Không theo dõi được cửa sổ phóng to:', e.message));
-    watcher.on('exit', () => { // PowerShell bị tắt ngang (antivirus, lỗi): thử bật lại tối đa 3 lần
+    proc.on('error', (e) => console.log('Không theo dõi được cửa sổ phóng to:', e.message));
+    proc.on('exit', () => { // PowerShell bị tắt ngang (antivirus, lỗi): thử bật lại tối đa 3 lần
+      if (watcher !== proc) return; // do mình chủ động dừng
       watcher = null;
-      if (!quitting && ++watchRestarts <= 3) setTimeout(startWatcher, 3000);
+      if (!quitting && watcherNeeded() && ++watchRestarts <= 3) setTimeout(startWatcher, 3000);
     });
   } catch (e) { console.log('Không theo dõi được cửa sổ phóng to:', e.message); }
 }

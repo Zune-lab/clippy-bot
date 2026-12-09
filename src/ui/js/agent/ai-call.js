@@ -66,15 +66,19 @@ async function aiAgent(text,signal){
   try{
     for(let i=0;i<8;i++){
       let node=null;
-      const live=t=>{if(!node){node=addSay('');node.classList.add('live');setStatus('Đang viết…',1)}node.textContent=t;$('log').scrollTop=1e6};
-      const d=await callAI(sys,msgs,signal,live);aiDown=0;go.off=0;
+      /* chữ về dồn dập: gom lại, mỗi khung hình chỉ cập nhật 1 lần (mỗi lần cập nhật là khung chat đổi kích thước, kính phải tính lại) */
+      let pend=null,q=0;
+      const flush=()=>{q=0;if(node&&pend!=null){node.textContent=pend;pend=null;$('log').scrollTop=1e6}};
+      const live=t=>{if(!node){node=addSay('');node.classList.add('live');setStatus('Đang viết…',1)}pend=t;if(!q)q=requestAnimationFrame(flush)};
+      let d;try{d=await callAI(sys,msgs,signal,live)}finally{cancelAnimationFrame(q);flush()}
+      aiDown=0;go.off=0;
       if(node)node.classList.remove('live');
       msgs=[...msgs,{role:'assistant',content:d.content,_gparts:d._gparts}];
       const uses=d.content.filter(c=>c.type==='tool_use');
       if(d.stop_reason!=='tool_use'||!uses.length){
         const t=d.content.filter(c=>c.type==='text').map(c=>c.text).join(' ').trim();
         if(!node)addSay(t||'Xong rồi.');
-        hist.push({role:'assistant',content:t||'Xong rồi.'});ls.set('clippy-hist',hist.slice(-20));return;
+        hist.push({role:'assistant',content:t||'Xong rồi.'});if(hist.length>40)hist.splice(0,hist.length-20);ls.set('clippy-hist',hist.slice(-20));return;
       }
       const out=[];
       for(const u of uses){

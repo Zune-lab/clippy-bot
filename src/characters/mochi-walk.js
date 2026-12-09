@@ -167,6 +167,6 @@
       q.drawImage(frame(mode, i, C), 0, 0);
       eye(q, C, mode, i, blink);
     };
-    setInterval(function () { if (!document.hidden && Math.abs(vx) > 2) window.paint(); }, 40);
+    // nhip ve khung hinh do animOn() (behaviour.js) lo, chi chay khi dang di
   });
 })();

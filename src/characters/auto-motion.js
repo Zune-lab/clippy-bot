@@ -71,10 +71,6 @@
       q.restore();
     };
 
-    setInterval(function () {
-      if (document.hidden) return;
-      var C = CH[cur];
-      if (C && C.custom && C.eyes && (Math.abs(vx) > 2 || Date.now() - typed < 1500)) window.paint();
-    }, 70);
+    // nhip ve khung hinh do animOn() (behaviour.js) lo, chi chay khi dang di hoac go phim
   });
 })();

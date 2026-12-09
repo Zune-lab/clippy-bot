@@ -17,9 +17,13 @@
   background:linear-gradient(172deg,color-mix(in srgb,var(--card) 82%,#fff),var(--card) 38%,var(--soft))}
 .lg-t{left:var(--tx,50%);bottom:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--soft)}
 
-/* vệt sáng theo con trỏ (liquid.js cập nhật --mx, --my), nằm trên kính, dưới chữ */
-.agent::before{content:"";position:absolute;inset:0 0 var(--tail) 0;z-index:-1;border-radius:var(--r);pointer-events:none;
-  background:radial-gradient(240px circle at var(--mx) var(--my),var(--gs),transparent 70%)}
+/* vệt sáng theo con trỏ (liquid.js dịch .glow i bằng transform), nằm trên kính, dưới chữ.
+   Trước đây là .agent::before đổi biến --mx/--my mỗi lần chuột nhúc nhích: mỗi lần như vậy cả khung phải tính lại kiểu và vẽ lại.
+   Giờ chỉ là một ảnh gradient đứng yên được dịch chuyển trên GPU, không phải vẽ lại gì. */
+.agent::before{content:none}
+.glow{position:absolute;inset:0 0 var(--tail) 0;z-index:-1;border-radius:var(--r);overflow:hidden;pointer-events:none;contain:strict}
+.glow i{position:absolute;left:-240px;top:-240px;width:480px;height:480px;will-change:transform;transform:translate(140px,0);
+  background:radial-gradient(circle closest-side,var(--gs),transparent 70%)}
 
 .agent header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
 @media(prefers-reduced-transparency:reduce){.agent{--ga:1}}

@@ -10,9 +10,10 @@
       queued = false;
       const p = ev.target.closest && ev.target.closest(PANEL);
       if (!p) return;
-      const r = p.getBoundingClientRect();
-      p.style.setProperty('--mx', (ev.clientX - r.left) + 'px');
-      p.style.setProperty('--my', (ev.clientY - r.top) + 'px');
+      const r = p.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      const g = p._glow === undefined ? (p._glow = p.querySelector(':scope > .glow i')) : p._glow;
+      if (g) g.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'; // chỉ GPU dịch ảnh, không vẽ lại
+      else { p.style.setProperty('--mx', x + 'px'); p.style.setProperty('--my', y + 'px'); }
     });
   }, { passive: true });
   document.addEventListener('pointerdown', e => {

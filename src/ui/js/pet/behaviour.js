@@ -1,7 +1,7 @@
 /* Hành vi nhân vật: đi lại, nói, nhìn theo chuột, nhập liệu */
 /* ---- pet behaviour ---- */
 const W=()=>Math.max(0,$('stage').clientWidth-(A.offsetWidth||80)-8);
-const wake=()=>{idle=Date.now();A.classList.remove('sleep')};
+const wake=()=>{idle=Date.now();if(A.classList.contains('sleep')){A.classList.remove('sleep');kick()}phOn()};
 function say(t,ms=6000){
   if(!cmd.hidden){addSay(t);wake();return}
   B.textContent=t;B.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>B.classList.remove('on'),ms);wake();
@@ -13,6 +13,17 @@ function puff(){
   st.insertBefore(d,st.firstChild);setTimeout(()=>d.remove(),520);
 }
 let lt='',lf='',lb='';
+/* Nhịp vẽ hoạt ảnh đi/gõ cho nhân vật tự động (mochi-walk, auto-motion): chỉ chạy khi đang đi hoặc đang gõ, đứng yên là tự tắt.
+   Trước đây mỗi file có một setInterval chạy mãi (25 và 14 lần/giây) kể cả lúc nhân vật ngủ. */
+let animT=0;
+function animOn(){
+  if(animT)return;
+  animT=setInterval(()=>{
+    if(document.hidden)return;
+    if(Math.abs(vx)>2||Date.now()-typed<1500)paint();
+    else{clearInterval(animT);animT=0}
+  },40);
+}
 function loop(n){
   loopR=0;const dt=Math.min(.1,(n-last)/1000);last=n;const dx=tx-x,sl=A.classList.contains('sleep');
   /* eased speed: speeds up, slows near the target, passes through a short stop when turning around; jogs when far */
@@ -20,13 +31,15 @@ function loop(n){
   vx+=(want-vx)*Math.min(1,dt*9);if(!want&&Math.abs(vx)<2)vx=0;
   x+=vx*dt;
   const walking=Math.abs(vx)>8,on=B.classList.contains('on'),Wv=(walking||on)?W():0; /* đọc kích thước trước khi ghi style, tránh ép tính lại bố cục */
+  if(vx>2||vx<-2)animOn();
   if(walking){dir=vx>0?1:-1;stepD+=Math.abs(vx)*dt;const f=Math.floor(stepD/11)&3;if(f!==wf){wf=f;paint();if(!(f&1))puff()}}
   if(walking!==loop.w){loop.w=walking;A.classList.toggle('walk',walking);paint()}
   const t='translateX('+Math.round(x)+'px)';if(t!==lt){lt=t;A.style.transform=t}
   const f=CH[cur].sf?(walking?dir:1):dir,fs='scaleX('+f+')';if(fs!==lf){lf=fs;FL.style.transform=fs}
   if(on||walking||on!==loop.o){loop.o=on;const b='bubble'+(on?' on':'')+(x<130?' l':x>Wv-130?' r':'');if(b!==lb){lb=b;B.className=b}}
   /* đứng yên thì không cần 60 khung hình/giây: kiểm tra lại mỗi 150ms (chạy xong là đi tiếp ngay) */
-  if(walking||vx||Math.abs(tx-x)>1){loopR=1;requestAnimationFrame(loop)}
+  /* đang ngủ thì không đuổi theo đích nữa (trước đây ngủ giữa đường là vòng lặp 60 khung hình/giây chạy mãi); thức dậy thì wake() gọi kick() */
+  if(walking||vx||(!sl&&Math.abs(tx-x)>1)){loopR=1;requestAnimationFrame(loop)}
   else loopT=setTimeout(()=>{loopT=0;sched()},sl?1500:500); /* đứng yên: chỉ kiểm tra 2 lần/giây (ngủ: 0,7 lần/giây); đổi đích thì kick() đánh thức ngay */
 }
 let loopR=1,loopT=0;
@@ -39,7 +52,16 @@ setInterval(()=>{
   if(cmd.hidden&&Date.now()-typed>1500){if(Math.random()<.55){tx=Math.random()*W();kick()}if(Math.random()<.05)say(WEIRD[Math.floor(Math.random()*WEIRD.length)],5000)}
 },3000);
 setInterval(()=>{if(A.classList.contains('sleep')||document.hidden)return;blink=1;paint();setTimeout(()=>{blink=0;paint()},140)},3600);
-setInterval(()=>{if(A.classList.contains('sleep')||document.hidden)return;ph++;paint()},220);
+/* nhịp đổi tư thế đứng (thở): chỉ chạy khi nhân vật thức, ngủ là tắt hẳn, wake() bật lại */
+let phT=0;
+function phOn(){
+  if(phT)return;
+  phT=setInterval(()=>{
+    if(A.classList.contains('sleep')){clearInterval(phT);phT=0;return}
+    if(!document.hidden){ph++;paint()}
+  },220);
+}
+phOn();
 let pmE=null,pmQ=0;
 addEventListener('pointermove',e=>{wake();pmE=e;if(!pmQ)pmQ=requestAnimationFrame(look)});
 function look(){
@@ -50,7 +72,7 @@ function look(){
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){closeCmd();closeCal();hideEl($('aif'));hideEl($('thm'));return}
   if(e.key.length>1&&e.key!=='Backspace'&&e.key!=='Enter')return;
-  wake();typed=Date.now();tk++;tx=x;eyeX=0;eyeY=1;paint();
+  wake();typed=Date.now();tk++;tx=x;eyeX=0;eyeY=1;paint();animOn();
   A.classList.remove('tap');void A.offsetWidth;A.classList.add('tap');
 });
 A.onclick=()=>cmd.hidden?openCmd():closeCmd();
