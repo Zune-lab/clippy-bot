@@ -1,40 +1,52 @@
-// changelog-commit.js: chạy từ hook commit-msg, thêm 1 dòng vào CHANGELOG.md theo message commit.
-// Quy ước: "feat: ..." | "fix: ..." | "ui: ..." | "docs: ..." | "chore: ..." | "mochi: ..." ...
+// changelog-commit.js: chạy từ hook commit-msg. Mỗi commit thêm 1 mục ĐÁNH SỐ tiếp theo vào cuối CHANGELOG.md:
+//   31. **Sửa** (`file1`, `file2`): nội dung message commit
+// Số = số lớn nhất đang có + 1. Danh sách file lấy từ những file đã stage trong commit.
+// Quy ước message: "feat: ..." | "fix: ..." | "ui: ..." | "docs: ..." | "chore: ..." | "mochi: ..." (không có tiền tố cũng được).
 // Thêm [skip log] vào message để bỏ qua. Lỗi ở đây chỉ in cảnh báo, không chặn commit.
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
 
 const LABEL = { feat: 'Thêm', fix: 'Sửa', ui: 'Giao diện', perf: 'Tối ưu', refactor: 'Dọn code', docs: 'Tài liệu', test: 'Test', ci: 'CI', chore: 'Khác' };
-const SKIP_TYPES = new Set(['docs', 'chore', 'ci', 'test']);   // bỏ khỏi changelog (đổi nếu muốn ghi hết)
+const IGNORE_FILES = new Set(['CHANGELOG.md', 'package-lock.json']);
+const MAX_FILES = 6;
 
 function main() {
   const msgFile = process.argv[2];
   if (!msgFile) return;
-  const first = fs.readFileSync(msgFile, 'utf8').split(/\r?\n/).find(l => l.trim() && !l.startsWith('#')) || '';
-  if (!first || /^(Merge|Revert|fixup!|squash!)/.test(first) || /\[skip log\]/i.test(first)) return;
+  const lines0 = fs.readFileSync(msgFile, 'utf8').split(/\r?\n/).filter(l => !l.startsWith('#'));
+  const first = (lines0.find(l => l.trim()) || '').trim();
+  if (!first || /^(Merge|Revert|fixup!|squash!)/.test(first) || /\[skip log\]/i.test(lines0.join(' '))) return;
 
   const m = first.match(/^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/);
   const type = m ? m[1].toLowerCase() : null;
-  const text = (m ? m[2] : first).trim();
-  if (type && SKIP_TYPES.has(type)) return;
-  const label = type ? (LABEL[type] || type[0].toUpperCase() + type.slice(1)) : null;
+  let text = (m ? m[2] : first).trim();
+  const body = lines0.slice(lines0.indexOf(first) + 1).map(l => l.trim()).filter(Boolean).join(' ');
+  if (body) text += '. ' + body;
+  const label = type ? (LABEL[type] || type[0].toUpperCase() + type.slice(1)) : 'Thay đổi';
 
-  const file = path.resolve(__dirname, '..', 'CHANGELOG.md');
-  const raw = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  const root = path.resolve(__dirname, '..');
+  let files = [];
+  try { files = execSync('git diff --cached --name-only', { cwd: root, encoding: 'utf8' }).split(/\r?\n/).filter(f => f && !IGNORE_FILES.has(f)); } catch (_) {}
+  const shown = files.slice(0, MAX_FILES).map(f => '`' + f + '`');
+  if (files.length > MAX_FILES) shown.push(`+${files.length - MAX_FILES} file khác`);
+
+  const file = path.join(root, 'CHANGELOG.md');
+  const raw = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '') : '# Lịch sử thay đổi\n';
   const eol = raw.includes('\r\n') ? '\r\n' : '\n';
   const lines = raw.split(/\r?\n/);
-  const d = new Date(), p2 = n => String(n).padStart(2, '0');
-  const day = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
-  const entry = '- ' + (label ? `${label}: ` : '') + text;
-  if (lines.includes(entry)) return;
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  if (lines.length && lines[lines.length - 1].endsWith(text)) return;      // commit --amend: không ghi trùng
 
-  let h = lines.findIndex(s => s.trim() === '## Nhật ký thay đổi');
-  if (h < 0) { lines.push('', '## Nhật ký thay đổi'); h = lines.length - 1; }
-  let i = lines.findIndex((s, k) => k > h && s.trim() === `### ${day}`);
-  if (i < 0) { lines.splice(h + 1, 0, '', `### ${day}`); i = h + 2; }
-  let end = i + 1;
-  while (end < lines.length && lines[end].startsWith('- ')) end++;
-  lines.splice(end, 0, entry);
-  fs.writeFileSync(file, lines.join(eol));
-  execSync('git add CHANGELOG.md', { cwd: path.dirname(file), stdio: 'ignore' });
+  let n = 0;
+  for (const l of lines) { const k = l.match(/^(\d+)\.\s/); if (k) n = Math.max(n, +k[1]); }
+  n++;
+
+  const d = new Date(), p2 = x => String(x).padStart(2, '0');
+  const day = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  const heads = lines.filter(l => /^### \d{4}-\d{2}-\d{2}$/.test(l));
+  if (heads[heads.length - 1] !== `### ${day}`) lines.push('', `### ${day}`);
+  lines.push(`${n}. **${label}**${shown.length ? ' (' + shown.join(', ') + ')' : ''}: ${text}`);
+
+  fs.writeFileSync(file, lines.join(eol) + eol);
+  execSync('git add CHANGELOG.md', { cwd: root, stdio: 'ignore' });
 }
 try { main(); } catch (e) { console.warn('Bỏ qua ghi CHANGELOG:', e.message); }
