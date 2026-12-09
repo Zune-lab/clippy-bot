@@ -1,0 +1,6 @@
+#!/bin/sh
+# Gộp CHANGELOG.md (do commit-msg vừa ghi) vào chính commit vừa tạo.
+if ! git diff --quiet -- CHANGELOG.md; then
+  git add CHANGELOG.md
+  git commit --amend --no-edit --no-verify -q
+fi

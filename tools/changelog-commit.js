@@ -2,6 +2,7 @@
 //   31. **Sửa** (`file1`, `file2`): nội dung message commit
 // Số = số lớn nhất đang có + 1. Danh sách file lấy từ những file đã stage trong commit.
 // Quy ước message: "feat: ..." | "fix: ..." | "ui: ..." | "docs: ..." | "chore: ..." | "mochi: ..." (không có tiền tố cũng được).
+// File CHANGELOG.md được gộp vào chính commit đó bởi .githooks/post-commit.
 // Thêm [skip log] vào message để bỏ qua. Lỗi ở đây chỉ in cảnh báo, không chặn commit.
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
 
@@ -34,8 +35,14 @@ function main() {
   const eol = raw.includes('\r\n') ? '\r\n' : '\n';
   const lines = raw.split(/\r?\n/);
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-  if (lines.length && lines[lines.length - 1].endsWith(text)) return;      // commit --amend: không ghi trùng
-
+  // commit --amend chỉ sửa message (không có file mới được stage): thay mục cuối, giữ số và danh sách file cũ
+  const last = lines[lines.length - 1] || '';
+  let fileText = shown.length ? ' (' + shown.join(', ') + ')' : '';
+  if (!files.length && /^\d+\.\s/.test(last)) {
+    const k = last.match(/^\d+\.\s\*\*[^*]*\*\*( \(.*?\))?: /);
+    if (k && k[1]) fileText = k[1];
+    lines.pop();
+  } else if (last.endsWith(text)) return;
   let n = 0;
   for (const l of lines) { const k = l.match(/^(\d+)\.\s/); if (k) n = Math.max(n, +k[1]); }
   n++;
@@ -44,9 +51,10 @@ function main() {
   const day = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
   const heads = lines.filter(l => /^### \d{4}-\d{2}-\d{2}$/.test(l));
   if (heads[heads.length - 1] !== `### ${day}`) lines.push('', `### ${day}`);
-  lines.push(`${n}. **${label}**${shown.length ? ' (' + shown.join(', ') + ')' : ''}: ${text}`);
+  lines.push(`${n}. **${label}**${fileText}: ${text}`);
 
   fs.writeFileSync(file, lines.join(eol) + eol);
-  execSync('git add CHANGELOG.md', { cwd: root, stdio: 'ignore' });
+  // Không `git add` ở đây: hook commit-msg chạy quá muộn để file vào commit này.
+  // Hook post-commit sẽ gộp CHANGELOG.md vào commit vừa tạo (amend).
 }
 try { main(); } catch (e) { console.warn('Bỏ qua ghi CHANGELOG:', e.message); }
