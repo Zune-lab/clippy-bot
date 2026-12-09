@@ -40,13 +40,33 @@
   filter:url(#lgb);transition:filter .3s,opacity .3s,transform .5s var(--spring);
 }
 /* nút chính (Gửi, Có/Đồng ý): kính nhuộm màu nhấn */
-.cmdline button::before,.ask button.b1::before{
+.ask button.b1::before{
   background:
     radial-gradient(110% 70% at 30% 0%,rgba(255,255,255,.55),transparent 60%),
     linear-gradient(180deg,rgba(255,255,255,.22),transparent 50%,rgba(255,255,255,.12)),
     var(--acc);
 }
-.cmdline button.stop::before{background:radial-gradient(110% 70% at 30% 0%,rgba(255,255,255,.5),transparent 60%),#d4503a}
+/* nút Gửi: kính nhuộm màu nhấn, thân sẫm hơn ở giữa, đáy sáng lên như ánh sáng xuyên qua giọt kính,
+   thêm vệt bóng cong ở nửa trên (::after) và viền sáng bên trong. Màu theo --sb (mặc định là màu nhấn, nút Dừng đổi sang đỏ). */
+.cmdline button{--sb:var(--acc);border-radius:999px;color:var(--acc2);font-weight:600;letter-spacing:.01em;
+  text-shadow:0 1px 1.5px color-mix(in srgb,#000 28%,transparent);
+  box-shadow:0 10px 18px -9px color-mix(in srgb,var(--sb) 75%,transparent),0 2px 4px -2px var(--gd)!important;
+  transition:box-shadow .3s,transform .5s var(--spring)}
+.cmdline button.stop{--sb:#d4503a;color:#fff}
+.cmdline button::before{
+  background:
+    radial-gradient(75% 60% at 50% 128%,color-mix(in srgb,var(--sb) 45%,#fff),transparent 72%),
+    radial-gradient(60% 90% at 6% 50%,rgba(255,255,255,.22),transparent 70%),
+    linear-gradient(180deg,color-mix(in srgb,var(--sb) 80%,#fff) 0%,var(--sb) 42%,color-mix(in srgb,var(--sb) 88%,#000) 78%,color-mix(in srgb,var(--sb) 70%,#fff) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 -7px 10px -5px rgba(255,255,255,.4),inset 0 5px 8px -4px rgba(255,255,255,.5);
+}
+.cmdline button::after{content:"";position:absolute;z-index:-1;left:9%;right:9%;top:4px;height:42%;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.08));
+  transition:opacity .3s,transform .5s var(--spring)}
+.cmdline button:hover:not(:disabled){box-shadow:0 12px 22px -9px color-mix(in srgb,var(--sb) 85%,transparent),0 2px 4px -2px var(--gd)!important}
+.cmdline button:hover:not(:disabled)::after{opacity:.85}
+.cmdline button:active::after{transform:scale(.96)}
+.cmdline button:focus-visible{outline:2px solid color-mix(in srgb,var(--sb) 60%,#fff);outline-offset:2px}
 .badge.on::before{background:radial-gradient(120% 80% at 30% 0%,rgba(255,255,255,.6),transparent 62%),var(--ok)}
 /* nút tròn đóng/xóa: chỉ hiện kính khi rê chuột, để thanh tiêu đề đỡ rối */
 #cclose::before,#cclear::before{opacity:0;transform:scale(.7)}
