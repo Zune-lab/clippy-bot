@@ -16,7 +16,9 @@ Một nhân vật pixel sống ngay trên màn hình máy tính. Nhắn một c�
 
 ## Tính năng
 
-- **Đặt lịch bằng tiếng Việt:** `ngày mai`, `thứ 6`, `3 giờ chiều`, `8h rưỡi`, lặp hằng ngày hoặc hằng tuần
+- **Đặt lịch bằng tiếng Việt:** `ngày mai`, `thứ 6`, `3 giờ chiều`, `8h rưỡi`, `9h kém 15`, `30 phút nữa`, `cuối tuần`, `15 tháng 1`, lặp hằng ngày hoặc hằng tuần
+- **Lệnh nhanh không cần AI:** hẹn giờ, pomodoro, ghi chú, tính toán, mở web và ứng dụng
+- **Giao diện liquid glass:** nút nảy kiểu lò xo, gợn sóng khi bấm, vệt sáng theo chuột
 - **Thú cưng trên màn hình:** đi dạo, chớp mắt (Mochi có dáng đi và chạy như mèo), nhìn theo chuột, ngủ gật, thu nhỏ khi có cửa sổ phóng to
 - **Nhiều nhân vật:** Mình nhí (mặc định), Mochi, Mèo, Ma, Nấm
 - **Chủ đề:** theo màu chọn, ảnh hoặc hình nền; trang phục đổi theo chủ đề là tùy chọn
@@ -73,7 +75,7 @@ src/
     ├── js/            # agent, calendar, character, pet, themes
     ├── css/
     └── data/          # Dữ liệu màu phim
-test/                  # Test bộ đọc ngày giờ
+test/                  # Test ngày giờ và lệnh nhanh
 tools/                 # Script dựng dữ liệu và ghi changelog
 ```
 
@@ -82,6 +84,8 @@ tools/                 # Script dựng dữ liệu và ghi changelog
 ```bash
 npm test
 ```
+
+Ghi các file vừa sửa vào CHANGELOG bằng `npm run log`.
 
 Mỗi lần push lên `main` hoặc mở pull request, GitHub Actions tự kiểm tra cú pháp và chạy test.
 
