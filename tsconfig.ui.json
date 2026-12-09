@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "strict": false, "noImplicitAny": false, "types": [] },
+  "compilerOptions": { "strict": false, "noImplicitAny": false, "types": [], "module": "ESNext", "moduleResolution": "Bundler" },
   "include": ["src/ui/**/*.ts", "src/ui/globals.d.ts", "src/characters/**/*.ts"]
 }

@@ -1,15 +1,23 @@
 /* Hành vi nhân vật: đi lại, nói, nhìn theo chuột, nhập liệu */
+import { $, el } from '../core/util';
+import { A, B, FL, chat, cmd, pet, store } from '../core/state';
+import { late } from '../core/late';
+import { CH } from '../character/sprites';
+import { cur, hooks } from '../character/render';
+import { closeCal, hideEl } from '../calendar/panel';
+import { addSay, closeCmd, online, openCmd } from '../agent/panel';
+import { go } from '../commands/go';
 /* ---- pet behaviour ---- */
-const W = () => Math.max(0, $('stage').clientWidth - (A.offsetWidth || 80) - 8);
+export const W = () => Math.max(0, $('stage').clientWidth - (A.offsetWidth || 80) - 8);
 const wake = () => {
-  idle = Date.now();
+  pet.idle = Date.now();
   if (A.classList.contains('sleep')) {
     A.classList.remove('sleep');
     kick();
   }
   phOn();
 };
-function say(t, ms = 6000) {
+export function say(t, ms = 6000) {
   if (!cmd.hidden) {
     addSay(t);
     wake();
@@ -21,14 +29,15 @@ function say(t, ms = 6000) {
   say.t = setTimeout(() => B.classList.remove('on'), ms);
   wake();
 }
-const RM = matchMedia('(prefers-reduced-motion:reduce)');
+late.say = say;
+export const RM = matchMedia('(prefers-reduced-motion:reduce)');
 function puff() {
   if (!CH[cur].sf || RM.matches) return;
   const st = $('stage'),
     d = el('i');
   d.className = 'dust';
-  d.style.left = Math.round(x) + ((dir > 0 ? 10 : 83) * (A.offsetWidth || 102)) / 102 + 'px';
-  d.style.setProperty('--dx', (dir > 0 ? -14 : 14) + 'px');
+  d.style.left = Math.round(pet.x) + ((pet.dir > 0 ? 10 : 83) * (A.offsetWidth || 102)) / 102 + 'px';
+  d.style.setProperty('--dx', (pet.dir > 0 ? -14 : 14) + 'px');
   st.insertBefore(d, st.firstChild);
   setTimeout(() => d.remove(), 520);
 }
@@ -42,7 +51,7 @@ function animOn() {
   if (animT) return;
   animT = setInterval(() => {
     if (document.hidden) return;
-    if (Math.abs(vx) > 2 || Date.now() - typed < 1500) paint();
+    if (Math.abs(pet.vx) > 2 || Date.now() - pet.typed < 1500) hooks.paint();
     else {
       clearInterval(animT);
       animT = 0;
@@ -51,41 +60,41 @@ function animOn() {
 }
 function loop(n) {
   loopR = 0;
-  const dt = Math.min(0.1, (n - last) / 1000);
-  last = n;
-  const dx = tx - x,
+  const dt = Math.min(0.1, (n - pet.last) / 1000);
+  pet.last = n;
+  const dx = pet.tx - pet.x,
     sl = A.classList.contains('sleep');
   /* eased speed: speeds up, slows near the target, passes through a short stop when turning around; jogs when far */
   const top = Math.abs(dx) > 250 ? CH[cur].run || 85 : 50,
     want = !sl && Math.abs(dx) > 1 ? Math.sign(dx) * Math.min(top, Math.abs(dx) * 3 + 8) : 0;
-  vx += (want - vx) * Math.min(1, dt * 9);
-  if (!want && Math.abs(vx) < 2) vx = 0;
-  x += vx * dt;
-  const walking = Math.abs(vx) > 8,
+  pet.vx += (want - pet.vx) * Math.min(1, dt * 9);
+  if (!want && Math.abs(pet.vx) < 2) pet.vx = 0;
+  pet.x += pet.vx * dt;
+  const walking = Math.abs(pet.vx) > 8,
     on = B.classList.contains('on'),
     Wv = walking || on ? W() : 0; /* đọc kích thước trước khi ghi style, tránh ép tính lại bố cục */
-  if (vx > 2 || vx < -2) animOn();
+  if (pet.vx > 2 || pet.vx < -2) animOn();
   if (walking) {
-    dir = vx > 0 ? 1 : -1;
-    stepD += Math.abs(vx) * dt;
-    const f = Math.floor(stepD / 11) & 3;
-    if (f !== wf) {
-      wf = f;
-      paint();
+    pet.dir = pet.vx > 0 ? 1 : -1;
+    pet.stepD += Math.abs(pet.vx) * dt;
+    const f = Math.floor(pet.stepD / 11) & 3;
+    if (f !== pet.wf) {
+      pet.wf = f;
+      hooks.paint();
       if (!(f & 1)) puff();
     }
   }
   if (walking !== loop.w) {
     loop.w = walking;
     A.classList.toggle('walk', walking);
-    paint();
+    hooks.paint();
   }
-  const t = 'translateX(' + Math.round(x) + 'px)';
+  const t = 'translateX(' + Math.round(pet.x) + 'px)';
   if (t !== lt) {
     lt = t;
     A.style.transform = t;
   }
-  const f = CH[cur].sf ? (walking ? dir : 1) : dir,
+  const f = CH[cur].sf ? (walking ? pet.dir : 1) : pet.dir,
     fs = 'scaleX(' + f + ')';
   if (fs !== lf) {
     lf = fs;
@@ -93,7 +102,7 @@ function loop(n) {
   }
   if (on || walking || on !== loop.o) {
     loop.o = on;
-    const b = 'bubble' + (on ? ' on' : '') + (x < 130 ? ' l' : x > Wv - 130 ? ' r' : '');
+    const b = 'bubble' + (on ? ' on' : '') + (pet.x < 130 ? ' l' : pet.x > Wv - 130 ? ' r' : '');
     if (b !== lb) {
       lb = b;
       B.className = b;
@@ -101,7 +110,7 @@ function loop(n) {
   }
   /* đứng yên thì không cần 60 khung hình/giây: kiểm tra lại mỗi 150ms (chạy xong là đi tiếp ngay) */
   /* đang ngủ thì không đuổi theo đích nữa (trước đây ngủ giữa đường là vòng lặp 60 khung hình/giây chạy mãi); thức dậy thì wake() gọi kick() */
-  if (walking || vx || (!sl && Math.abs(tx - x) > 1)) {
+  if (walking || pet.vx || (!sl && Math.abs(pet.tx - pet.x) > 1)) {
     loopR = 1;
     requestAnimationFrame(loop);
   } else
@@ -118,11 +127,11 @@ let loopR = 1,
 function sched() {
   if (!loopR) {
     loopR = 1;
-    last = performance.now();
+    pet.last = performance.now();
     requestAnimationFrame(loop);
   }
 }
-const kick = () => {
+export const kick = () => {
   if (loopT) {
     clearTimeout(loopT);
     loopT = 0;
@@ -137,14 +146,14 @@ const WEIRD = [
   'Mình nhớ có một ngày chưa từng xảy ra.',
 ];
 setInterval(() => {
-  if (Date.now() - idle > 25000) {
+  if (Date.now() - pet.idle > 25000) {
     A.classList.add('sleep');
-    paint();
+    hooks.paint();
     return;
   }
-  if (cmd.hidden && Date.now() - typed > 1500) {
+  if (cmd.hidden && Date.now() - pet.typed > 1500) {
     if (Math.random() < 0.55) {
-      tx = Math.random() * W();
+      pet.tx = Math.random() * W();
       kick();
     }
     if (Math.random() < 0.05) say(WEIRD[Math.floor(Math.random() * WEIRD.length)], 5000);
@@ -152,11 +161,11 @@ setInterval(() => {
 }, 3000);
 setInterval(() => {
   if (A.classList.contains('sleep') || document.hidden) return;
-  blink = 1;
-  paint();
+  pet.blink = 1;
+  hooks.paint();
   setTimeout(() => {
-    blink = 0;
-    paint();
+    pet.blink = 0;
+    hooks.paint();
   }, 140);
 }, 3600);
 /* nhịp đổi tư thế đứng (thở): chỉ chạy khi nhân vật thức, ngủ là tắt hẳn, wake() bật lại */
@@ -170,8 +179,8 @@ function phOn() {
       return;
     }
     if (!document.hidden) {
-      ph++;
-      paint();
+      pet.ph++;
+      hooks.paint();
     }
   }, 220);
 }
@@ -186,17 +195,17 @@ addEventListener('pointermove', (e) => {
 function look() {
   pmQ = 0;
   const e = pmE;
-  if (!e || Date.now() - typed < 1200) return;
+  if (!e || Date.now() - pet.typed < 1200) return;
   const r = FL.getBoundingClientRect(),
     dx = e.clientX - (r.left + r.width / 2),
     dy = e.clientY - (r.top + r.height * 0.3),
     k = Math.hypot(dx, dy) || 1,
     nx = Math.round(dx / k),
     ny = Math.round(dy / k);
-  if (nx !== eyeX || ny !== eyeY) {
-    eyeX = nx;
-    eyeY = ny;
-    paint();
+  if (nx !== pet.eyeX || ny !== pet.eyeY) {
+    pet.eyeX = nx;
+    pet.eyeY = ny;
+    hooks.paint();
   }
 }
 addEventListener('keydown', (e) => {
@@ -209,12 +218,12 @@ addEventListener('keydown', (e) => {
   }
   if (e.key.length > 1 && e.key !== 'Backspace' && e.key !== 'Enter') return;
   wake();
-  typed = Date.now();
-  tk++;
-  tx = x;
-  eyeX = 0;
-  eyeY = 1;
-  paint();
+  pet.typed = Date.now();
+  pet.tk++;
+  pet.tx = pet.x;
+  pet.eyeX = 0;
+  pet.eyeY = 1;
+  hooks.paint();
   animOn();
   A.classList.remove('tap');
   void A.offsetWidth;
@@ -233,18 +242,18 @@ A.onkeydown = (e) => {
 function submitIn() {
   const v = $('in').value.trim();
   if (!v) return;
-  if (choiceRes) {
+  if (chat.choiceRes) {
     $('in').value = '';
-    choiceRes(v);
+    chat.choiceRes(v);
     return;
   }
-  if (busy) return;
+  if (chat.busy) return;
   $('in').value = '';
   go(v);
 }
 $('send').onclick = () => {
-  if (busy && ai.key && online() && !choiceRes) {
-    if (ctl) ctl.abort();
+  if (chat.busy && store.ai.key && online() && !chat.choiceRes) {
+    if (chat.ctl) chat.ctl.abort();
     return;
   }
   submitIn();
@@ -257,7 +266,7 @@ $('in').addEventListener('keydown', (e) => {
 });
 
 /* thuộc tính phụ gắn vào hàm (không phát sinh mã khi chạy) */
-declare namespace say {
+export declare namespace say {
   var t: any;
 }
 declare namespace loop {

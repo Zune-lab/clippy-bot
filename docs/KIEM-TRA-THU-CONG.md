@@ -1,0 +1,24 @@
+# Kiểm tra thủ công (Windows và CI)
+
+Những phần dưới đây không chạy được trong môi trường phát triển không phải Windows và không có GitHub, nên chưa được kiểm tra tự động. Làm theo thứ tự.
+
+## 1. Chạy bản dev trên Windows
+- [ ] `npm ci` rồi `npm start`: cửa sổ hiện, nhân vật xuất hiện, không có lỗi đỏ trong DevTools (Ctrl+Shift+I).
+- [ ] Chat: gõ `2+3*4`, `mai 3 giờ chiều đi học`; lịch hiện trong khay lịch.
+- [ ] Mochi: đổi sang Mochi, kéo nhân vật qua lại và gõ phím; dáng đi, dáng chạy, dáng gõ hoạt động (đây là phần dựa vào `window.CLIPPY`).
+- [ ] Bảng chủ đề: chọn vài phim, nền và màu đổi đúng; đóng mở lại app thì chủ đề còn.
+- [ ] Mở `out/ui/app.js` trong DevTools Sources: có source map, breakpoint hoạt động.
+
+## 2. Phần chỉ có trên Windows
+- [ ] PowerShell theo dõi cửa sổ (watcher): đổi cửa sổ đang dùng, nhân vật phản ứng đúng.
+- [ ] Hook phím và chuột: gõ phím thì nhân vật gõ theo; chuột lướt qua thì mắt nhìn theo.
+- [ ] `reg query` hình nền: đổi hình nền Windows, chủ đề theo hình nền cập nhật.
+- [ ] Lối tắt khởi động cùng Windows: bật và tắt trong cài đặt, kiểm tra thư mục Startup.
+- [ ] Thu nhỏ xuống thanh tác vụ: nhân vật đứng giữa thanh, không lệch.
+
+## 3. CI và đóng gói
+- [ ] Đẩy lên nhánh và xem lần chạy GitHub Actions đầu tiên: `npm ci`, typecheck, `format:check`, `npm test` đều xanh (test mới cần `jsdom`).
+- [ ] `npx electron-builder --win --x64 --publish never` (CI dùng thêm `--dir`): tạo được bản đóng gói và `.exe`.
+- [ ] Giải nén hoặc cài `.exe`: trong gói có `out/ui/app.js`, không có `out/ui/js/**` và `out/test/**`.
+- [ ] Chạy `.exe` đã cài, lặp lại mục 1 (đặc biệt Mochi và bảng chủ đề).
+- [ ] Release trên GitHub: kiểm tra ghi chú release và file đính kèm.

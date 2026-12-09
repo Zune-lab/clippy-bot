@@ -1,11 +1,11 @@
 // Test phần hiểu ngày giờ tiếng Việt
 import { test } from 'node:test';
 import * as assert from 'node:assert';
-import { loadUi, evalIn } from './helpers/load-ui';
+import { loadUi } from './helpers/load-ui';
 
-const ctx = loadUi(['core/util.js', 'calendar/parser.js']);
-const parse = ctx.parse as (s: string) => any;
-const repOf = evalIn<(s: string) => string | undefined>(ctx, 'repOf');
+const { parse, repOf } = loadUi<{ parse: (s: string) => any; repOf: (s: string) => string | undefined }>(
+  'calendar/parser',
+);
 
 const daysFromNow = (ts: number) =>
   Math.round((new Date(ts).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);

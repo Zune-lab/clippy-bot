@@ -7,6 +7,7 @@ directories:
 files:
   - "out/**"
   - "!out/test/**"
+  - "!out/ui/js/**"
   - package.json
   - "!**/*.map"
   - "!node_modules/uiohook-napi/prebuilds/{darwin,linux}*/**"

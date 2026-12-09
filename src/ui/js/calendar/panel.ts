@@ -1,8 +1,11 @@
 /* Khung lịch: vẽ danh sách việc, mở/đóng */
+import { $, DOW, day0, el, hm, p2, sh, tone } from '../core/util';
+import { cal, chat, pet, save, store } from '../core/state';
+import { late } from '../core/late';
 /* ---- calendar panel ---- */
 const X =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" shape-rendering="crispEdges"><path d="M5 5l14 14M19 5L5 19"/></svg>';
-function render() {
+export function render() {
   const now = new Date(),
     b0 = new Date(now);
   b0.setHours(0, 0, 0, 0);
@@ -13,7 +16,7 @@ function render() {
     cols.push({ d, items: [] });
   }
   cols.push({ later: 1, items: [] });
-  evs.forEach((e) => {
+  store.evs.forEach((e) => {
     const diff = Math.floor((day0(e.ts) - b0.getTime()) / 864e5);
     if (diff >= 0) cols[diff < 7 ? diff : 7].items.push(e);
   });
@@ -40,16 +43,16 @@ function render() {
     sec.append(dh);
     if (!c.items.length) sec.append(el('div', 'none', 'Trống'));
     c.items.forEach((e) => {
-      const n = el('div', 'ev t' + tone(e.ts) + (e === fresh ? ' new' : '')),
+      const n = el('div', 'ev t' + tone(e.ts) + (e === chat.fresh ? ' new' : '')),
         xb = el('button');
       xb.type = 'button';
       xb.innerHTML = X;
       xb.setAttribute('aria-label', 'Xóa ' + e.title);
       xb.onclick = () => {
-        evs.splice(evs.indexOf(e), 1);
+        store.evs.splice(store.evs.indexOf(e), 1);
         save();
         render();
-        say('Đã xóa “' + e.title + '”.');
+        late.say('Đã xóa “' + e.title + '”.');
       };
       n.append(el('div', 'tm', c.later ? sh(e.ts) : hm(e.ts)), el('div', 'ti', e.title));
       if (e.repeat) n.append(el('div', 'rp', e.repeat === 'daily' ? 'Lặp lại mỗi ngày' : 'Lặp lại mỗi tuần'));
@@ -58,17 +61,17 @@ function render() {
     });
     g.append(sec);
   });
-  if (fresh) cheerUntil = Date.now() + 1500;
-  fresh = null;
+  if (chat.fresh) pet.cheerUntil = Date.now() + 1500;
+  chat.fresh = null;
 }
-const showEl = (e) => {
+export const showEl = (e) => {
   clearTimeout(e._t);
   e.hidden = false;
   e.classList.remove('out', 'pop');
   void e.offsetWidth;
   e.classList.add('pop');
 };
-const hideEl = (e) => {
+export const hideEl = (e) => {
   if (e.hidden) return;
   e.classList.remove('pop');
   e.classList.add('out');
@@ -83,11 +86,11 @@ function openCal() {
   $('tray').setAttribute('aria-expanded', 'true');
   render();
 }
-function closeCal() {
+export function closeCal() {
   hideEl(cal);
   $('tray').setAttribute('aria-expanded', 'false');
 }
-const pushCal = () => {
+export const pushCal = () => {
   if (cal.hidden && innerWidth >= 980) openCal();
   else render();
 };

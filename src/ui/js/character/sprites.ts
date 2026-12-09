@@ -1,6 +1,7 @@
 /* Nhân vật “Mình nhí” vẽ bằng code, bảng nhân vật CH và nhân vật tùy chỉnh từ characters/ */
+import { el } from '../core/util';
 /* ---- pixel character "Mình nhí", drawn procedurally, one frame per pose ---- */
-const MC = {
+export const MC = {
   H: '#1c1b33',
   h: '#3b3d66',
   s: '#f6cfa9',
@@ -26,20 +27,22 @@ const MC = {
   u: '#2c2a33',
   U: '#55505f',
 };
-const MC0 = Object.assign({}, MC);
-const MW = 34,
+export const MC0 = Object.assign({}, MC);
+export const MW = 34,
   MH = 46,
   MEC = {};
-let HOOD = false,
-  ACC = null; /* ACC: phụ kiện theo phim: hood, hat, crown, sunglasses, scarf, cape, headband */
-/* HOOD: mũ trùm + cổ stillsuit + đai lưng kiểu Fremen (Dune); false = nhân vật gốc áo polo */
+export const costume = {
+  hood: false,
+  acc: null,
+}; /* acc: phụ kiện theo phim: hood, hat, crown, sunglasses, scarf, cape, headband */
+/* hood: mũ trùm + cổ stillsuit + đai lưng kiểu Fremen (Dune); false = nhân vật gốc áo polo */
 const WALK = [
   { s: 1, l: 0, r: 0, a: 0, b: 0 },
   { s: 0, l: 1, r: 0, a: -1, b: -1 },
   { s: 1, l: 0, r: 0, a: 0, b: 0 },
   { s: 0, l: 0, r: 1, a: 1, b: -1 },
 ];
-function me(p, cl, ex, ey) {
+export function me(p, cl, ex, ey) {
   const key = p + cl + ex + ey;
   if (MEC[key]) return MEC[key];
   const c = el('canvas');
@@ -85,7 +88,7 @@ function me(p, cl, ex, ey) {
     R(16 + gR, 39 - lR, 6, 3, 'w');
     R(16 + gR, 41 - lR, 6, 1, 'x');
     /* torso */
-    if (ACC === 'cape') (R(7, y + 16, 18, 12, 'A'), R(7, y + 26, 18, 2, 'a'));
+    if (costume.acc === 'cape') (R(7, y + 16, 18, 12, 'A'), R(7, y + 26, 18, 2, 'a'));
     R(10, y + 17, 12, 11, 'n');
     R(20, y + 19, 2, 9, 'D');
     R(11, y + 19, 1, 6, 'N');
@@ -98,7 +101,7 @@ function me(p, cl, ex, ey) {
     R(15, y + 22, 1, 1, 'c');
     R(18, y + 21, 2, 2, 'c');
     /* hood back */
-    if (HOOD) {
+    if (costume.hood) {
       R(7, y + 3, 1, 13, 'r');
       R(24, y + 3, 1, 13, 'R');
       R(10, y - 1, 12, 1, 'R');
@@ -142,7 +145,7 @@ function me(p, cl, ex, ey) {
     R(11, y + 8, 3, 1, 'H');
     R(18, y + 8, 3, 1, 'H');
     /* hood rim over the forehead, cowl and stillsuit collar */
-    if (HOOD) {
+    if (costume.hood) {
       R(9, y, 14, 1, 'r');
       R(8, y + 1, 16, 1, 'r');
       R(11, y, 5, 1, 'q');
@@ -157,20 +160,20 @@ function me(p, cl, ex, ey) {
       R(14, y + 18, 1, 1, 'U');
       R(17, y + 18, 1, 1, 'U');
     }
-    if (ACC === 'hat') {
+    if (costume.acc === 'hat') {
       R(10, y - 2, 12, 3, 'A');
       R(7, y + 1, 18, 1, 'A');
       R(10, y, 12, 1, 'a');
     }
-    if (ACC === 'crown') {
+    if (costume.acc === 'crown') {
       R(10, y - 1, 12, 2, 'A');
       R(10, y - 2, 2, 1, 'A');
       R(15, y - 2, 2, 1, 'A');
       R(20, y - 2, 2, 1, 'A');
       R(15, y - 1, 2, 1, 'J');
     }
-    if (ACC === 'headband') R(8, y + 3, 16, 1, 'A');
-    if (ACC === 'scarf') {
+    if (costume.acc === 'headband') R(8, y + 3, 16, 1, 'A');
+    if (costume.acc === 'scarf') {
       R(9, y + 16, 14, 2, 'A');
       R(9, y + 17, 14, 1, 'a');
       R(17, y + 18, 3, 6, 'A');
@@ -250,7 +253,7 @@ function me(p, cl, ex, ey) {
     arm(-SW[4], 0);
     leg(SW[1], SW[3], 0, SW[3] ? 2 : 0);
     leg(SW[0], SW[2], 1, SW[2] ? 2 : 0);
-    if (ACC === 'cape') R(7, ys + 17, 7, 11, 'A');
+    if (costume.acc === 'cape') R(7, ys + 17, 7, 11, 'A');
     R(10, ys + 17, 11, 11, 'n');
     R(10, ys + 19, 1, 8, 'D');
     R(20, ys + 19, 1, 7, 'N');
@@ -286,7 +289,7 @@ function me(p, cl, ex, ey) {
     RH(21, ys + 12, 1, 1, 'd');
     RH(19, ys + 12, 1, 1, 'b');
     RH(20, ys + 13, 1, 1, 'm');
-    if (HOOD) {
+    if (costume.hood) {
       R(8, ys + 3, 2, 3, 'r');
       R(7, ys + 6, 3, 9, 'r');
       R(7, ys + 6, 1, 9, 'R');
@@ -298,18 +301,18 @@ function me(p, cl, ex, ey) {
       R(10, ys + 17, 9, 1, 'R');
       R(13, ys + 15, 5, 2, 'u');
     }
-    if (ACC === 'hat') {
+    if (costume.acc === 'hat') {
       RH(10, ys - 2, 10, 3, 'A');
       RH(8, ys + 1, 14, 1, 'A');
     }
-    if (ACC === 'crown') {
+    if (costume.acc === 'crown') {
       RH(11, ys - 1, 9, 2, 'A');
       RH(11, ys - 2, 2, 1, 'A');
       RH(15, ys - 2, 2, 1, 'A');
       RH(18, ys - 2, 2, 1, 'A');
     }
-    if (ACC === 'headband') RH(9, ys + 3, 13, 1, 'A');
-    if (ACC === 'scarf') {
+    if (costume.acc === 'headband') RH(9, ys + 3, 13, 1, 'A');
+    if (costume.acc === 'scarf') {
       R(10, ys + 15, 9, 2, 'A');
       R(10, ys + 16, 9, 1, 'a');
       R(10, ys + 17, 3, 5, 'A');
@@ -337,7 +340,7 @@ function me(p, cl, ex, ey) {
 const F = 'o' + 'b'.repeat(14) + 'o',
   MO = 'o' + 'b'.repeat(6) + 'oo' + 'b'.repeat(6) + 'o',
   BD = '.o' + 'b'.repeat(12) + 'o.';
-const CH = {
+export const CH = {
   me: { name: 'Mình nhí', al: ['ban dau', 'mac dinh'], gen: 1, w: MW, h: MH, s: 3, sf: 1 },
   cat: {
     name: 'Mèo',

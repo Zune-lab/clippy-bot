@@ -1,16 +1,27 @@
 /* Xử lý một câu người dùng gõ (go): chọn AI hay bộ não offline */
-async function go(v) {
-  if (busy) return;
-  busy = true;
-  ctl = new AbortController();
-  turnTools = 0;
+import { $ } from '../core/util';
+import { A, chat, cmd, store } from '../core/state';
+import { late } from '../core/late';
+import { pushCal } from '../calendar/panel';
+import { addSay, addYou, aiUp, online, openCmd, setStatus, updBadge, updSend } from '../agent/panel';
+import { local } from '../agent/local';
+import { prov } from '../agent/providers/config';
+import { aiAgent, kindOf } from '../agent/ai-call';
+import { isOff, offFlow } from './off';
+import { avaCmd } from './avatar';
+import { extraCmd } from './extra';
+export async function go(v) {
+  if (chat.busy) return;
+  chat.busy = true;
+  chat.ctl = new AbortController();
+  chat.turnTools = 0;
   updSend();
   if (cmd.hidden) openCmd();
   addYou(v);
   A.classList.add('think');
   setStatus('Đang suy nghĩ…', 1);
   const useAI = aiUp();
-  if (ai.key && !useAI && !go.off) {
+  if (store.ai.key && !useAI && !go.off) {
     go.off = 1;
     addSay(
       online()
@@ -19,7 +30,8 @@ async function go(v) {
     );
   }
   try {
-    if (!avaCmd(v) && !extraCmd(v)) await (isOff(v) ? offFlow() : useAI ? aiAgent(v, ctl.signal) : local(v));
+    if (!avaCmd(v) && !extraCmd(v))
+      await (isOff(v) ? offFlow() : useAI ? aiAgent(v, chat.ctl.signal) : local(v));
   } catch (e) {
     $('log')
       .querySelectorAll('.step:not(.ok):not(.bad)')
@@ -30,9 +42,9 @@ async function go(v) {
     if (kd === 'abort') addSay('Đã dừng.');
     else {
       if (kd !== 'auth' && kd !== 'req') {
-        aiDown = Date.now() + (kd === 'busy' ? 9e4 : 45e3);
+        chat.aiDown = Date.now() + (kd === 'busy' ? 9e4 : 45e3);
         updBadge();
-        setTimeout(updBadge, aiDown - Date.now() + 50);
+        setTimeout(updBadge, chat.aiDown - Date.now() + 50);
       }
       addSay(
         kd === 'auth'
@@ -47,10 +59,10 @@ async function go(v) {
                 ? 'Không gọi được AI (mạng chậm hoặc vừa mất).'
                 : 'Không gọi được AI (' + m.slice(0, 80) + ').',
       );
-      if (turnTools > 0) {
+      if (chat.turnTools > 0) {
         addSay(
           'Mình đã làm xong ' +
-            turnTools +
+            chat.turnTools +
             ' bước trước khi lỗi nên không làm lại, tránh bị trùng. Xem lịch để kiểm tra nhé.',
         );
         pushCal();
@@ -62,15 +74,16 @@ async function go(v) {
       }
     }
   } finally {
-    busy = false;
-    ctl = null;
+    chat.busy = false;
+    chat.ctl = null;
     A.classList.remove('think');
     setStatus('Đang rảnh', 0);
     updSend();
   }
 }
+late.go = go;
 
 /* go.off: cờ "AI đang tắt", các file khác ghi vào (không phát sinh mã khi chạy) */
-declare namespace go {
+export declare namespace go {
   var off: any;
 }

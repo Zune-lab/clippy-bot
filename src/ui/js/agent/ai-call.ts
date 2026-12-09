@@ -1,4 +1,15 @@
 /* Gọi AI bền: hết giờ thì ngắt, thử lại, đổi mô hình, đổi nhà cung cấp; vòng lặp agent */
+import { $, ls } from '../core/util';
+import { chat, pet, store } from '../core/state';
+import { late } from '../core/late';
+import { CH } from '../character/sprites';
+import { cur } from '../character/render';
+import { addCard, addSay, addStep, setStatus } from './panel';
+import { brief } from './core';
+import { TL, TOOLS, isoLocal, runTool } from './tools';
+import { PROV, aiModel, prov } from './providers/config';
+import { streamMsg } from './providers/claude';
+import { GTOOLS, streamGem, toGem } from './providers/gemini';
 /* ---- gọi AI bền: hết giờ thì ngắt, lỗi tạm thời thì thử lại, rồi đổi mô hình nhẹ hơn, rồi đổi nhà cung cấp còn lại (nếu có khóa) ---- */
 const ALT = { claude: 'claude-haiku-5-5', gemini: 'gemini-3.5-flash-lite' };
 const strip = (ms) => ms.map(({ _gparts, ...m }) => m);
@@ -38,7 +49,7 @@ function watchdog(user, first, idle) {
   wd.touch(first);
   return wd;
 }
-const kindOf = (e) => {
+export const kindOf = (e) => {
   const m = String((e && e.message) || e);
   if (e && e.timeout) return 'timeout';
   if (e && e.name === 'AbortError') return 'abort';
@@ -79,11 +90,11 @@ async function callOne(pv, model, key, sys, msgs, signal, live) {
 async function callAI(sys, msgs, signal, live) {
   const pv = prov(),
     other = pv === 'gemini' ? 'claude' : 'gemini',
-    plan = [[pv, aiModel(), ai.key]];
-  if (!ai.model && ALT[pv] !== aiModel())
-    plan.push([pv, ALT[pv], ai.key]); /* người dùng tự chọn mô hình thì không tự đổi */
-  const ok = ai.keys && ai.keys[other];
-  if (ok) plan.push([other, (ai.models && ai.models[other]) || PROV[other].def, ok]);
+    plan = [[pv, aiModel(), store.ai.key]];
+  if (!store.ai.model && ALT[pv] !== aiModel())
+    plan.push([pv, ALT[pv], store.ai.key]); /* người dùng tự chọn mô hình thì không tự đổi */
+  const ok = store.ai.keys && store.ai.keys[other];
+  if (ok) plan.push([other, (store.ai.models && store.ai.models[other]) || PROV[other].def, ok]);
   let last;
   const bad = new Set();
   for (let p = 0; p < plan.length; p++) {
@@ -113,9 +124,9 @@ async function callAI(sys, msgs, signal, live) {
   }
   throw last;
 }
-async function aiAgent(text, signal) {
-  hist.push({ role: 'user', content: text });
-  const up = evs
+export async function aiAgent(text, signal) {
+  store.hist.push({ role: 'user', content: text });
+  const up = store.evs
     .filter((e) => e.ts > Date.now() - 36e5)
     .slice(0, 25)
     .map(brief);
@@ -143,11 +154,11 @@ async function aiAgent(text, signal) {
     '5. Khi được hỏi tóm tắt hoặc nên ưu tiên gì: đọc lịch bằng list_events, nêu 3 đến 5 điểm đáng chú ý nhất (việc gấp, ngày dày đặc, ngày trống), mỗi điểm một câu, kết bằng một đề xuất hành động cụ thể.',
     '6. Biết điều lâu dài về người dùng (môn học, thói quen) thì dùng remember; không ghi thông tin nhạy cảm.',
     up.length ? 'Lịch hiện có: ' + JSON.stringify(up) : 'Lịch hiện đang trống.',
-    facts.length ? 'Điều đã biết về người dùng: ' + facts.join('; ') + '.' : '',
+    store.facts.length ? 'Điều đã biết về người dùng: ' + store.facts.join('; ') + '.' : '',
   ]
     .filter(Boolean)
     .join('\n');
-  let msgs = hist.filter((m) => m && m.role && typeof m.content === 'string').slice(-16);
+  let msgs = store.hist.filter((m) => m && m.role && typeof m.content === 'string').slice(-16);
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   try {
     for (let i = 0; i < 8; i++) {
@@ -179,8 +190,8 @@ async function aiAgent(text, signal) {
         cancelAnimationFrame(q);
         flush();
       }
-      aiDown = 0;
-      go.off = 0;
+      chat.aiDown = 0;
+      late.go.off = 0;
       if (node) node.classList.remove('live');
       msgs = [...msgs, { role: 'assistant', content: d.content, _gparts: d._gparts }];
       const uses = d.content.filter((c) => c.type === 'tool_use');
@@ -191,9 +202,9 @@ async function aiAgent(text, signal) {
           .join(' ')
           .trim();
         if (!node) addSay(t || 'Xong rồi.');
-        hist.push({ role: 'assistant', content: t || 'Xong rồi.' });
-        if (hist.length > 40) hist.splice(0, hist.length - 20);
-        ls.set('clippy-hist', hist.slice(-20));
+        store.hist.push({ role: 'assistant', content: t || 'Xong rồi.' });
+        if (store.hist.length > 40) store.hist.splice(0, store.hist.length - 20);
+        ls.set('clippy-hist', store.hist.slice(-20));
         return;
       }
       const out = [];
@@ -209,24 +220,24 @@ async function aiAgent(text, signal) {
         const st = addStep(lab + '…');
         setStatus('Đang làm: ' + (TL[u.name] || u.name), 1);
         const res = await runTool(u.name, inp);
-        turnTools++;
+        chat.turnTools++;
         if (res && res.error) st.fail((TL[u.name] || u.name) + ': ' + res.error);
         else st.done(lab);
         if ((u.name === 'create_event' || u.name === 'update_event') && res && res.ok) {
-          const e = evs.find((v) => v.id === res.id);
+          const e = store.evs.find((v) => v.id === res.id);
           if (e) {
             addCard(e);
-            cheerUntil = Date.now() + 1500;
+            pet.cheerUntil = Date.now() + 1500;
           }
         }
         if (res && Array.isArray(res.created)) {
           res.created.slice(0, 6).forEach((c) => {
-            const e = evs.find((v) => v.id === c.id);
+            const e = store.evs.find((v) => v.id === c.id);
             if (e) addCard(e);
           });
           if (res.created.length > 6)
             addSay('…và ' + (res.created.length - 6) + ' việc nữa, xem trong lịch.');
-          cheerUntil = Date.now() + 1800;
+          pet.cheerUntil = Date.now() + 1800;
         }
         out.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(res) });
       }
@@ -235,7 +246,7 @@ async function aiAgent(text, signal) {
     }
     addSay('Mình làm hơi lâu, bạn thử lại nhé.');
   } catch (e) {
-    if (hist.length && hist[hist.length - 1].role === 'user') hist.pop();
+    if (store.hist.length && store.hist[store.hist.length - 1].role === 'user') store.hist.pop();
     throw e;
   }
 }

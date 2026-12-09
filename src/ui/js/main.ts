@@ -1,0 +1,37 @@
+/* Điểm vào của giao diện: nạp lần lượt các file theo đúng thứ tự cũ (thứ tự này quyết định thứ tự chạy mã lúc khởi động).
+   Build gom tất cả thành out/ui/app.js (tools/build.js); thêm file mới thì thêm một dòng import vào đây. */
+import './core/util';
+import './core/state';
+import './core/late';
+import './character/sprites';
+import './character/render';
+import './themes/palette';
+import './themes/films';
+import './themes/looks';
+import './themes/film-match';
+import './themes/engine';
+import './calendar/parser';
+import './calendar/panel';
+import './agent/panel';
+import './agent/core';
+import './agent/learning/match';
+import './agent/learning/teach';
+import './agent/learning/shortcuts';
+import './agent/learning/use';
+import './agent/local';
+import './agent/tools';
+import './agent/providers/config';
+import './agent/providers/claude';
+import './agent/providers/gemini';
+import './agent/ai-call';
+import './commands/off';
+import './commands/avatar';
+import './commands/calc';
+import './commands/extra';
+import './commands/go';
+import './pet/behaviour';
+import './app/settings';
+import './app/theme-panel';
+import './app/boot';
+import './app/liquid';
+import './app/plugin-api';

@@ -1,4 +1,5 @@
 /* Hiểu ngày giờ tiếng Việt */
+import { cap, day0 } from '../core/util';
 /* ---- Vietnamese date/time parser ---- */
 const WD = { hai: 2, ba: 3, tư: 4, năm: 5, sáu: 6, bảy: 7 };
 const PART = { sáng: 8, trưa: 12, chiều: 15, tối: 20 };
@@ -12,7 +13,7 @@ function titleOf(t) {
     .trim();
   return t ? cap(t) : 'Sự kiện';
 }
-function parse(s) {
+export function parse(s) {
   let t = ' ' + s.normalize('NFC').toLowerCase() + ' ',
     m,
     now = new Date(),
@@ -84,7 +85,7 @@ function parse(s) {
   if (!day && d < now) d.setDate(d.getDate() + 1);
   return { title: titleOf(t), ts: d.getTime(), hasDay: day, hasTime };
 }
-const repOf = (q) =>
+export const repOf = (q) =>
   /(mỗi|hàng|hằng)\s*ngày/u.test(q)
     ? 'daily'
     : /(mỗi|hàng|hằng)\s*(tuần|thứ|chủ)/u.test(q)

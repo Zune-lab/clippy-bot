@@ -16,7 +16,7 @@ const DUNE_LOOK = {
   x: '#5c3d28',
   e: '#2d62d8',
 };
-const LOOKS = {
+export const LOOKS = {
   Dune: DUNE_LOOK,
   'Dune: Part Two': DUNE_LOOK,
   Avatar: { note: "da xanh Na'vi, mắt vàng", s: '#4f8fe0', d: '#3a70bc', b: '#6fa8f0', e: '#ffd23a' },

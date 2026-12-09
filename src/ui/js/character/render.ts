@@ -1,7 +1,11 @@
 /* Dựng khung hình, vẽ nhân vật và mắt, kích thước, đổi nhân vật (setPet) */
-let cur = ls.get('clippy-pet3', 'me');
+import { $, el, ls } from '../core/util';
+import { A, FL, clip, pet } from '../core/state';
+import { late } from '../core/late';
+import { CH, me } from './sprites';
+export let cur = ls.get('clippy-pet3', 'me');
 if (!CH[cur]) cur = 'me';
-let base = null;
+export let base = null;
 function build(k) {
   const C = CH[k],
     c = el('canvas'),
@@ -22,38 +26,50 @@ function build(k) {
 function pose() {
   const n = Date.now(),
     sl = A.classList;
-  if (n - typed < 1500) return 't' + (tk & 1);
+  if (n - pet.typed < 1500) return 't' + (pet.tk & 1);
   if (sl.contains('think')) return 'h';
-  if (n < cheerUntil) return 'c' + (ph & 1);
-  if (n < waveUntil) return 'v' + (ph & 1);
-  if (sl.contains('walk')) return 's' + (wf & 3);
-  return 'i' + ((ph >> 2) & 1);
+  if (n < pet.cheerUntil) return 'c' + (pet.ph & 1);
+  if (n < pet.waveUntil) return 'v' + (pet.ph & 1);
+  if (sl.contains('walk')) return 's' + (pet.wf & 3);
+  return 'i' + ((pet.ph >> 2) & 1);
 }
 let pk = '',
   CTX = null;
+export const resetPose = () => {
+  pk = '';
+};
+/* poseKey: cho plugin trong characters/ đọc và ghi khóa tư thế qua window.CLIPPY.pk */
+export const poseKey = {
+  get: () => pk,
+  set: (k) => {
+    pk = k;
+  },
+};
 function paint() {
   const C = CH[cur],
     sl = A.classList.contains('sleep');
   const k = C.gen
-    ? cur + (sl ? 'i1' : pose()) + (blink || sl ? 1 : 0) + eyeX + eyeY
-    : cur + blink + eyeX + eyeY;
+    ? cur + (sl ? 'i1' : pose()) + (pet.blink || sl ? 1 : 0) + pet.eyeX + pet.eyeY
+    : cur + pet.blink + pet.eyeX + pet.eyeY;
   if (k === pk) return;
   pk = k; /* tư thế y hệt lần trước thì khỏi vẽ lại */
   const q = CTX || (CTX = clip.getContext('2d'));
   q.clearRect(0, 0, clip.width, clip.height);
   if (C.gen) {
-    q.drawImage(me(sl ? 'i1' : pose(), blink || sl ? 1 : 0, eyeX, eyeY), 0, 0);
+    q.drawImage(me(sl ? 'i1' : pose(), pet.blink || sl ? 1 : 0, pet.eyeX, pet.eyeY), 0, 0);
     return;
   }
   q.drawImage(base, 0, 0);
-  if (C.eyes) return paintEyes(q, C, blink, eyeX, eyeY);
+  if (C.eyes) return paintEyes(q, C, pet.blink, pet.eyeX, pet.eyeY);
   q.fillStyle = '#1b1230';
   (C.sx || []).forEach((s) => {
-    if (blink) q.fillRect(s + 1, C.sy + 1, 2, 1);
-    else q.fillRect(s + 1 + eyeX, C.sy + Math.max(0, Math.min(1, eyeY)), 2, 2);
+    if (pet.blink) q.fillRect(s + 1, C.sy + 1, 2, 1);
+    else q.fillRect(s + 1 + pet.eyeX, C.sy + Math.max(0, Math.min(1, pet.eyeY)), 2, 2);
   });
 }
-function paintEyes(q, C, bl, ex, ey) {
+/* hooks.paint: nơi gọi vẽ nhân vật; plugin trong characters/ thay hàm này (qua window.CLIPPY.hooks) để vẽ dáng đi riêng */
+export const hooks = { paint };
+export function paintEyes(q, C, bl, ex, ey) {
   const E = C.eyes,
     cl = (v, a, b) => Math.max(a, Math.min(b, v));
   E.x.forEach((X) => {
@@ -90,11 +106,11 @@ function petScale(k) {
   if (window.__dock && window.__gbase > 0) while (s > 1 && (C.h || 16) * s > window.__gbase - 3) s--;
   return s;
 }
-function dockGround() {
+export function dockGround() {
   if (!(window.__gbase > 0)) return 2;
   return Math.max(2, Math.floor((window.__gbase + 1 - (CH[cur].h || 16) * petScale(cur)) / 2));
 }
-function setPet(k, hi?) {
+export function setPet(k, hi?) {
   cur = k;
   ls.set('clippy-pet3', k);
   const C = CH[k],
@@ -114,8 +130,8 @@ function setPet(k, hi?) {
     base = build(k);
   }
   pk = '';
-  paint();
+  hooks.paint();
   A.setAttribute('aria-label', C.name + ', bấm để giao việc');
   if ($('cn')) $('cn').textContent = C.name;
-  if (hi) say(C.hello || 'Đổi sang ' + C.name + ' nhé.', C.hello ? 5000 : 3000);
+  if (hi) late.say(C.hello || 'Đổi sang ' + C.name + ' nhé.', C.hello ? 5000 : 3000);
 }

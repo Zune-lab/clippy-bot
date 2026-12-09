@@ -1,4 +1,7 @@
 /* Gọi Gemini (streaming, đổi định dạng công cụ) */
+import { store } from '../../core/state';
+import { TOOLS } from '../tools';
+import { aiModel } from './config';
 /* ---- Gemini (Google) ---- */
 const gSchema = (o) => {
   if (Array.isArray(o)) return o.map(gSchema);
@@ -9,7 +12,7 @@ const gSchema = (o) => {
   }
   return o;
 };
-const GTOOLS = [
+export const GTOOLS = [
   {
     functionDeclarations: TOOLS.map((t) => ({
       name: t.name,
@@ -18,7 +21,7 @@ const GTOOLS = [
     })),
   },
 ];
-function toGem(msgs) {
+export function toGem(msgs) {
   const names = {},
     out = [];
   for (const m of msgs) {
@@ -59,7 +62,7 @@ function toGem(msgs) {
   }
   return out;
 }
-async function streamGem(body, signal, live, wd, model, key) {
+export async function streamGem(body, signal, live, wd, model, key) {
   const url =
     'https://generativelanguage.googleapis.com/v1beta/models/' +
     encodeURIComponent(model || aiModel()) +
@@ -67,7 +70,7 @@ async function streamGem(body, signal, live, wd, model, key) {
   const r = await fetch(url, {
     method: 'POST',
     signal,
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': key || ai.key },
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key || store.ai.key },
     body: JSON.stringify(body),
   });
   if (!r.ok) {

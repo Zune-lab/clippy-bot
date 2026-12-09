@@ -1,9 +1,14 @@
 /* Công cụ cho AI gọi (TOOLS) và hàm chạy công cụ */
+import { day0, hm, ls, p2 } from '../core/util';
+import { chat, save, store } from '../core/state';
+import { pushCal, render } from '../calendar/panel';
+import { addAsk, addCard, addChoice } from './panel';
+import { addEv, brief, freeSlots, near } from './core';
 /* ---- Claude agent with tools ---- */
 const STR = { type: 'string' },
   STT = { type: 'string', description: 'Giờ địa phương, định dạng YYYY-MM-DDTHH:MM' },
   RPT = { type: 'string', enum: ['none', 'daily', 'weekly'], description: 'Lặp lại: none, daily, weekly' };
-const TOOLS = [
+export const TOOLS = [
   {
     name: 'create_event',
     description: 'Tạo một việc hoặc lịch hẹn mới. Trả về các việc bị trùng giờ (conflicts) nếu có.',
@@ -93,7 +98,7 @@ const TOOLS = [
     },
   },
 ];
-const TL = {
+export const TL = {
   create_events: 'Tạo nhiều việc',
   ask_user: 'Hỏi lại bạn',
   create_event: 'Tạo việc',
@@ -104,7 +109,7 @@ const TL = {
   remember: 'Ghi nhớ',
   forget: 'Quên',
 };
-const isoLocal = () => {
+export const isoLocal = () => {
   const d = new Date();
   return (
     d.getFullYear() +
@@ -123,7 +128,7 @@ const D = (s, end) => {
   const d = new Date(String(s).length === 10 ? s + (end ? 'T23:59' : 'T00:00') : s);
   return isNaN(+d) ? (end ? Infinity : -Infinity) : d.getTime();
 };
-async function runTool(n, a) {
+export async function runTool(n, a) {
   if (n === 'create_event') {
     const ts = new Date(a.start).getTime();
     if (isNaN(ts)) return { error: 'start không hợp lệ, cần YYYY-MM-DDTHH:MM' };
@@ -138,7 +143,7 @@ async function runTool(n, a) {
   if (n === 'list_events') {
     const f = D(a.from, 0),
       t = D(a.to, 1);
-    return evs.filter((e) => e.ts >= f && e.ts <= t && (a.from || e.ts > Date.now() - 36e5)).map(brief);
+    return store.evs.filter((e) => e.ts >= f && e.ts <= t && (a.from || e.ts > Date.now() - 36e5)).map(brief);
   }
   if (n === 'find_free_time') {
     const off = Math.round((D(a.date, 0) - day0(Date.now())) / 864e5);
@@ -147,17 +152,17 @@ async function runTool(n, a) {
   }
   if (n === 'remember') {
     const f = String(a.fact || '').slice(0, 120);
-    if (f && !facts.includes(f)) {
-      facts.push(f);
-      facts = facts.slice(-20);
-      ls.set('clippy-facts', facts);
+    if (f && !store.facts.includes(f)) {
+      store.facts.push(f);
+      store.facts = store.facts.slice(-20);
+      ls.set('clippy-facts', store.facts);
     }
     return { ok: true };
   }
   if (n === 'forget') {
     const k = String(a.fact || '');
-    facts = facts.filter((f) => !f.includes(k));
-    ls.set('clippy-facts', facts);
+    store.facts = store.facts.filter((f) => !f.includes(k));
+    ls.set('clippy-facts', store.facts);
     return { ok: true };
   }
   if (n === 'create_events') {
@@ -185,7 +190,7 @@ async function runTool(n, a) {
     );
     return r == null ? { ok: false, reason: 'người dùng chưa trả lời' } : { answer: r };
   }
-  const e = evs.find((v) => v.id === a.id);
+  const e = store.evs.find((v) => v.id === a.id);
   if (!e) return { error: 'không tìm thấy id' };
   if (n === 'update_event') {
     if (a.start) {
@@ -200,9 +205,9 @@ async function runTool(n, a) {
       e.done = 0;
     }
     if (a.repeat) e.repeat = a.repeat === 'none' ? undefined : a.repeat;
-    evs.sort((p, q) => p.ts - q.ts);
+    store.evs.sort((p, q) => p.ts - q.ts);
     save();
-    fresh = e;
+    chat.fresh = e;
     pushCal();
     return { ok: true, ...brief(e), conflicts: near(e.ts, e.id) };
   }
@@ -210,7 +215,7 @@ async function runTool(n, a) {
     addCard(e);
     if (!(await addAsk('Xóa “' + e.title + '”?', 'Xóa', 'Giữ lại')))
       return { ok: false, reason: 'người dùng không đồng ý' };
-    evs.splice(evs.indexOf(e), 1);
+    store.evs.splice(store.evs.indexOf(e), 1);
     save();
     render();
     return { ok: true };

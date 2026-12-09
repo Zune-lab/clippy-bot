@@ -47,32 +47,41 @@
     return INFO[C.id] || (INFO[C.id] = analyze(C));
   }
   window.autoMotionInfo = function (id) {
-    var C = CH[id || cur];
+    var C = CLIPPY.CH[id || CLIPPY.cur];
     return C && C.rows ? info(C) : null;
   };
 
   window.addEventListener('load', function () {
-    var orig = window.paint;
+    var orig = CLIPPY.hooks.paint;
     if (typeof orig !== 'function') {
       console.warn('auto-motion: khong thay ham paint');
       return;
     }
 
-    window.paint = function () {
-      var C = CH[cur];
-      if (!C || !C.custom || C.motion === false || !C.eyes || !C.rows || !base || RM.matches) return orig();
-      var sl = A.classList.contains('sleep');
-      var walking = !sl && Math.abs(vx) > 2;
-      var typing = !sl && !walking && Date.now() - typed < 1500;
+    CLIPPY.hooks.paint = function () {
+      var C = CLIPPY.CH[CLIPPY.cur];
+      if (!C || !C.custom || C.motion === false || !C.eyes || !C.rows || !CLIPPY.base || CLIPPY.RM.matches)
+        return orig();
+      var sl = CLIPPY.A.classList.contains('sleep');
+      var walking = !sl && Math.abs(CLIPPY.pet.vx) > 2;
+      var typing = !sl && !walking && Date.now() - CLIPPY.pet.typed < 1500;
       if (!walking && !typing) return orig();
 
       var f = Math.floor(Date.now() / 140) % 4;
-      var k = cur + '|' + (walking ? 'w' : 't') + f + '|' + blink + eyeX + eyeY;
-      if (k === pk) return;
-      pk = k;
+      var k =
+        CLIPPY.cur +
+        '|' +
+        (walking ? 'w' : 't') +
+        f +
+        '|' +
+        CLIPPY.pet.blink +
+        CLIPPY.pet.eyeX +
+        CLIPPY.pet.eyeY;
+      if (k === CLIPPY.pk) return;
+      CLIPPY.pk = k;
 
       var I = info(C),
-        q = clip.getContext('2d'),
+        q = CLIPPY.clip.getContext('2d'),
         w = C.w;
       var hh = I.headEnd + 1,
         ft = I.feetTop;
@@ -84,15 +93,15 @@
       var fy = ft - 1,
         fh = I.bot - ft + 2;
 
-      q.clearRect(0, 0, clip.width, clip.height);
+      q.clearRect(0, 0, CLIPPY.clip.width, CLIPPY.clip.height);
       q.imageSmoothingEnabled = false;
-      q.drawImage(base, 0, hh, w, ft - hh, 0, hh + bob, w, ft - hh);
-      q.drawImage(base, 0, 0, w, hh, 0, bob + nod, w, hh);
-      q.drawImage(base, 0, fy, I.mid, fh, 0, fy + L, I.mid, fh);
-      q.drawImage(base, I.mid, fy, w - I.mid, fh, I.mid, fy + R, w - I.mid, fh);
+      q.drawImage(CLIPPY.base, 0, hh, w, ft - hh, 0, hh + bob, w, ft - hh);
+      q.drawImage(CLIPPY.base, 0, 0, w, hh, 0, bob + nod, w, hh);
+      q.drawImage(CLIPPY.base, 0, fy, I.mid, fh, 0, fy + L, I.mid, fh);
+      q.drawImage(CLIPPY.base, I.mid, fy, w - I.mid, fh, I.mid, fy + R, w - I.mid, fh);
       q.save();
       q.translate(0, bob + nod);
-      paintEyes(q, C, blink, eyeX, typing ? 1 : eyeY);
+      CLIPPY.paintEyes(q, C, CLIPPY.pet.blink, CLIPPY.pet.eyeX, typing ? 1 : CLIPPY.pet.eyeY);
       q.restore();
     };
 

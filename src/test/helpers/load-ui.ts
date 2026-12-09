@@ -1,15 +1,9 @@
-// Nạp các file giao diện đã biên dịch (out/ui/js/...) vào một ngữ cảnh riêng để kiểm thử.
-// Các file giao diện là script thường dùng chung biến toàn cục (không export), nên phải nạp bằng vm.
-// Chạy `npm run build` trước (npm test tự làm việc này).
-import * as fs from 'node:fs';
+// Nạp một module giao diện đã build (out/ui/js/<đường dẫn>.js, bản CommonJS từng file) để test trực tiếp.
+// Chỉ nạp được module thuần (không đụng DOM/trạng thái lúc nạp), ví dụ calendar/parser và commands/calc.
+// Phần còn lại của giao diện được kiểm bằng smoke.test.ts. Chạy `npm run build` trước (npm test tự làm việc này).
 import * as path from 'node:path';
-import * as vm from 'node:vm';
 
 const UI = path.join(__dirname, '..', '..', 'ui', 'js'); // out/test/helpers -> out/ui/js
 
-export function loadUi(files: string[]): vm.Context {
-  const ctx = vm.createContext({});
-  for (const f of files) vm.runInContext(fs.readFileSync(path.join(UI, f), 'utf8'), ctx, { filename: f });
-  return ctx;
-}
-export const evalIn = <T = unknown>(ctx: vm.Context, expr: string): T => vm.runInContext(expr, ctx) as T;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const loadUi = <T = any>(rel: string): T => require(path.join(UI, rel));

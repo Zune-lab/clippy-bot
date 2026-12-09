@@ -3,8 +3,7 @@ import * as assert from 'node:assert';
 import { resolve } from '../open-list';
 import { loadUi } from './helpers/load-ui';
 
-const ctx = loadUi(['commands/extra.js']);
-const calc = ctx.calc as (s: string) => number | null;
+const { calc } = loadUi<{ calc: (s: string) => number | null }>('commands/calc');
 
 test('máy tính đúng thứ tự phép toán, không chạy mã lạ', () => {
   assert.strictEqual(calc('2+3*4'), 14);

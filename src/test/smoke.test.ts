@@ -1,0 +1,101 @@
+// Smoke test: nạp cả giao diện rồi chạy các luồng chính (mở chat, tính toán, tạo lịch, đổi bạn, mở bảng chủ đề).
+// Không kiểm tra hình ảnh. Mục tiêu là không có lỗi chạy và trạng thái lưu đúng.
+import { test, after } from 'node:test';
+import * as assert from 'node:assert';
+import { bootApp, wait, type App } from './helpers/boot-app';
+
+let app: App;
+const boot = (async () => (app = await bootApp()))();
+after(() => app && app.close());
+
+const $ = (id: string) => app.win.document.getElementById(id);
+const say = async (text: string, ms = 150) => {
+  const input = $('in');
+  input.value = text;
+  $('send').click();
+  await wait(ms);
+};
+const logText = () => $('log').textContent as string;
+
+test('nạp giao diện không lỗi và vẽ nhân vật', async () => {
+  await boot;
+  await wait(400); // vài khung hình + chào đầu
+  assert.deepStrictEqual(app.errors, []);
+  assert.ok($('flip').querySelector('canvas'), 'có canvas nhân vật');
+  assert.ok(
+    (app.canvasCalls.drawImage || 0) + (app.canvasCalls.putImageData || 0) > 0,
+    'nhân vật đã được vẽ',
+  );
+});
+
+test('bấm nhân vật thì mở khung chat có lời chào', async () => {
+  await boot;
+  $('actor').click();
+  await wait(50);
+  assert.strictEqual($('chat').hidden, false);
+  assert.ok($('log').children.length > 0);
+});
+
+test('lệnh tính toán chạy không cần AI', async () => {
+  await boot;
+  await say('2+3*4');
+  assert.match(logText(), /14/);
+});
+
+test('đặt lịch bằng tiếng Việt lưu vào localStorage', async () => {
+  await boot;
+  await say('mai 3 giờ chiều đi học', 400);
+  const evs = JSON.parse(app.win.localStorage.getItem('clippy-evs') || '[]');
+  assert.strictEqual(evs.length, 1, 'tạo đúng 1 lịch: ' + logText());
+  assert.match(evs[0].title.toLowerCase(), /học/);
+  assert.strictEqual(new Date(evs[0].ts).getHours(), 15);
+  assert.ok($('log').querySelector('.ecard'), 'có thẻ lịch trong khung chat');
+});
+
+test('đổi nhân vật, mở bảng chủ đề và lịch không lỗi', async () => {
+  await boot;
+  $('pet').click();
+  await wait(50);
+  $('thbtn').click();
+  await wait(50);
+  $('tray').click();
+  await wait(50);
+  await say('đổi sang mochi', 200);
+  assert.deepStrictEqual(app.errors, []);
+});
+
+test('không có lỗi chạy nào sau toàn bộ luồng', async () => {
+  await boot;
+  await wait(300);
+  assert.deepStrictEqual(app.errors, []);
+  assert.doesNotMatch(logText(), /Không gọi được AI/);
+});
+
+// Plugin nhân vật (src/characters/*) nói chuyện với giao diện qua window.CLIPPY: bọc hooks.paint, đọc pet/cur/base, ghi pk.
+test('plugin Mochi bọc hooks.paint và vẽ khung dáng đi', async () => {
+  await boot;
+  const w = app.win;
+  const api = w.CLIPPY;
+  assert.ok(api && api.hooks && typeof api.hooks.paint === 'function', 'có window.CLIPPY.hooks.paint');
+  assert.match(String(api.hooks.paint), /mw\|/, 'plugin mochi-walk đã bọc hooks.paint');
+  w.document.getElementById('actor').click(); // đóng chat nếu đang mở, tránh nhiễu
+  w.document.getElementById('pet').click();
+  await wait(30);
+  // Ép sang Mochi bằng lệnh chat, rồi giả lập đang đi
+  const input = w.document.getElementById('in');
+  if (w.document.getElementById('chat').hidden) w.document.getElementById('actor').click();
+  input.value = 'đổi sang mochi';
+  w.document.getElementById('send').click();
+  await wait(200);
+  assert.strictEqual(api.cur, 'mochi');
+  api.pet.vx = 10;
+  api.pet.blink = 0;
+  api.pk = '';
+  api.hooks.paint();
+  assert.match(api.pk, /^mw\|walk\d\|0$/, 'đang đi thì dùng khung dáng đi: ' + api.pk);
+  api.pet.vx = 0;
+  api.pk = '';
+  api.hooks.paint();
+  assert.doesNotMatch(api.pk, /^mw\|/, 'đứng yên thì không dùng khung dáng đi: ' + api.pk);
+  assert.deepStrictEqual(app.errors, []);
+});

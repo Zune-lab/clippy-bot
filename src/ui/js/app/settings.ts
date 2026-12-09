@@ -1,12 +1,21 @@
 /* Thanh tác vụ, cài đặt AI, nhận cài đặt từ app Electron */
+import { $, hm, ls, p2 } from '../core/util';
+import { cal, chat, cmd, pet, save, store } from '../core/state';
+import { CH } from '../character/sprites';
+import { cur, dockGround, setPet } from '../character/render';
+import { hideEl, render, showEl } from '../calendar/panel';
+import { closeCmd, placeCmd, updBadge, updSend } from '../agent/panel';
+import { PROV } from '../agent/providers/config';
+import { go } from '../commands/go';
+import { W, kick, say } from '../pet/behaviour';
 /* ---- taskbar + settings ---- */
 const tick = () => {
   const d = new Date();
   $('clock').textContent = hm(d) + '  ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
 };
 tick();
-const updAI = () => {
-  $('aibtn').textContent = 'AI: ' + (ai.key ? 'bật' : 'tắt');
+export const updAI = () => {
+  $('aibtn').textContent = 'AI: ' + (store.ai.key ? 'bật' : 'tắt');
   updBadge();
   updSend();
 };
@@ -17,7 +26,7 @@ const fillAI = () => {
   $('key').placeholder = P.ph;
   $('mdllab').textContent = 'Mô hình (để trống dùng ' + P.def + ')';
   $('ainote').textContent = P.note;
-  $('mdl').value = (ai.models && ai.models[pv]) || '';
+  $('mdl').value = (store.ai.models && store.ai.models[pv]) || '';
   $('key').value = '';
 };
 $('prov').onchange = fillAI;
@@ -26,7 +35,7 @@ $('aibtn').onclick = () => {
   if (f.hidden) {
     closeCmd();
     showEl(f);
-    $('prov').value = ai.provider || 'gemini';
+    $('prov').value = store.ai.provider || 'gemini';
     fillAI();
     $('key').focus();
   } else hideEl(f);
@@ -34,27 +43,27 @@ $('aibtn').onclick = () => {
 $('aisave').onclick = () => {
   const pv = $('prov').value,
     k = $('key').value.trim();
-  ai.keys = ai.keys || {};
-  ai.models = ai.models || {};
-  if (k) ai.keys[pv] = k;
-  ai.models[pv] = $('mdl').value.trim();
-  ai.provider = pv;
-  ai.key = ai.keys[pv] || '';
-  ai.model = ai.models[pv] || '';
-  ls.set('clippy-ai', ai);
+  store.ai.keys = store.ai.keys || {};
+  store.ai.models = store.ai.models || {};
+  if (k) store.ai.keys[pv] = k;
+  store.ai.models[pv] = $('mdl').value.trim();
+  store.ai.provider = pv;
+  store.ai.key = store.ai.keys[pv] || '';
+  store.ai.model = store.ai.models[pv] || '';
+  ls.set('clippy-ai', store.ai);
   hideEl($('aif'));
   updAI();
   try {
     Notification.requestPermission();
   } catch (_) {}
   say(
-    ai.key
+    store.ai.key
       ? 'AI ' + PROV[pv].name + ' đã bật. Giao việc cho mình thoải mái nhé.'
       : 'Bạn chưa nhập khóa ' + PROV[pv].name + ' nên mình vẫn dùng cách hiểu cơ bản.',
   );
 };
 $('aioff').onclick = () => {
-  ai = {};
+  store.ai = {};
   try {
     localStorage.removeItem('clippy-ai');
   } catch (_) {}
@@ -96,8 +105,8 @@ window.applyAppSettings = function (o) {
       st.style.width = '';
     }
   }
-  x = Math.min(x, W());
-  tx = Math.min(tx, W());
+  pet.x = Math.min(pet.x, W());
+  pet.tx = Math.min(pet.tx, W());
   kick();
   if (!cmd.hidden) placeCmd();
 };
@@ -106,7 +115,7 @@ window.applyAppSettings = function (o) {
 setInterval(() => {
   const n = Date.now();
   let ch = 0;
-  evs.forEach((e) => {
+  store.evs.forEach((e) => {
     if (e.repeat && e.ts < n) {
       while (e.ts < n) e.ts += (e.repeat === 'weekly' ? 7 : 1) * 864e5;
       e.done = 0;
@@ -115,7 +124,7 @@ setInterval(() => {
     if (!e.done && e.ts - (e.remind == null ? 10 : e.remind) * 6e4 <= n && e.ts > n - 36e5) {
       e.done = 1;
       save();
-      tx = x;
+      pet.tx = pet.x;
       say('Sắp tới giờ: ' + e.title + ' lúc ' + hm(e.ts) + '.', 12000);
       try {
         if (Notification.permission === 'granted') new Notification(e.title, { body: 'Lúc ' + hm(e.ts) });
@@ -123,7 +132,7 @@ setInterval(() => {
     }
   });
   if (ch) {
-    evs.sort((p, q) => p.ts - q.ts);
+    store.evs.sort((p, q) => p.ts - q.ts);
     save();
     if (!cal.hidden) render();
   }
@@ -132,12 +141,12 @@ setInterval(() => {
 window.addEventListener('offline', () => {
   updBadge();
   updSend();
-  if (ai.key) say('Mất mạng rồi. Mình chuyển sang tự học tới khi có mạng lại.', 5000);
+  if (store.ai.key) say('Mất mạng rồi. Mình chuyển sang tự học tới khi có mạng lại.', 5000);
 });
 window.addEventListener('online', () => {
   go.off = 0;
-  aiDown = 0;
+  chat.aiDown = 0;
   updBadge();
   updSend();
-  if (ai.key) say('Có mạng lại rồi, AI hoạt động lại nhé.', 4000);
+  if (store.ai.key) say('Có mạng lại rồi, AI hoạt động lại nhé.', 4000);
 });

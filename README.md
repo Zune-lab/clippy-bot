@@ -74,10 +74,10 @@ src/                   # Mã nguồn TypeScript (biên dịch sang out/, không 
 ├── clippy-app.html    # Giao diện
 ├── characters/        # Nhân vật tùy chỉnh
 ├── ui/
-│   ├── js/            # agent, calendar, character, pet, themes (script thường, dùng chung biến toàn cục)
+│   ├── js/            # agent, calendar, character, pet, themes (module import/export, main.ts là điểm vào, xem docs/GIAO-DIEN.md)
 │   ├── css/
 │   └── data/          # Dữ liệu màu phim (.js, chép nguyên sang out/)
-└── test/              # Test ngày giờ và lệnh nhanh
+└── test/              # Test ngày giờ, lệnh nhanh, và smoke test mở cả giao diện bằng jsdom
 tools/                 # build.js, script dựng dữ liệu và ghi changelog
 out/                   # Kết quả biên dịch (git bỏ qua)
 ```

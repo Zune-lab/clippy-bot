@@ -1,4 +1,12 @@
 /* Khung chọn chủ đề */
+import { $, el, ls } from '../core/util';
+import { PRESETS, rgb2hs, themeState } from '../themes/palette';
+import { FILMS, rgbOf } from '../themes/films';
+import { LOOKS } from '../themes/looks';
+import { nearestFilm } from '../themes/film-match';
+import { applyTheme } from '../themes/engine';
+import { hideEl, showEl } from '../calendar/panel';
+import { closeCmd } from '../agent/panel';
 /* ---- theme panel ---- */
 (() => {
   const sw = $('sw'),
@@ -19,7 +27,10 @@
     b.append(i, P.name);
     b.onclick = () => {
       autoOff();
-      theme = P.id === 'goc' ? { id: 'goc', follow: theme.follow } : { id: P.id, follow: theme.follow };
+      themeState.theme =
+        P.id === 'goc'
+          ? { id: 'goc', follow: themeState.theme.follow }
+          : { id: P.id, follow: themeState.theme.follow };
       applyTheme();
     };
     sw.append(b);
@@ -41,14 +52,14 @@
       (L ? ' · ' + L.note : '');
   };
   $('tcol').oninput = () => showFilm($('tcol').value);
-  if (theme.id === 'color' && theme.hex) {
-    $('tcol').value = theme.hex;
+  if (themeState.theme.id === 'color' && themeState.theme.hex) {
+    $('tcol').value = themeState.theme.hex;
   }
   showFilm($('tcol').value);
   const fol = () => $('tfol').checked;
-  $('tfol').checked = theme.follow === true;
+  $('tfol').checked = themeState.theme.follow === true;
   $('tfol').onchange = () => {
-    theme.follow = fol();
+    themeState.theme.follow = fol();
     applyTheme();
   };
   const AUTO = 'clippy-wallauto';
@@ -92,10 +103,16 @@
     const im = new Image();
     im.onload = () => {
       const hx = domHex(im);
-      if (hx === lastHex && theme.id === 'color') return;
+      if (hx === lastHex && themeState.theme.id === 'color') return;
       lastHex = hx;
       const [h, sa] = rgb2hs(...rgbOf(hx));
-      theme = { id: 'color', hue: h, sf: Math.max(0.25, Math.min(1, sa * 1.1)), follow: fol(), hex: hx };
+      themeState.theme = {
+        id: 'color',
+        hue: h,
+        sf: Math.max(0.25, Math.min(1, sa * 1.1)),
+        follow: fol(),
+        hex: hx,
+      };
       $('tcol').value = hx;
       applyTheme();
       showFilm(hx);
@@ -121,13 +138,19 @@
       [h, sa] = rgb2hs(
         ...([1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) as [number, number, number]),
       );
-    theme = { id: 'color', hue: h, sf: Math.max(0.25, Math.min(1, sa * 1.1)), follow: fol(), hex: v };
+    themeState.theme = {
+      id: 'color',
+      hue: h,
+      sf: Math.max(0.25, Math.min(1, sa * 1.1)),
+      follow: fol(),
+      hex: v,
+    };
     applyTheme();
     showFilm(v);
   };
   $('treset').onclick = () => {
     autoOff();
-    theme = { id: 'goc', follow: fol() };
+    themeState.theme = { id: 'goc', follow: fol() };
     applyTheme();
   };
   const domColor = (im) => {
@@ -167,13 +190,13 @@
         c.height = Math.round(im.naturalHeight * k);
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
         const url = c.toDataURL('image/jpeg', 0.82);
-        wallImg = new Image();
-        wallImg.onload = () => {
-          const dc = domColor(wallImg);
-          theme = { id: 'image', hue: dc.hue, sf: dc.sf, follow: fol() };
+        themeState.wallImg = new Image();
+        themeState.wallImg.onload = () => {
+          const dc = domColor(themeState.wallImg);
+          themeState.theme = { id: 'image', hue: dc.hue, sf: dc.sf, follow: fol() };
           applyTheme();
         };
-        wallImg.src = url;
+        themeState.wallImg.src = url;
       };
       im.src = fr.result as string;
     };

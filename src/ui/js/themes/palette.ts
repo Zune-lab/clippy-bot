@@ -1,12 +1,12 @@
 /* Bảng màu cơ bản và các chủ đề gốc (PRESETS) */
+import { ls } from '../core/util';
 /* ---- bảng màu chủ đề (cảnh nền đã bỏ, chỉ còn dùng để lấy màu) ---- */
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 /* ---- themes: Dune by hand, others derived from one hue; avatar outfit and UI follow ---- */
-let theme = ls.get('clippy-theme', { id: 'goc' }),
-  wallImg = null;
-if (theme.id === 'goc') theme.id = 'goc';
-const hsl = (h, s, l) => {
+export const themeState = { theme: ls.get('clippy-theme', { id: 'goc' }), wallImg: null };
+if (themeState.theme.id === 'goc') themeState.theme.id = 'goc';
+export const hsl = (h, s, l) => {
   h = ((h % 360) + 360) % 360;
   s = Math.max(0, Math.min(100, s)) / 100;
   l = Math.max(0, Math.min(100, l)) / 100;
@@ -26,9 +26,9 @@ const hsl = (h, s, l) => {
       .join('')
   );
 };
-const rgba = (hx, a) =>
+export const rgba = (hx, a) =>
   'rgba(' + [1, 3, 5].map((i) => parseInt(hx.slice(i, i + 2), 16)).join(',') + ',' + a + ')';
-const rgb2hs = (r, g, b) => {
+export const rgb2hs = (r, g, b) => {
   r /= 255;
   g /= 255;
   b /= 255;
@@ -46,7 +46,7 @@ const rgb2hs = (r, g, b) => {
   }
   return [h, s, l];
 };
-const PRESETS = [
+export const PRESETS = [
   { id: 'goc', name: 'Gốc', chip: 'linear-gradient(135deg,#fbf3e2,#7a3b16)' },
   { id: 'cosmic', name: 'Tím vũ trụ', hue: 268, sf: 0.75 },
   { id: 'ocean', name: 'Biển đêm', hue: 205, sf: 0.8 },

@@ -1,4 +1,11 @@
 /* Áp chủ đề: sinh bảng màu nhân vật, đổi màu giao diện, vẽ avatar */
+import { $, ls } from '../core/util';
+import { CH, MC, MC0, MEC, costume, me } from '../character/sprites';
+import { base, cur, hooks, paintEyes, resetPose } from '../character/render';
+import { hsl, rgba, themeState } from './palette';
+import { FM, mixHex, rgbOf, shade } from './films';
+import { LOOKS } from './looks';
+import { nearestFilm } from './film-match';
 const lookPal = (L: any) => {
   const o: Record<string, string> = {};
   if (L.skin) {
@@ -43,15 +50,15 @@ function applyFilmLook(f) {
   const Lc = LOOKS[f[0]],
     La = LOOKS_AI[f[0] + '|' + f[1]];
   if (Lc) {
-    HOOD = !!Lc.hood;
-    ACC = HOOD ? 'hood' : null;
+    costume.hood = !!Lc.hood;
+    costume.acc = costume.hood ? 'hood' : null;
     const { hood, note, ...c } = Lc;
     Object.assign(MC, c);
   } else if (La) {
-    ACC = La.accessory && La.accessory !== 'none' ? La.accessory : null;
-    HOOD = ACC === 'hood';
+    costume.acc = La.accessory && La.accessory !== 'none' ? La.accessory : null;
+    costume.hood = costume.acc === 'hood';
     Object.assign(MC, lookPal(La));
-    if (ACC === 'sunglasses') MC.l = '#0b0b10';
+    if (costume.acc === 'sunglasses') MC.l = '#0b0b10';
   }
 }
 const lumOf = (hx) => {
@@ -99,9 +106,9 @@ const DUNE = {
   worm: true,
 };
 function themeData() {
-  if (theme.id === 'goc') return DUNE;
-  const h = theme.hue,
-    f = theme.sf,
+  if (themeState.theme.id === 'goc') return DUNE;
+  const h = themeState.theme.hue,
+    f = themeState.theme.sf,
     H = (o, sa, l) => hsl(h + o, sa * f, l);
   return {
     sky: [
@@ -129,8 +136,8 @@ function themeData() {
 }
 function outfit() {
   /* robe, stillsuit and boots colours derived from the theme hue */
-  const h = theme.hue,
-    f = theme.sf,
+  const h = themeState.theme.hue,
+    f = themeState.theme.sf,
     H = (o, sa, l) => hsl(h + o, sa * f, l);
   return {
     n: H(6, 40, 50),
@@ -164,11 +171,11 @@ const UIV = [
 function applyUI() {
   const r = document.documentElement.style;
   ['--n0', '--n1', '--n2', 'color-scheme'].forEach((k) => r.removeProperty(k));
-  if (theme.id === 'goc') {
+  if (themeState.theme.id === 'goc') {
     UIV.forEach((k) => r.removeProperty(k));
     return;
   }
-  const F = FM[theme.id];
+  const F = FM[themeState.theme.id];
   if (F) {
     const u = F.ui,
       v = {
@@ -190,8 +197,8 @@ function applyUI() {
     for (const k in v) r.setProperty(k, v[k]);
     return;
   }
-  const h = theme.hue,
-    f = theme.sf,
+  const h = themeState.theme.hue,
+    f = themeState.theme.sf,
     dk = matchMedia('(prefers-color-scheme:dark)').matches,
     H = (o, sa, l) => hsl(h + o, sa * f, l);
   const v = dk
@@ -218,7 +225,7 @@ function applyUI() {
   v['--thumbh'] = rgba(v['--ink'], 0.5);
   for (const k in v) r.setProperty(k, v[k]);
 }
-function drawAva() {
+export function drawAva() {
   const q = $('cav').getContext('2d');
   q.clearRect(0, 0, 24, 24);
   const C = CH[cur];
@@ -236,26 +243,27 @@ function drawAva() {
   } else if (CH[cur].gen) q.drawImage(me('i0', 0, 0, 0), 4, 2, 24, 24, 0, 0, 24, 24);
   else q.drawImage(base, 0, 0, 16, 16, 4, 4, 16, 16);
 }
-function applyTheme(keep?) {
+export function applyTheme(keep?) {
   applyUI();
   Object.assign(MC, MC0);
-  HOOD = false;
-  ACC = null;
-  if (theme.id !== 'goc' && theme.follow === true) {
-    Object.assign(MC, FM[theme.id] ? filmChar(FM[theme.id]) : outfit());
-    if (theme.id === 'color' && theme.hex) {
-      const r = nearestFilm(theme.hex, 1);
+  costume.hood = false;
+  costume.acc = null;
+  if (themeState.theme.id !== 'goc' && themeState.theme.follow === true) {
+    Object.assign(MC, FM[themeState.theme.id] ? filmChar(FM[themeState.theme.id]) : outfit());
+    if (themeState.theme.id === 'color' && themeState.theme.hex) {
+      const r = nearestFilm(themeState.theme.hex, 1);
       if (r.film) applyFilmLook(r.film);
     }
   }
   for (const k in MEC) delete MEC[k];
   drawScene();
-  pk = '';
-  if (base !== undefined) paint();
+  resetPose();
+  if (base !== undefined) hooks.paint();
   drawAva();
-  if (!keep) ls.set('clippy-theme', theme);
+  if (!keep) ls.set('clippy-theme', themeState.theme);
   const sw = $('sw');
-  if (sw) [...sw.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === theme.id));
+  if (sw)
+    [...sw.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === themeState.theme.id));
 }
 function drawScene() {} /* app không còn nền web: giữ tên hàm để chủ đề vẫn gọi được */
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => applyTheme(1));

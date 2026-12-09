@@ -1,4 +1,5 @@
 /* Phím tắt Windows thông dụng, biết sẵn */
+import { late } from '../../core/late';
 /* phím tắt thông dụng: biết sẵn, khỏi phải dạy */
 const KEYS: [string, string, string[]][] = [
   ['Ctrl+C', 'sao chép (copy)', ['copy', 'sao chep']],
@@ -18,9 +19,9 @@ const KEYS: [string, string, string[]][] = [
   ['Win+Shift+S', 'chụp màn hình vùng chọn', ['chup man hinh', 'screenshot']],
   ['Ctrl+Shift+Esc', 'mở Task Manager', ['task manager']],
 ];
-function keyAnswer(s) {
-  const n = ' ' + nz(s) + ' ';
-  for (const [k, d] of KEYS) if (n.includes(' ' + nz(k) + ' ')) return k + ' là phím tắt ' + d + '.';
+export function keyAnswer(s) {
+  const n = ' ' + late.nz(s) + ' ';
+  for (const [k, d] of KEYS) if (n.includes(' ' + late.nz(k) + ' ')) return k + ' là phím tắt ' + d + '.';
   if (!/ (phim|to hop|shortcut|bam|nhan|lenh) /.test(n)) return null;
   for (const [k, d, w] of KEYS)
     if (w.some((x) => n.includes(' ' + x + ' '))) return 'Phím tắt ' + d + ' là ' + k + '.';

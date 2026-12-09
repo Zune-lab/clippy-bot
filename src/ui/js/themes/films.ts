@@ -1,6 +1,7 @@
 /* Danh sách chủ đề phim (FILMS) và hàm màu */
+import { hsl, rgb2hs } from './palette';
 /* ---- ĐỢT 1: chủ đề kiểu "phim". Mỗi chủ đề tự khai báo đủ màu giao diện (ui) và đồ nhân vật (c), không còn suy ra từ một màu gốc ---- */
-const FILMS = [
+export const FILMS = [
   {
     id: 'banana',
     name: 'Vàng chuối',
@@ -163,15 +164,15 @@ const FILMS = [
     c: { robe: '#7ad8c8', suit: '#7a5cff', boots: '#ffb0d8', hair: '#3a2548', eye: '#7a5cff' },
   },
 ];
-const FM = {};
+export const FM = {};
 FILMS.forEach((f) => (FM[f.id] = f));
-const rgbOf = (hx: string) =>
+export const rgbOf = (hx: string) =>
   [1, 3, 5].map((i) => parseInt(hx.slice(i, i + 2), 16)) as [number, number, number];
-const shade = (hx, d) => {
+export const shade = (hx, d) => {
   const [h, sa, l] = rgb2hs(...rgbOf(hx));
   return hsl(h, sa * 100, l * 100 + d);
 };
-const mixHex = (a, b, t) => {
+export const mixHex = (a, b, t) => {
   const A = rgbOf(a),
     B = rgbOf(b);
   return (

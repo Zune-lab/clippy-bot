@@ -215,33 +215,34 @@
   window.__mochiFrame = frame;
   window.__mochiEye = eye;
   window.addEventListener('load', function () {
-    var inner = window.paint;
+    var inner = CLIPPY.hooks.paint;
     if (typeof inner !== 'function') {
       console.warn('mochi-walk: khong thay ham paint');
       return;
     }
     var dist = 0,
       last = 0;
-    window.paint = function () {
-      var C = CH[cur];
-      if (!C || C.id !== 'mochi' || C.walk === false || !base || RM.matches) return inner();
-      if (A.classList.contains('sleep') || Math.abs(vx) <= 2) {
+    CLIPPY.hooks.paint = function () {
+      var C = CLIPPY.CH[CLIPPY.cur];
+      if (!C || C.id !== 'mochi' || C.walk === false || !CLIPPY.base || CLIPPY.RM.matches) return inner();
+      if (CLIPPY.A.classList.contains('sleep') || Math.abs(CLIPPY.pet.vx) <= 2) {
         last = 0;
         return inner();
       }
       var now = performance.now(),
-        mode = Math.abs(vx) > RUN_AT ? 'run' : 'walk';
+        mode = Math.abs(CLIPPY.pet.vx) > RUN_AT ? 'run' : 'walk';
       // khung hinh tinh theo quang duong da di, de ban chan khong bi truot
-      if (last) dist = (dist + (Math.abs(vx) * Math.min(0.1, (now - last) / 1000)) / CYCLE[mode]) % 1;
+      if (last)
+        dist = (dist + (Math.abs(CLIPPY.pet.vx) * Math.min(0.1, (now - last) / 1000)) / CYCLE[mode]) % 1;
       last = now;
       var i = Math.floor(dist * N[mode]) % N[mode];
-      var k = 'mw|' + mode + i + '|' + blink;
-      if (k === pk) return;
-      pk = k;
-      var q = clip.getContext('2d');
-      q.clearRect(0, 0, clip.width, clip.height);
+      var k = 'mw|' + mode + i + '|' + CLIPPY.pet.blink;
+      if (k === CLIPPY.pk) return;
+      CLIPPY.pk = k;
+      var q = CLIPPY.clip.getContext('2d');
+      q.clearRect(0, 0, CLIPPY.clip.width, CLIPPY.clip.height);
       q.drawImage(frame(mode, i, C), 0, 0);
-      eye(q, C, mode, i, blink);
+      eye(q, C, mode, i, CLIPPY.pet.blink);
     };
     // nhip ve khung hinh do animOn() (behaviour.js) lo, chi chay khi dang di
   });

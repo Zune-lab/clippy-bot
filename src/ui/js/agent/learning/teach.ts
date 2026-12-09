@@ -1,4 +1,9 @@
 /* Hiểu câu dạy: “học lệnh X để Y”, “khi mình nói X thì Y” */
+import { sleep } from '../../core/util';
+import { late } from '../../core/late';
+import { parse } from '../../calendar/parser';
+import { addStep } from '../panel';
+import { learnAdd } from './match';
 /* ---- hiểu câu DẠY: "học lệnh ctrl+c để copy", "khi mình nói chào thì trả lời xin chào sếp", "họp nhóm = mai 8h họp nhóm" ---- */
 const TQ = '["“”\'‘’`«»]?';
 const TEND = (s) =>
@@ -7,7 +12,7 @@ const TEND = (s) =>
     .replace(/^["“”'‘’`«»]+|["“”'‘’`«»]+$/g, '')
     .replace(/[.!…]+$/, '')
     .trim();
-function parseTeach(s) {
+export function parseTeach(s) {
   const t = s.trim().replace(/\s+/g, ' ');
   let m,
     a,
@@ -62,7 +67,7 @@ function parseTeach(s) {
 const cmdLike = (b) => {
   const q = b.toLowerCase().trim();
   return (
-    isOff(q) ||
+    late.isOff(q) ||
     !!parse(b) ||
     /^(?:xem\s+)?(?:lịch|việc)(?:\s|$)|có gì|có việc|việc gì|còn gì|sắp tới|rảnh|trống giờ|gợi ý|^(?:xóa|xoá)\s+(?:hết|tất cả)|^(?:dời|đổi|chuyển|hoãn|lùi)\s|^(?:xóa|xoá|hủy|huỷ|bỏ)\s|học được gì|mấy giờ|bây giờ là|ngày mấy|thứ mấy/u.test(
       q,
@@ -73,7 +78,7 @@ const prettyKey = (a) =>
   /^(?:ctrl|alt|shift|win|cmd|esc|tab|f\d{1,2})\b/i.test(a)
     ? a.replace(/\s*\+\s*/g, '+').replace(/\b([a-z])/gi, (c) => c.toUpperCase())
     : a;
-async function teachNow(T) {
+export async function teachNow(T) {
   const st = addStep('Học câu mới');
   await sleep(220);
   const a = T.a,
@@ -82,12 +87,12 @@ async function teachNow(T) {
   if (!mr && cmdLike(b)) {
     learnAdd(a, { alias: b });
     st.done('“' + a + '” nghĩa là “' + b + '”');
-    return say('Ok, từ giờ bạn nói “' + a + '” là mình hiểu như “' + b + '”. Thử nói đi.');
+    return late.say('Ok, từ giờ bạn nói “' + a + '” là mình hiểu như “' + b + '”. Thử nói đi.');
   }
   const rp = (mr ? TEND(mr[1]) : T.def ? prettyKey(a) + ' là ' + b + '.' : b).slice(0, 200);
   learnAdd(a, { reply: rp, alts: T.def && !mr ? [b] : [] });
   st.done('Đã học “' + a + '”');
-  say(
+  late.say(
     T.def && !mr
       ? 'Mình nhớ rồi: ' + rp + ' Hỏi “' + a + '” hay “' + b + '” mình đều nhớ.'
       : 'Nhớ rồi. Bạn nói “' + a + '” thì mình trả lời: ' + rp,

@@ -1,4 +1,11 @@
 /* Khung chat: các bước, thẻ, nút chọn, thanh trạng thái, mở/đóng */
+import { $, el, fmt, ls, tone } from '../core/util';
+import { A, B, chat, cmd, pet, store } from '../core/state';
+import { late } from '../core/late';
+import { CH } from '../character/sprites';
+import { cur } from '../character/render';
+import { drawAva } from '../themes/engine';
+import { hideEl, showEl } from '../calendar/panel';
 /* ---- agent panel: feed of steps and cards (not chat bubbles) ---- */
 const push = (n) => {
   const L = $('log');
@@ -7,9 +14,9 @@ const push = (n) => {
   L.scrollTop = 1e6;
   return n;
 };
-const addYou = (t) => push(el('div', 'you', t));
-const addSay = (t) => push(el('div', 'say', t));
-function addStep(l) {
+export const addYou = (t) => push(el('div', 'you', t));
+export const addSay = (t) => push(el('div', 'say', t));
+export function addStep(l) {
   const d = el('div', 'step'),
     i = el('i'),
     s = el('span', '', l);
@@ -26,13 +33,13 @@ function addStep(l) {
     },
   };
 }
-function addCard(e) {
+export function addCard(e) {
   const d = el('div', 'ecard t' + tone(e.ts));
   d.append(el('div', 'tm', fmt(e.ts)), el('div', 'ti', e.title));
   if (e.repeat) d.append(el('div', 'rp', e.repeat === 'daily' ? 'Lặp lại mỗi ngày' : 'Lặp lại mỗi tuần'));
   return push(d);
 }
-function addAsk(q, yes, no) {
+export function addAsk(q, yes, no) {
   return new Promise((res) => {
     const d = el('div', 'ask'),
       r = el('div', 'row2'),
@@ -51,13 +58,13 @@ function addAsk(q, yes, no) {
     n.onclick = () => fin(false);
   });
 }
-function addChoice(q, opts) {
+export function addChoice(q, opts) {
   return new Promise((res) => {
     const d = el('div', 'ask'),
       r = el('div', 'opts');
     d.append(el('div', 'say', q));
     const fin = (v) => {
-      choiceRes = null;
+      chat.choiceRes = null;
       $('in').placeholder = 'Bảo mình làm gì đó…';
       d.classList.add('done');
       d.querySelectorAll('button').forEach((b) => (b.disabled = true));
@@ -74,46 +81,45 @@ function addChoice(q, opts) {
     d.append(r);
     push(d);
     $('in').placeholder = 'Hoặc gõ câu trả lời…';
-    choiceRes = fin;
+    chat.choiceRes = fin;
     updSend();
     $('in').focus();
   });
 }
-function updSend() {
-  const b = busy && aiUp() && !choiceRes;
+export function updSend() {
+  const b = chat.busy && aiUp() && !chat.choiceRes;
   $('send').textContent = b ? 'Dừng' : 'Gửi';
   $('send').classList.toggle('stop', b);
 }
-function setChips(a) {
+export function setChips(a) {
   const c = $('sug');
   c.innerHTML = '';
   a.forEach((s) => {
     const b = el('button', '', s);
     b.type = 'button';
-    b.onclick = () => go(s);
+    b.onclick = () => late.go(s);
     c.append(b);
   });
 }
-const setStatus = (t, w) => {
+export const setStatus = (t, w) => {
   $('st').textContent = t;
   cmd.classList.toggle('working', !!w);
 };
-const online = () => navigator.onLine !== false;
-let aiDown = 0,
-  turnTools = 0; /* aiDown: AI vừa lỗi thì tạm dùng chế độ tự học tới mốc giờ này */
-const aiUp = () => !!ai.key && online() && Date.now() >= aiDown;
-const updBadge = () => {
+export const online = () => navigator.onLine !== false;
+export const aiUp = () => !!store.ai.key && online() && Date.now() >= chat.aiDown;
+export const updBadge = () => {
   const b = $('mb'),
     on = aiUp();
   b.textContent = on
-    ? prov() === 'gemini'
+    ? late.prov() === 'gemini'
       ? 'Gemini'
       : 'Claude'
-    : (ai.key ? (online() ? 'AI lỗi · tự học · ' : 'Offline · tự học · ') : 'Tự học · ') + learned.length;
+    : (store.ai.key ? (online() ? 'AI lỗi · tự học · ' : 'Offline · tự học · ') : 'Tự học · ') +
+      store.learned.length;
   b.className = 'badge' + (on ? ' on' : '');
 };
 function seedLog() {
-  if (ai.key) {
+  if (store.ai.key) {
     addSay(
       'Mình đây. Cứ nói việc cần làm, mình tự lo: tạo cả loạt việc, dời lịch, tìm giờ rảnh, nhắc trước.',
     );
@@ -125,36 +131,36 @@ function seedLog() {
     setChips(['Hôm nay có gì', 'Mình rảnh lúc nào', 'Bạn học được gì']);
   }
 }
-function placeCmd() {
+export function placeCmd() {
   const g = window.__gnd || 0,
     dw = $('desk').clientWidth,
     w = Math.min(380, dw - 16),
-    cx = $('stage').offsetLeft + x + A.offsetWidth / 2,
+    cx = $('stage').offsetLeft + pet.x + A.offsetWidth / 2,
     l = Math.max(8, Math.min(cx - w / 2, dw - w - 8));
   cmd.style.left = l + 'px';
   cmd.style.bottom = g + A.offsetHeight + 20 + 'px';
   cmd.style.maxHeight = 'calc(100% - ' + (g + A.offsetHeight + 32) + 'px)';
   cmd.style.setProperty('--tx', Math.max(24, Math.min(cx - l, w - 24)) + 'px');
 }
-function openCmd() {
+export function openCmd() {
   B.classList.remove('on');
   placeCmd();
   $('cn').textContent = CH[cur].name;
   updBadge();
   if (!$('log').children.length) seedLog();
-  tx = x;
-  waveUntil = Date.now() + 1600;
+  pet.tx = pet.x;
+  pet.waveUntil = Date.now() + 1600;
   showEl(cmd);
   drawAva();
   $('in').focus();
 }
-const closeCmd = () => hideEl(cmd);
+export const closeCmd = () => hideEl(cmd);
 $('cclose').onclick = closeCmd;
 $('cclear').onclick = () => {
-  if (busy) return;
+  if (chat.busy) return;
   $('log').innerHTML = '';
-  hist = [];
-  ls.set('clippy-hist', hist);
-  pending = null;
+  store.hist = [];
+  ls.set('clippy-hist', store.hist);
+  chat.pending = null;
   seedLog();
 };

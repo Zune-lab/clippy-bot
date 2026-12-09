@@ -1,4 +1,6 @@
 /* Tìm phim có màu gần nhất với một màu bất kỳ */
+import { rgbOf } from './films';
+import { LOOKS } from './looks';
 const lab = (hx) => {
   const [r, g, b] = rgbOf(hx).map((v) => {
     v /= 255;
@@ -10,7 +12,7 @@ const lab = (hx) => {
     Z = f((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883);
   return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
 };
-const nearestFilm = (hx, pool?) => {
+export const nearestFilm = (hx, pool?) => {
   const a = lab(hx);
   let best = null,
     bd = 1e9;

@@ -1,12 +1,13 @@
 /* Gọi Claude (streaming) */
+import { store } from '../../core/state';
 const API = 'https://api.anthropic.com/v1/messages';
-async function streamMsg(body, signal, live, wd, key) {
+export async function streamMsg(body, signal, live, wd, key) {
   const r = await fetch(API, {
     method: 'POST',
     signal,
     headers: {
       'content-type': 'application/json',
-      'x-api-key': key || ai.key,
+      'x-api-key': key || store.ai.key,
       'anthropic-version': '2023-06-01',
       'anthropic-dangerous-direct-browser-access': 'true',
     },

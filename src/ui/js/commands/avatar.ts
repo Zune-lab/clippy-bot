@@ -1,6 +1,10 @@
 /* Đổi nhân vật bằng câu nói */
+import { late } from '../core/late';
+import { CH } from '../character/sprites';
+import { cur, setPet } from '../character/render';
+import { addSay, setChips } from '../agent/panel';
 /* ---- đổi nhân vật bằng câu nói: "đổi ava", "đổi sang mochi", "danh sách ava", "về mình nhí" ---- */
-const nz = (s) =>
+export const nz = (s) =>
   String(s)
     .toLowerCase()
     .normalize('NFD')
@@ -9,8 +13,9 @@ const nz = (s) =>
     .replace(/[^a-z0-9 ]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+late.nz = nz;
 const chKeys = (k) => [k, CH[k].name, ...(CH[k].alias || []), ...(CH[k].al || [])].map(nz).filter(Boolean);
-function avaCmd(v) {
+export function avaCmd(v) {
   const q = nz(v),
     ks = Object.keys(CH),
     AV = '(?:ava|avatar|nhan vat|skin)';
@@ -75,3 +80,4 @@ function avaCmd(v) {
   }
   return false;
 }
+late.avaCmd = avaCmd;
