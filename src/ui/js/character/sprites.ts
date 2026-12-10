@@ -7,6 +7,7 @@ export const MC = {
   s: '#f6cfa9',
   d: '#dba982',
   g: '#12121f',
+  G: '#6a6573' /* gọng kính mảnh phía dưới và hai bên: xám nhạt hơn viền trên, như ảnh Zune */,
   l: '#e6f3ff',
   e: '#2a2a40',
   n: '#22305c',
@@ -185,16 +186,16 @@ export function me(p, cl, ex, ey) {
       R(14, y - 2, 2, 2, 'H');
       R(18, y - 1, 2, 1, 'H');
     }
-    /* kính tròn: viền g, tròng l, đồng tử e */
+    /* kính gọng mảnh như ảnh Zune: viền trên đen (liền với mái và lông mày), hai bên và viền dưới xám mảnh bo góc, cầu kính và gọng cùng hàng viền trên, tròng l, đồng tử e */
     for (const X0 of [10, 17]) {
-      R(X0 + 1, y + 9, 3, 1, 'g');
-      R(X0, y + 10, 5, 2, 'g');
-      R(X0 + 1, y + 12, 3, 1, 'g');
+      R(X0, y + 9, 5, 1, 'g');
+      R(X0, y + 10, 5, 2, 'G');
+      R(X0 + 1, y + 12, 3, 1, 'G');
       R(X0 + 1, y + 10, 3, 2, 'l');
     }
-    R(15, y + 10, 2, 1, 'g');
-    R(9, y + 10, 1, 1, 'g');
-    R(22, y + 10, 1, 1, 'g');
+    R(15, y + 9, 2, 1, 'g');
+    R(9, y + 9, 1, 1, 'g');
+    R(22, y + 9, 1, 1, 'g');
     if (cl) {
       R(11, y + 11, 3, 1, 'g');
       R(18, y + 11, 3, 1, 'g');
@@ -392,8 +393,11 @@ export function me(p, cl, ex, ey) {
     RH(12, ys + 8, 3, 3, 'd');
     RH(13, ys + 9, 1, 1, 's');
     RH(18, ys + 7, 3, 1, 'H');
-    RH(13, ys + 9, 4, 1, 'g');
-    RH(17, ys + 8, 5, 4, 'g');
+    /* nhìn nghiêng: gọng dài cùng hàng viền trên, khung chữ nhật bo góc dưới */
+    RH(12, ys + 8, 5, 1, 'g');
+    RH(17, ys + 8, 5, 1, 'g');
+    RH(17, ys + 9, 5, 2, 'G');
+    RH(18, ys + 11, 3, 1, 'G');
     RH(18, ys + 9, 3, 2, 'l');
     if (cl) RH(18, ys + 10, 3, 1, 'g');
     else {

@@ -272,3 +272,6 @@
 53. **Thay đổi** (`README.md`, `src/test/characters.test.ts`, `src/ui/js/character/sprites.ts`, `src/ui/js/commands/avatar.ts`): update model
 54. **Thay đổi** (`README.md`, `docs/GIAO-DIEN.md`, `docs/KIEM-TRA-THU-CONG.md`, `docs/minh-nhi.png`, `docs/zune.png`, `src/test/characters.test.ts`, +4 file khác): change default model name and hair
 55. **Thay đổi** (`README.md`, `docs/GIAO-DIEN.md`, `src/clippy-app.html`, `src/ui/data/film-db/index.js`, `src/ui/data/film-db/part-1.js`, `src/ui/data/film-db/part-2.js`, +16 file khác): remove flim and some char model
+
+### 2026-12-10
+56. **Thay đổi** (`build.py`, `compose.py`, `src/ui/js/character/sprites.ts`, `tools/sentinel/build.py`, `tools/sentinel/compose.py`): add .py
