@@ -8,6 +8,7 @@ export const MC = {
   d: '#dba982',
   g: '#12121f',
   G: '#6a6573' /* gọng kính mảnh phía dưới và hai bên: xám nhạt hơn viền trên, như ảnh Zune */,
+  M: '#c48a74' /* môi khép: màu da đậm hơn, không đỏ, như ảnh Zune */,
   l: '#e6f3ff',
   e: '#2a2a40',
   n: '#22305c',
@@ -130,16 +131,19 @@ export function me(p, cl, ex, ey) {
       [8, 16],
       [8, 16],
       [8, 16],
-      [8, 16],
-      [8, 16],
+      [9, 14],
       [9, 14],
       [10, 12],
-      [12, 8],
+      [11, 10],
+      [13, 6],
     ];
+    /* mặt thon dần xuống cằm nhọn như ảnh Zune (trước đây tròn bầu) */
     HR.forEach(([x0, w], r) => R(x0, y + r, w, 1, 's'));
-    for (let r = 5; r < 14; r++) R(22, y + r, 2, 1, 'd');
-    R(10, y + 14, 12, 1, 'd');
-    R(12, y + 15, 8, 1, 'd');
+    for (let r = 5; r < 12; r++) R(22, y + r, 2, 1, 'd');
+    R(21, y + 12, 2, 1, 'd');
+    R(20, y + 13, 2, 1, 'd');
+    R(11, y + 14, 10, 1, 'd');
+    R(13, y + 15, 6, 1, 'd');
     R(7, y + 8, 1, 4, 'd');
     R(24, y + 8, 1, 4, 'd');
     if (costume.hair === 'long') {
@@ -176,6 +180,9 @@ export function me(p, cl, ex, ey) {
       R(8, y + 8, 1, 1, 'H');
       R(23, y + 8, 1, 1, 'H');
       R(13, y + 6, 1, 1, 'h');
+      /* tóc mai dày hơn khuôn mặt: phủ ra ngoài hai bên trán, che đỉnh tai như ảnh Zune */
+      R(7, y + 5, 1, 3, 'H');
+      R(24, y + 5, 1, 3, 'H');
     }
     if (costume.hair === 'bun') {
       R(14, y - 2, 4, 2, 'H');
@@ -250,11 +257,10 @@ export function me(p, cl, ex, ey) {
       R(9, y + 17, 14, 1, 'a');
       R(17, y + 18, 3, 6, 'A');
     }
-    R(15, y + 13, 2, 1, 'd');
-    R(11, y + 13, 2, 1, 'b');
-    R(19, y + 13, 2, 1, 'b');
+    /* mũi hai điểm, không má hồng, miệng khép tông da như ảnh Zune; nói chuyện thì mở miệng đỏ */
+    R(15, y + 12, 2, 2, 'd');
     if (t === 'c') R(14, y + 14, 4, 2, 'm');
-    else R(14, y + 14, 4, 1, 'm');
+    else R(14, y + 14, 4, 1, 'M');
     /* arms */
     const down = (X, dy) => {
       R(X, y + 18 + dy, 2, 5, 'n');

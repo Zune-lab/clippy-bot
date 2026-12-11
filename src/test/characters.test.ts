@@ -257,3 +257,43 @@ test('Mochi: đổi bảng màu thì khung đã lưu được vẽ lại, không
   assert.ok((app.canvasCalls.fillRect || 0) > n0, 'đổi màu: vẽ lại khung');
   C.pal.b = old;
 });
+
+// ---- Hollow Sovereign: vua máy gothic, nhân vật robot riêng trong danh sách
+test('Hollow Sovereign: có trong danh sách nhân vật, 56 x 64, chỉ dùng màu trong bảng, kính chữ T nằm trong ổ tím', async () => {
+  await boot;
+  const W = app.win.CLIPPY,
+    C = W.CH['hollow-sovereign'];
+  assert.ok(C, 'nhân vật hollow-sovereign đã đăng ký');
+  assert.strictEqual(C.w, 56);
+  assert.strictEqual(C.h, 64);
+  C.rows.forEach((r: string, y: number) =>
+    [...r].forEach((ch, x) => assert.ok(ch === '.' || C.pal[ch], `màu lạ '${ch}' tại ${x},${y}`)),
+  );
+  C.rows.forEach((r: string, y: number) => {
+    for (let x = 0; x < 28; x++)
+      assert.strictEqual(r[x] === '.', r[55 - x] === '.', `bóng lệch tại hàng ${y}, cột ${x}`);
+  });
+  const E = C.eyes;
+  for (let i = 0; i < E.w; i++)
+    assert.ok('vV'.includes(C.rows[E.y][E.x[0] + i]), `kính chữ T tại cột ${E.x[0] + i}`);
+  const a = C.ava;
+  assert.ok(a[2] <= 24 && a[3] <= 24 && a[0] + a[2] <= C.w && a[1] + a[3] <= C.h, 'vùng ảnh đại diện hợp lệ');
+  const A = C.motion.arms;
+  assert.ok(A.l[1] < A.r[0] && A.elbow > E.y && A.bot < C.h, 'vùng tay hợp lệ');
+  const doc = app.win.document,
+    input = doc.getElementById('in') as HTMLInputElement,
+    say = async (t: string) => {
+      input.value = t;
+      doc.getElementById('send')!.click();
+      await wait(250);
+    };
+  await say('danh sách ava');
+  assert.ok(doc.body.textContent!.includes('Hollow Sovereign'), 'danh sách ava có Hollow Sovereign');
+  await say('đổi sang hollow sovereign');
+  assert.strictEqual(W.cur, 'hollow-sovereign');
+  await say('về zune');
+  assert.strictEqual(W.cur, 'me', 'về zune ra Zune gốc');
+  await say('đổi sang robot');
+  assert.strictEqual(W.cur, 'ultron', '"robot" vẫn là Ultron');
+  assert.deepStrictEqual(app.errors, []);
+});

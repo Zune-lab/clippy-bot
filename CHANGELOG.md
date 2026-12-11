@@ -275,3 +275,6 @@
 
 ### 2026-12-10
 56. **Thay đổi** (`build.py`, `compose.py`, `src/ui/js/character/sprites.ts`, `tools/sentinel/build.py`, `tools/sentinel/compose.py`): add .py
+
+### 2026-12-11
+57. **Thay đổi** (`src/characters/hollow-sovereign.ts`, `src/characters/index.ts`, `src/test/characters.test.ts`, `src/ui/js/character/sprites.ts`): Them Hollow Sovereign, ve lai dau Zune
