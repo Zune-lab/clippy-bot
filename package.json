@@ -23,7 +23,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "electron": "^45.6.0",
+    "electron": "^45.6.1",
     "sharp": "^0.35.6",
     "uiohook-napi": "^1.5.5"
   },
