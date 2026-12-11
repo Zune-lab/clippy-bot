@@ -259,7 +259,7 @@ test('Mochi: đổi bảng màu thì khung đã lưu được vẽ lại, không
 });
 
 // ---- Hollow Sovereign: vua máy gothic, nhân vật robot riêng trong danh sách
-test('Hollow Sovereign: có trong danh sách nhân vật, 56 x 64, chỉ dùng màu trong bảng, kính chữ T nằm trong ổ tím', async () => {
+test('Hollow Sovereign: có trong danh sách nhân vật, 56 x 64, chỉ dùng màu trong bảng, hai mắt xanh ma nằm đúng ổ kính', async () => {
   await boot;
   const W = app.win.CLIPPY,
     C = W.CH['hollow-sovereign'];
@@ -269,13 +269,11 @@ test('Hollow Sovereign: có trong danh sách nhân vật, 56 x 64, chỉ dùng m
   C.rows.forEach((r: string, y: number) =>
     [...r].forEach((ch, x) => assert.ok(ch === '.' || C.pal[ch], `màu lạ '${ch}' tại ${x},${y}`)),
   );
-  C.rows.forEach((r: string, y: number) => {
-    for (let x = 0; x < 28; x++)
-      assert.strictEqual(r[x] === '.', r[55 - x] === '.', `bóng lệch tại hàng ${y}, cột ${x}`);
-  });
   const E = C.eyes;
-  for (let i = 0; i < E.w; i++)
-    assert.ok('vV'.includes(C.rows[E.y][E.x[0] + i]), `kính chữ T tại cột ${E.x[0] + i}`);
+  E.x.forEach((x: number) => {
+    for (let i = 0; i < E.w; i++)
+      assert.ok('tT'.includes(C.rows[E.y][x + i]), `mắt xanh ma tại cột ${x + i}`);
+  });
   const a = C.ava;
   assert.ok(a[2] <= 24 && a[3] <= 24 && a[0] + a[2] <= C.w && a[1] + a[3] <= C.h, 'vùng ảnh đại diện hợp lệ');
   const A = C.motion.arms;

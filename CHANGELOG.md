@@ -278,3 +278,4 @@
 
 ### 2026-12-11
 57. **Thay đổi** (`src/characters/hollow-sovereign.ts`, `src/characters/index.ts`, `src/test/characters.test.ts`, `src/ui/js/character/sprites.ts`): Them Hollow Sovereign, ve lai dau Zune
+58. **Thêm** (`src/characters/hollow-sovereign.ts`, `src/test/characters.test.ts`): add Hollow Sovereign character, redraw default Zune head
