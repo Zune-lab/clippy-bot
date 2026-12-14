@@ -53,11 +53,32 @@ function startTimer(min, label, then?) {
   };
 }
 
-const sendOpen = (what) => {
+const SITE_LABELS = {
+  youtube: 'YouTube',
+  google: 'Google',
+  gmail: 'Gmail',
+  facebook: 'Facebook',
+  github: 'GitHub',
+  drive: 'Drive',
+  notepad: 'Notepad',
+  calc: 'máy tính',
+  paint: 'Paint',
+  explorer: 'thư mục',
+};
+
+const sendOpen = (what, reply = 'Đang mở ' + SITE_LABELS[what] + '.') => {
   if (!document.body.classList.contains('electron'))
     return late.say('Bản xem trong trình duyệt không mở được, hãy dùng app nhé.');
   window.dispatchEvent(new CustomEvent('clippy-open', { detail: what }));
-  return late.say('Đang mở nhé.');
+  return late.say(reply);
+};
+
+/* Mở trang tìm kiếm và nói rõ đang tìm gì, ở đâu.
+   Trên YouTube, "video của", "clip về"... là chữ thừa nên bỏ khỏi từ khóa. */
+const sendSearch = (site, words) => {
+  let kw = words.trim();
+  if (site === 'youtube') kw = kw.replace(/^(?:(?:các|những)\s+)?(?:video|clip)\s+(?:của|về)\s+/iu, '');
+  return sendOpen('search:' + site + ':' + kw, 'Đang tìm “' + kw + '” trên ' + SITE_LABELS[site] + '.');
 };
 
 export function extraCmd(v) {
@@ -183,11 +204,11 @@ export function extraCmd(v) {
     return true;
   }
   if ((m = s.match(/^(?:tìm|search)\s+([\s\S]+?)\s+trên\s+(google|youtube)$/iu))) {
-    sendOpen('search:' + m[2].toLowerCase() + ':' + m[1]);
+    sendSearch(m[2].toLowerCase(), m[1]);
     return true;
   }
   if ((m = s.match(/^(?:tìm|search)\s+(?:google\s+)?([\s\S]+)$/iu)) && v.trim()[0] === '/') {
-    sendOpen('search:google:' + m[1]);
+    sendSearch('google', m[1]);
     return true;
   }
   return false;

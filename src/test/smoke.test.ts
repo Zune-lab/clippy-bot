@@ -120,3 +120,14 @@ test('plugin Mochi bọc hooks.paint và vẽ khung dáng đi', async () => {
   api.pet.typed = 0;
   assert.deepStrictEqual(app.errors, []);
 });
+
+test('lệnh tìm bỏ chữ thừa và nói rõ đang tìm gì', async () => {
+  await boot;
+  const opened: string[] = [];
+  app.win.document.body.classList.add('electron');
+  app.win.addEventListener('clippy-open', (e: any) => opened.push(e.detail));
+  await say('tìm video của lixu_rio trên youtube');
+  assert.deepStrictEqual(opened, ['search:youtube:lixu_rio']);
+  assert.match(logText(), /Đang tìm “lixu_rio” trên YouTube\./);
+  app.win.document.body.classList.remove('electron');
+});

@@ -282,3 +282,4 @@
 
 ### 2026-12-14
 59. **Thay đổi** (`README.md`, `docs/clippy-bot.png`, `src/ui/js/agent/ai-call.ts`, `src/ui/js/agent/providers/claude.ts`, `src/ui/js/agent/tools.ts`, `src/ui/js/commands/avatar.ts`, +2 file khác): update bot memory
+60. **Thay đổi** (`src/main/browser-tab.ts`, `src/main/ipc.ts`, `src/test/commands.test.ts`, `src/test/smoke.test.ts`, `src/ui/js/commands/extra.ts`): update searching keyword

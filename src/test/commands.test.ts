@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert';
 import { resolve } from '../open-list';
+import { tabTarget } from '../main/browser-tab';
 import { loadUi } from './helpers/load-ui';
 
 const { calc } = loadUi<{ calc: (s: string) => number | null }>('commands/calc');
@@ -18,4 +19,11 @@ test('chỉ mở những thứ trong danh sách', () => {
   assert.ok(resolve('search:google:mèo & chó')?.url?.endsWith('m%C3%A8o%20%26%20ch%C3%B3'));
   for (const bad of ['cmd.exe', 'file:///c:/', 'constructor', 'search:evil:x'])
     assert.strictEqual(resolve(bad), null);
+});
+
+test('dùng lại tab chỉ áp dụng cho YouTube', () => {
+  assert.deepStrictEqual(tabTarget(resolve('youtube')!.url!), { goto: '' });
+  const url = resolve('search:youtube:lixu_rio')!.url!;
+  assert.deepStrictEqual(tabTarget(url), { goto: url });
+  assert.strictEqual(tabTarget(resolve('github')!.url!), null);
 });

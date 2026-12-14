@@ -7,6 +7,7 @@ import { buildMenu } from './tray';
 import { shutdownPC } from './system';
 import { wallpaperDataUrl } from './wallpaper';
 import { resolve } from '../open-list'; // chỉ mở những thứ có trong danh sách này; trang không truyền được đường dẫn hay lệnh tùy ý
+import { reuseTab } from './browser-tab';
 
 export function registerIpc(): void {
   // Chuột xuyên qua cửa sổ hay không (do trang báo, tùy chuột đang ở trên nhân vật/khung hay vùng trống)
@@ -43,8 +44,12 @@ export function registerIpc(): void {
     if (!fromWin(e)) return;
     const t = resolve(String(what));
     if (!t) return;
-    if (t.url) shell.openExternal(t.url).catch(() => {});
-    else if (t.exe && process.platform === 'win32')
+    if (t.url) {
+      const url = t.url;
+      reuseTab(url).then((ok) => {
+        if (!ok) shell.openExternal(url).catch(() => {});
+      });
+    } else if (t.exe && process.platform === 'win32')
       spawn(t.exe, [], { stdio: 'ignore', detached: true })
         .on('error', () => {})
         .unref();
