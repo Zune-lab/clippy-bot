@@ -1,9 +1,10 @@
 /* Công cụ cho AI gọi (TOOLS) và hàm chạy công cụ */
-import { day0, hm, ls, p2 } from '../core/util';
+import { day0, fmt, hm, ls, p2, uid } from '../core/util';
 import { chat, save, store } from '../core/state';
 import { pushCal, render } from '../calendar/panel';
 import { addAsk, addCard, addChoice } from './panel';
 import { addEv, brief, freeSlots, near } from './core';
+import { switchChar } from '../commands/avatar';
 /* ---- Claude agent with tools ---- */
 const STR = { type: 'string' },
   STT = { type: 'string', description: 'Giờ địa phương, định dạng YYYY-MM-DDTHH:MM' },
@@ -97,8 +98,52 @@ export const TOOLS = [
       required: ['question', 'options'],
     },
   },
+  {
+    name: 'open_target',
+    description:
+      'Mở một trang web hoặc ứng dụng có sẵn trong danh sách cho phép (youtube, google, gmail, facebook, github, drive; notepad, calc, paint, explorer) hoặc tìm kiếm: search:google:<từ khóa>, search:youtube:<từ khóa>. Không mở được thứ khác.',
+    input_schema: { type: 'object', properties: { what: STR }, required: ['what'] },
+  },
+  {
+    name: 'set_timer',
+    description:
+      'Hẹn giờ đếm ngược: nhắc người dùng sau N phút (1-1440). Dùng cho "nhắc mình sau 20 phút", "hẹn giờ 5 phút".',
+    input_schema: {
+      type: 'object',
+      properties: { minutes: { type: 'integer' }, label: STR },
+      required: ['minutes'],
+    },
+  },
+  {
+    name: 'take_note',
+    description:
+      'Ghi một ghi chú nhanh cho người dùng (khác remember: ghi chú là nội dung người dùng muốn lưu lại).',
+    input_schema: { type: 'object', properties: { text: STR }, required: ['text'] },
+  },
+  {
+    name: 'list_notes',
+    description: 'Xem các ghi chú đã lưu, có thể lọc theo từ khóa.',
+    input_schema: { type: 'object', properties: { keyword: STR } },
+  },
+  {
+    name: 'delete_note',
+    description: 'Xóa ghi chú theo id (lấy id từ list_notes). Chỉ xóa khi người dùng yêu cầu rõ.',
+    input_schema: { type: 'object', properties: { id: STR }, required: ['id'] },
+  },
+  {
+    name: 'switch_character',
+    description:
+      'Đổi nhân vật (avatar) của bot sang nhân vật khác theo tên, ví dụ Zune, Mochi, Ultron. Trả về danh sách tên nếu không tìm thấy.',
+    input_schema: { type: 'object', properties: { name: STR }, required: ['name'] },
+  },
 ];
 export const TL = {
+  open_target: 'Mở',
+  set_timer: 'Hẹn giờ',
+  take_note: 'Ghi chú',
+  list_notes: 'Xem ghi chú',
+  delete_note: 'Xóa ghi chú',
+  switch_character: 'Đổi nhân vật',
   create_events: 'Tạo nhiều việc',
   ask_user: 'Hỏi lại bạn',
   create_event: 'Tạo việc',
@@ -151,10 +196,10 @@ export async function runTool(n, a) {
     return { free: freeSlots(off).map(([p, q]) => hm(p) + '-' + hm(q)) };
   }
   if (n === 'remember') {
-    const f = String(a.fact || '').slice(0, 120);
+    const f = String(a.fact || '').slice(0, 160);
     if (f && !store.facts.includes(f)) {
       store.facts.push(f);
-      store.facts = store.facts.slice(-20);
+      store.facts = store.facts.slice(-40);
       ls.set('clippy-facts', store.facts);
     }
     return { ok: true };
@@ -182,6 +227,53 @@ export async function runTool(n, a) {
       out.push({ ...brief(e), conflicts: near(ts, e.id) });
     }
     return { ok: true, created: out };
+  }
+  if (n === 'open_target') {
+    const w = String(a.what || '')
+      .trim()
+      .slice(0, 220);
+    if (!w) return { error: 'thiếu what' };
+    window.dispatchEvent(new CustomEvent('clippy-open', { detail: w }));
+    return { ok: true, note: 'Đã gửi lệnh mở; nếu không có trong danh sách cho phép thì sẽ không mở.' };
+  }
+  if (n === 'set_timer') {
+    const m = Math.round(Number(a.minutes));
+    if (!(m >= 1 && m <= 1440)) return { error: 'minutes phải từ 1 đến 1440' };
+    const e = addEv({
+      title: String(a.label || 'Hẹn giờ ' + m + ' phút').slice(0, 80),
+      ts: Date.now() + m * 6e4,
+      remind: 0,
+    });
+    return { ok: true, ...brief(e) };
+  }
+  if (n === 'take_note') {
+    const t = String(a.text || '')
+      .trim()
+      .slice(0, 500);
+    if (!t) return { error: 'ghi chú trống' };
+    const note = { id: uid(), text: t, ts: Date.now() };
+    store.notes.push(note);
+    store.notes = store.notes.slice(-100);
+    ls.set('clippy-notes', store.notes);
+    return { ok: true, id: note.id };
+  }
+  if (n === 'list_notes') {
+    const k = String(a.keyword || '').toLowerCase();
+    return store.notes
+      .filter((x) => !k || x.text.toLowerCase().includes(k))
+      .slice(-30)
+      .map((x) => ({ id: x.id, text: x.text, when: fmt(x.ts) }));
+  }
+  if (n === 'delete_note') {
+    const i = store.notes.findIndex((x) => x.id === a.id);
+    if (i < 0) return { error: 'không tìm thấy id' };
+    store.notes.splice(i, 1);
+    ls.set('clippy-notes', store.notes);
+    return { ok: true };
+  }
+  if (n === 'switch_character') {
+    const r = switchChar(String(a.name || ''));
+    return r.ok ? { ok: true, now: r.name } : { error: 'không có nhân vật đó', available: r.all };
   }
   if (n === 'ask_user') {
     const r = await addChoice(

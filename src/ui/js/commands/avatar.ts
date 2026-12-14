@@ -74,6 +74,18 @@ export function headCmd(q) {
   setChips(['Đổi đầu khác', 'Danh sách đầu']);
   return true;
 }
+/* AI gọi: đổi nhân vật theo tên, trả về ok=false kèm danh sách tên nếu không có */
+export function switchChar(name) {
+  const t = nz(name),
+    hit = Object.keys(CH)
+      .slice()
+      .reverse()
+      .find((k) => chKeys(k).includes(t));
+  const all = Object.keys(CH).map((k) => CH[k].name);
+  if (!hit) return { ok: false, name: '', all };
+  if (hit !== cur) setPet(hit, 1);
+  return { ok: true, name: CH[hit].name, all };
+}
 export function avaCmd(v) {
   const q = nz(v),
     ks = Object.keys(CH),

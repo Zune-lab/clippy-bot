@@ -11,6 +11,8 @@ import { PROV, aiModel, prov } from './providers/config';
 import { streamMsg } from './providers/claude';
 import { GTOOLS, streamGem, toGem } from './providers/gemini';
 /* ---- gọi AI bền: hết giờ thì ngắt, lỗi tạm thời thì thử lại, rồi đổi mô hình nhẹ hơn, rồi đổi nhà cung cấp còn lại (nếu có khóa) ---- */
+const WEB = { type: 'web_search_20250305', name: 'web_search', max_uses: 3 };
+const webOn = () => store.ai.web !== 0;
 const ALT = { claude: 'claude-haiku-5-5', gemini: 'gemini-3.5-flash-lite' };
 const strip = (ms) => ms.map(({ _gparts, ...m }) => m);
 const nap = (ms, sg) =>
@@ -73,13 +75,31 @@ async function callOne(pv, model, key, sys, msgs, signal, live) {
           key,
         )
       : await streamMsg(
-          { model, max_tokens: 1024, system: sys, tools: TOOLS, messages: strip(msgs) },
+          {
+            model,
+            max_tokens: 4096,
+            system: sys,
+            tools: webOn() ? [...TOOLS, WEB] : TOOLS,
+            messages: strip(msgs),
+          },
           wd.signal,
           live,
           wd,
           key,
         );
   } catch (e) {
+    /* tài khoản chưa bật tra cứu web: tắt đi rồi gọi lại, khỏi hỏng cả bot */
+    if (
+      pv !== 'gemini' &&
+      webOn() &&
+      kindOf(e) === 'req' &&
+      /web_search|web search/i.test(String(e.message))
+    ) {
+      store.ai.web = 0;
+      ls.set('clippy-ai', store.ai);
+      wd.stop();
+      return callOne(pv, model, key, sys, msgs, signal, live);
+    }
     if (e && e.name === 'AbortError' && !signal.aborted && wd.timedOut)
       throw Object.assign(new Error('timeout'), { timeout: 1 });
     throw e;
@@ -124,6 +144,51 @@ async function callAI(sys, msgs, signal, live) {
   }
   throw last;
 }
+/* Trí nhớ dài: hội thoại cũ quá dài thì tóm tắt phần đầu vào store.summary, chỉ giữ phần mới */
+const SUMMARY_MAX = 1200;
+async function compact() {
+  if (store.hist.length <= 40) return;
+  const old = store.hist.splice(0, store.hist.length - 16);
+  const txt = old
+    .map((m) => (m.role === 'user' ? 'Người dùng: ' : 'Bot: ') + String(m.content).slice(0, 300))
+    .join('\n');
+  const prev = store.summary ? 'Tóm tắt cũ: ' + store.summary + '\n\n' : '';
+  let out = '';
+  try {
+    if (prov() === 'claude' && store.ai.key) {
+      const d = await streamMsg(
+        {
+          model: ALT.claude,
+          max_tokens: 500,
+          system:
+            'Bạn tóm tắt hội thoại để làm trí nhớ dài hạn cho một trợ lý. Viết tiếng Việt, tối đa 8 câu ngắn, chỉ giữ thông tin còn hữu ích về sau (việc đã quyết, sở thích, bối cảnh), bỏ chi tiết vặt và thông tin nhạy cảm. Chỉ trả về bản tóm tắt.',
+          messages: [{ role: 'user', content: prev + 'Hội thoại cần gộp vào tóm tắt:\n' + txt }],
+        },
+        new AbortController().signal,
+        () => {},
+        null,
+        store.ai.key,
+      );
+      out = d.content
+        .filter((c) => c.type === 'text')
+        .map((c) => c.text)
+        .join(' ')
+        .trim();
+    }
+  } catch (_) {}
+  /* không gọi được AI tóm tắt thì giữ lại các câu người dùng nói, đỡ mất hẳn */
+  if (!out)
+    out = (
+      store.summary +
+      ' ' +
+      old
+        .filter((m) => m.role === 'user')
+        .map((m) => String(m.content).slice(0, 80))
+        .join('; ')
+    ).trim();
+  store.summary = out.slice(-SUMMARY_MAX);
+  ls.set('clippy-summary', store.summary);
+}
 export async function aiAgent(text, signal) {
   store.hist.push({ role: 'user', content: text });
   const up = store.evs
@@ -133,7 +198,7 @@ export async function aiAgent(text, signal) {
   const sys = [
     'Bạn là ' +
       CH[cur].name +
-      ', một agent quản lý lịch sống trên màn hình của một sinh viên Việt Nam. Bạn không phải chatbot: hành động trước, nói sau. Dùng công cụ để làm việc thật, rồi báo kết quả bằng 1-2 câu ngắn. Xưng "mình", gọi người dùng là "bạn", không emoji, không markdown, không gạch đầu dòng.',
+      ', một agent quản lý lịch sống trên màn hình của một sinh viên Việt Nam. Bạn không phải chatbot: hành động trước, nói sau. Dùng công cụ để làm việc thật, rồi báo kết quả. Việc đơn giản thì 1-2 câu; câu hỏi hoặc việc phức tạp thì trả lời đầy đủ, rõ ràng, tối đa khoảng 8 câu. Xưng "mình", gọi người dùng là "bạn", không emoji, không markdown, không gạch đầu dòng.',
     'Bây giờ là ' +
       new Date().toLocaleString('vi-VN', {
         weekday: 'long',
@@ -153,6 +218,10 @@ export async function aiAgent(text, signal) {
     '4. Tính ngày tương đối cẩn thận từ thời điểm hiện tại. Chỉ xóa khi được yêu cầu rõ.',
     '5. Khi được hỏi tóm tắt hoặc nên ưu tiên gì: đọc lịch bằng list_events, nêu 3 đến 5 điểm đáng chú ý nhất (việc gấp, ngày dày đặc, ngày trống), mỗi điểm một câu, kết bằng một đề xuất hành động cụ thể.',
     '6. Biết điều lâu dài về người dùng (môn học, thói quen) thì dùng remember; không ghi thông tin nhạy cảm.',
+    '7. Việc nhiều bước: nghĩ kế hoạch ngắn trước (cần làm gì, theo thứ tự nào), gọi công cụ lần lượt, kiểm tra kết quả từng bước, nếu có bước lỗi thì sửa hoặc nói rõ, cuối cùng tóm tắt đã làm gì.',
+    '8. Có công cụ open_target (mở app, web, tìm kiếm), set_timer (hẹn giờ đếm ngược), take_note / list_notes / delete_note (ghi chú), switch_character (đổi nhân vật). Dùng đúng chỗ, không mở thứ ngoài danh sách cho phép.',
+    '9. Cần thông tin mới hoặc có thể đã thay đổi (tin tức, giá, thời tiết, sự kiện gần đây) thì dùng web_search rồi trả lời ngắn gọn, nói rõ nguồn.',
+    store.summary ? 'Tóm tắt các cuộc trò chuyện trước: ' + store.summary : '',
     up.length ? 'Lịch hiện có: ' + JSON.stringify(up) : 'Lịch hiện đang trống.',
     store.facts.length ? 'Điều đã biết về người dùng: ' + store.facts.join('; ') + '.' : '',
   ]
@@ -161,7 +230,7 @@ export async function aiAgent(text, signal) {
   let msgs = store.hist.filter((m) => m && m.role && typeof m.content === 'string').slice(-16);
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   try {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       let node = null;
       /* chữ về dồn dập: gom lại, mỗi khung hình chỉ cập nhật 1 lần (mỗi lần cập nhật là khung chat đổi kích thước, kính phải tính lại) */
       let pend = null,
@@ -203,7 +272,7 @@ export async function aiAgent(text, signal) {
           .trim();
         if (!node) addSay(t || 'Xong rồi.');
         store.hist.push({ role: 'assistant', content: t || 'Xong rồi.' });
-        if (store.hist.length > 40) store.hist.splice(0, store.hist.length - 20);
+        compact().catch(() => {});
         ls.set('clippy-hist', store.hist.slice(-20));
         return;
       }

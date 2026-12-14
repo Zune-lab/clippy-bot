@@ -1,5 +1,6 @@
 /* Gọi Claude (streaming) */
 import { store } from '../../core/state';
+import { setStatus } from '../panel';
 const API = 'https://api.anthropic.com/v1/messages';
 export async function streamMsg(body, signal, live, wd, key) {
   const r = await fetch(API, {
@@ -44,6 +45,7 @@ export async function streamMsg(body, signal, live, wd, key) {
       }
       if (ev.type === 'content_block_start') {
         const c = ev.content_block;
+        if (c.type === 'server_tool_use') setStatus('Đang tra cứu web…', 1);
         blocks[ev.index] =
           c.type === 'text'
             ? { type: 'text', text: '' }

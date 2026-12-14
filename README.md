@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/zune.png" alt="Zune" height="200">
+<img src="docs/clippy-bot.png" alt="Clippy Bot" height="200">
 
 # Clippy Bot
 
@@ -112,6 +112,7 @@ Xem [lịch sử thay đổi](CHANGELOG.md).
 
 Mỗi việc làm xong được ghi ở đây (bản chi tiết theo từng commit nằm trong [CHANGELOG](CHANGELOG.md)).
 
+- **2026-12-14** Nâng cấp AI: thêm công cụ mở app/web (`open_target`, vẫn chỉ trong danh sách cho phép), hẹn giờ đếm ngược, ghi chú (`take_note`, `list_notes`, `delete_note`) và đổi nhân vật bằng câu nói tự nhiên; Claude tra cứu web (`web_search`, tự tắt nếu tài khoản chưa bật); trí nhớ dài hơn (nhớ tới 40 điều, tự tóm tắt hội thoại cũ vào `clippy-summary`); trả lời dài hơn (4096 token) và làm việc nhiều bước hơn (tối đa 12 vòng công cụ, có hướng dẫn lập kế hoạch). Đổi ảnh README thành sprite bot `docs/clippy-bot.png` (sinh bằng `tools/gen-readme-image.js`).
 - **2026-12-09** Vẽ lại Ultron theo ảnh phim (40 x 64, trước là 24 x 40): sọ nứt đỏ, mặt nạ thon, cáp hai bên má, vai tròn lộ lõi đỏ, ngực có tấm kính và dải đồng, sống lưng đèn đỏ, gối đỏ, vuốt chân. Sprite sinh từ `tools/gen-ultron.js`.
 - **2026-12-09** Đổi tên nhân vật mặc định từ "Mình nhí" thành **Zune** (câu lệnh `về mình nhí` vẫn dùng được), vẽ lại tóc đen rối có mái nhọn và chẻ lệch theo ảnh Zune, đổi màu tóc sang đen, thay ảnh minh họa README bằng `docs/zune.png`.
 - **2026-12-09** Zune: nhìn lên có đổi (cả dáng nhìn thẳng và nhìn nghiêng), chân xa khi đi nghiêng dùng màu quần tối thay vì màu áo, bỏ mã chết (dáng `w`, bảng `WALK`).

@@ -8,6 +8,8 @@ export const store = {
   ai: ls.get('clippy-ai', {}),
   hist: ls.get('clippy-hist', []),
   facts: ls.get('clippy-facts', []),
+  summary: ls.get('clippy-summary', ''),
+  notes: ls.get('clippy-notes', []),
   learned: ls.get('clippy-learn', []),
 };
 store.evs.forEach((e) => {
