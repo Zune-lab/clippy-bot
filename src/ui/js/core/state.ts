@@ -31,7 +31,13 @@ export const chat = {
   turnTools: 0,
 };
 export const learnSave = () => ls.set('clippy-learn', store.learned);
-export const save = () => ls.set('clippy-evs', store.evs);
+export const save = () => {
+  ls.set('clippy-evs', store.evs);
+  // báo cho tiến trình chính để đẩy sang SGU Workspace
+  window.dispatchEvent(new CustomEvent('clippy-cal', { detail: JSON.stringify(store.evs) }));
+};
+// lúc mở app: gửi bù những thay đổi chưa đồng bộ được
+window.dispatchEvent(new CustomEvent('clippy-cal', { detail: JSON.stringify(store.evs) }));
 export const pet = {
   vx: 0,
   stepD: 0,

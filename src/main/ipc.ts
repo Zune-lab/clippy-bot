@@ -8,6 +8,7 @@ import { shutdownPC } from './system';
 import { wallpaperDataUrl } from './wallpaper';
 import { resolve } from '../open-list'; // chỉ mở những thứ có trong danh sách này; trang không truyền được đường dẫn hay lệnh tùy ý
 import { reuseTab } from './browser-tab';
+import { syncCalendar } from './sgu-sync';
 
 export function registerIpc(): void {
   // Chuột xuyên qua cửa sổ hay không (do trang báo, tùy chuột đang ở trên nhân vật/khung hay vùng trống)
@@ -53,6 +54,16 @@ export function registerIpc(): void {
       spawn(t.exe, [], { stdio: 'ignore', detached: true })
         .on('error', () => {})
         .unref();
+  });
+
+  ipcMain.on('cal-sync', (e, json: unknown) => {
+    if (!fromWin(e) || process.env.CLIPPY_TEST) return;
+    try {
+      const evs = JSON.parse(String(json));
+      if (Array.isArray(evs)) syncCalendar(evs);
+    } catch (_) {
+      /* dữ liệu hỏng thì bỏ qua */
+    }
   });
 
   ipcMain.handle('wallpaper', (e) => (fromWin(e) ? wallpaperDataUrl() : null));

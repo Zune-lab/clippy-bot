@@ -10,7 +10,8 @@ function titleOf(t) {
       ' ',
     )
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
+    .replace(/^thêm(?:\s+|$)/u, ''); // "thêm ... chạy xe": bỏ chữ lệnh ở đầu, giữ "dạy thêm"
   return t ? cap(t) : 'Sự kiện';
 }
 export function parse(s) {

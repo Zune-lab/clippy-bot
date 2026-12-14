@@ -7,6 +7,9 @@ window.addEventListener('clippy-sys', (e) => {
   if (w === 'quit' || w === 'shutdown') ipcRenderer.send('sys', w);
 });
 
+// Lịch thay đổi: chuyển cho main để đồng bộ
+window.addEventListener('clippy-cal', (e) => ipcRenderer.send('cal-sync', String((e as CustomEvent).detail)));
+
 // Mở trang web / ứng dụng: chỉ gửi tên, main tự tra trong danh sách cho phép
 window.addEventListener('clippy-open', (e) => ipcRenderer.send('open', String((e as CustomEvent).detail)));
 
