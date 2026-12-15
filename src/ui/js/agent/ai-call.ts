@@ -221,6 +221,7 @@ export async function aiAgent(text, signal) {
     '7. Việc nhiều bước: nghĩ kế hoạch ngắn trước (cần làm gì, theo thứ tự nào), gọi công cụ lần lượt, kiểm tra kết quả từng bước, nếu có bước lỗi thì sửa hoặc nói rõ, cuối cùng tóm tắt đã làm gì.',
     '8. Có công cụ open_target (mở app, web, tìm kiếm), set_timer (hẹn giờ đếm ngược), take_note / list_notes / delete_note (ghi chú), switch_character (đổi nhân vật). Dùng đúng chỗ, không mở thứ ngoài danh sách cho phép.',
     '9. Cần thông tin mới hoặc có thể đã thay đổi (tin tức, giá, thời tiết, sự kiện gần đây) thì dùng web_search rồi trả lời ngắn gọn, nói rõ nguồn.',
+    '10. Hỏi về môn học, giờ học, lịch thi, bài tập, deadline thì đọc dữ liệu thật bằng sgu_timetable, sgu_exams, sgu_tasks (không đoán, không dùng list_events cho việc này); cần thêm thì dùng sgu_query. Trả lời đủ tên môn, giờ, phòng. Công cụ báo lỗi thì nói rõ lỗi, không bịa lịch.',
     store.summary ? 'Tóm tắt các cuộc trò chuyện trước: ' + store.summary : '',
     up.length ? 'Lịch hiện có: ' + JSON.stringify(up) : 'Lịch hiện đang trống.',
     store.facts.length ? 'Điều đã biết về người dùng: ' + store.facts.join('; ') + '.' : '',

@@ -71,6 +71,13 @@ async function login() {
   });
 }
 
+// Đọc 1 đường dẫn REST (chỉ GET) bằng phiên đăng nhập hiện có
+export async function sguGet(p: string): Promise<any> {
+  const s = await login();
+  if (!s) throw new Error('Chưa có tài khoản SGU: tạo sgu.json trong thư mục dữ liệu của bot');
+  return call(p, 'GET', undefined, s.token);
+}
+
 const fields = (s: Snap) => {
   const d = new Date(s.ts);
   const p = (n: number) => String(n).padStart(2, '0');

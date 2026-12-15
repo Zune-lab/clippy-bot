@@ -9,6 +9,7 @@ import { wallpaperDataUrl } from './wallpaper';
 import { resolve } from '../open-list'; // chỉ mở những thứ có trong danh sách này; trang không truyền được đường dẫn hay lệnh tùy ý
 import { reuseTab } from './browser-tab';
 import { syncCalendar } from './sgu-sync';
+import { sguRead } from './sgu-read';
 
 export function registerIpc(): void {
   // Chuột xuyên qua cửa sổ hay không (do trang báo, tùy chuột đang ở trên nhân vật/khung hay vùng trống)
@@ -66,6 +67,10 @@ export function registerIpc(): void {
       /* dữ liệu hỏng thì bỏ qua */
     }
   });
+
+  ipcMain.handle('sgu-read', (e, op: unknown, args: unknown) =>
+    fromWin(e) && !process.env.CLIPPY_TEST ? sguRead(String(op), args) : { error: 'không khả dụng' },
+  );
 
   ipcMain.handle('wallpaper', (e) => (fromWin(e) ? wallpaperDataUrl() : null));
 

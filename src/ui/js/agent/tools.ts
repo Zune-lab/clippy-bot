@@ -5,11 +5,66 @@ import { pushCal, render } from '../calendar/panel';
 import { addAsk, addCard, addChoice } from './panel';
 import { addEv, brief, freeSlots, near } from './core';
 import { switchChar } from '../commands/avatar';
+import { sguRead } from './sgu';
 /* ---- Claude agent with tools ---- */
 const STR = { type: 'string' },
   STT = { type: 'string', description: 'Giờ địa phương, định dạng YYYY-MM-DDTHH:MM' },
   RPT = { type: 'string', enum: ['none', 'daily', 'weekly'], description: 'Lặp lại: none, daily, weekly' };
 export const TOOLS = [
+  {
+    name: 'sgu_timetable',
+    description:
+      'Đọc thời khóa biểu thật từ app lịch của người dùng (SGU Workspace): các môn học theo ngày, giờ, phòng, giảng viên. Dùng cho "mai có môn gì", "thứ 5 học gì", "tuần này học gì". Đã tính đúng tuần học trong kỳ.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: 'Ngày bắt đầu YYYY-MM-DD, mặc định hôm nay' },
+        days: { type: 'integer', description: 'Số ngày muốn xem liên tiếp từ date (1-14), mặc định 1' },
+      },
+    },
+  },
+  {
+    name: 'sgu_exams',
+    description:
+      'Đọc lịch thi từ app lịch của người dùng: môn, ngày, giờ, phòng. Mặc định chỉ các kỳ thi chưa tới.',
+    input_schema: { type: 'object', properties: { upcoming_only: { type: 'boolean' } } },
+  },
+  {
+    name: 'sgu_tasks',
+    description:
+      'Đọc công việc và ghi chú theo môn học trong app lịch của người dùng (bài tập, deadline, ghi chú môn): nội dung, môn, hạn, mức ưu tiên.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        status: {
+          type: 'string',
+          enum: ['upcoming', 'done', 'all'],
+          description: 'Mặc định upcoming (chưa xong)',
+        },
+        type: { type: 'string', enum: ['task', 'note', 'all'] },
+        until: { type: 'string', description: 'Chỉ lấy việc có hạn tới ngày này, YYYY-MM-DD' },
+      },
+    },
+  },
+  {
+    name: 'sgu_query',
+    description:
+      'Đọc bảng dữ liệu bất kỳ của app lịch khi các công cụ sgu_ khác không đủ. Chỉ đọc. Bảng: subjects (môn: name, course_code, day, time_slot, exact_time, room, lecturer, weeks), subject_details, exams, daily_plans (kế hoạch ngày: plan_date, title, start_min, end_min, is_done), user_settings.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        table: {
+          type: 'string',
+          enum: ['subjects', 'subject_details', 'exams', 'daily_plans', 'user_settings'],
+        },
+        select: { type: 'string', description: 'Các cột cách nhau bằng dấu phẩy, mặc định *' },
+        filters: { type: 'object', description: 'Lọc bằng: {"cột": "giá trị"}' },
+        order: { type: 'string' },
+        limit: { type: 'integer' },
+      },
+      required: ['table'],
+    },
+  },
   {
     name: 'create_event',
     description: 'Tạo một việc hoặc lịch hẹn mới. Trả về các việc bị trùng giờ (conflicts) nếu có.',
@@ -152,6 +207,10 @@ export const TOOLS = [
   },
 ];
 export const TL = {
+  sgu_timetable: 'Đọc thời khóa biểu',
+  sgu_exams: 'Đọc lịch thi',
+  sgu_tasks: 'Đọc công việc môn học',
+  sgu_query: 'Đọc dữ liệu lịch',
   open_target: 'Mở',
   set_timer: 'Hẹn giờ',
   take_note: 'Ghi chú',
@@ -188,6 +247,10 @@ const D = (s, end) => {
   return isNaN(+d) ? (end ? Infinity : -Infinity) : d.getTime();
 };
 export async function runTool(n, a) {
+  if (n === 'sgu_timetable') return sguRead('timetable', a);
+  if (n === 'sgu_exams') return sguRead('exams', a);
+  if (n === 'sgu_tasks') return sguRead('tasks', a);
+  if (n === 'sgu_query') return sguRead('query', a);
   if (n === 'create_event') {
     const ts = new Date(a.start).getTime();
     if (isNaN(ts)) return { error: 'start không hợp lệ, cần YYYY-MM-DDTHH:MM' };

@@ -10,6 +10,17 @@ window.addEventListener('clippy-sys', (e) => {
 // Lịch thay đổi: chuyển cho main để đồng bộ
 window.addEventListener('clippy-cal', (e) => ipcRenderer.send('cal-sync', String((e as CustomEvent).detail)));
 
+// Bot hỏi dữ liệu SGU Workspace: trang gửi câu hỏi, main trả lời
+window.addEventListener('clippy-sgu-q', (e) => {
+  const q = JSON.parse(String((e as CustomEvent).detail));
+  ipcRenderer
+    .invoke('sgu-read', q.op, q.args)
+    .catch((err: Error) => ({ error: err.message }))
+    .then((r: unknown) =>
+      window.dispatchEvent(new CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) })),
+    );
+});
+
 // Thay đổi từ app lịch dội về
 ipcRenderer.on('cal-remote', (_e: unknown, ops: unknown) =>
   window.dispatchEvent(new CustomEvent('clippy-remote', { detail: JSON.stringify(ops) })),

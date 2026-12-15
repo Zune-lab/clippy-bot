@@ -1,0 +1,69 @@
+// Bot đọc dữ liệu của SGU Workspace (chỉ đọc). Chạy ở main process vì mật khẩu và phiên đăng nhập nằm ở đây.
+import { exams, timetable } from './sgu-read-core';
+import { sguGet } from './sgu-sync';
+
+const TABLES = ['subjects', 'subject_details', 'exams', 'daily_plans', 'user_settings']; // không có bảng push/token
+const COL = /^[a-z_]+$/;
+const iso = (d: Date) => {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+const dateOk = (s: unknown) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+export async function sguRead(op: string, a: any = {}): Promise<unknown> {
+  try {
+    const now = new Date();
+    if (op === 'timetable') {
+      const [subjects, st] = await Promise.all([
+        sguGet(
+          '/rest/v1/subjects?select=name,course_code,day,time_slot,exact_time,room,lecturer,weeks&limit=500',
+        ),
+        sguGet('/rest/v1/user_settings?select=semester_start_date&limit=1'),
+      ]);
+      const date = dateOk(a.date) ? a.date : iso(now);
+      return timetable(subjects, st[0]?.semester_start_date ?? null, date, Number(a.days) || 1, now);
+    }
+    if (op === 'exams') {
+      const rows = await sguGet(
+        '/rest/v1/exams?select=subject_name,course_code,exam_date,exam_time,room&limit=500',
+      );
+      return exams(rows, iso(now), a.upcoming_only !== false);
+    }
+    if (op === 'tasks') {
+      const [rows, subs] = await Promise.all([
+        sguGet('/rest/v1/subject_details?select=content,type,status,priority,due_date,subject_id&limit=500'),
+        sguGet('/rest/v1/subjects?select=id,name&limit=500'),
+      ]);
+      const name = new Map(subs.map((s: any) => [s.id, s.name]));
+      const status = a.status || 'upcoming'; // upcoming | done | all
+      return rows
+        .filter((r: any) => r.status !== 'deleted' && (status === 'all' || r.status === status))
+        .filter((r: any) => !a.type || a.type === 'all' || r.type === a.type)
+        .filter((r: any) => !dateOk(a.until) || !r.due_date || r.due_date <= a.until)
+        .sort((x: any, y: any) => String(x.due_date || '9999').localeCompare(String(y.due_date || '9999')))
+        .map((r: any) => ({
+          type: r.type,
+          content: r.content,
+          subject: name.get(r.subject_id),
+          due: r.due_date || undefined,
+          priority: r.priority,
+          status: r.status,
+        }));
+    }
+    if (op === 'query') {
+      if (!TABLES.includes(a.table)) return { error: 'Bảng không được phép. Chỉ đọc: ' + TABLES.join(', ') };
+      const cols = String(a.select || '*');
+      if (cols !== '*' && !cols.split(',').every((c) => COL.test(c))) return { error: 'select không hợp lệ' };
+      let q = `/rest/v1/${a.table}?select=${cols}&limit=${Math.min(Math.max(+a.limit || 100, 1), 300)}`;
+      for (const [k, v] of Object.entries(a.filters || {})) {
+        if (!COL.test(k)) return { error: 'tên cột lọc không hợp lệ: ' + k };
+        q += `&${k}=eq.${encodeURIComponent(String(v))}`;
+      }
+      if (a.order && COL.test(String(a.order))) q += '&order=' + a.order;
+      return await sguGet(q);
+    }
+    return { error: 'op không hợp lệ' };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
