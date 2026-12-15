@@ -10,6 +10,11 @@ window.addEventListener('clippy-sys', (e) => {
 // Lịch thay đổi: chuyển cho main để đồng bộ
 window.addEventListener('clippy-cal', (e) => ipcRenderer.send('cal-sync', String((e as CustomEvent).detail)));
 
+// Thay đổi từ app lịch dội về
+ipcRenderer.on('cal-remote', (_e: unknown, ops: unknown) =>
+  window.dispatchEvent(new CustomEvent('clippy-remote', { detail: JSON.stringify(ops) })),
+);
+
 // Mở trang web / ứng dụng: chỉ gửi tên, main tự tra trong danh sách cho phép
 window.addEventListener('clippy-open', (e) => ipcRenderer.send('open', String((e as CustomEvent).detail)));
 

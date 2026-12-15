@@ -60,7 +60,8 @@ export function registerIpc(): void {
     if (!fromWin(e) || process.env.CLIPPY_TEST) return;
     try {
       const evs = JSON.parse(String(json));
-      if (Array.isArray(evs)) syncCalendar(evs);
+      if (Array.isArray(evs))
+        syncCalendar(evs, (ops) => !e.sender.isDestroyed() && e.sender.send('cal-remote', ops));
     } catch (_) {
       /* dữ liệu hỏng thì bỏ qua */
     }

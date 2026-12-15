@@ -18,6 +18,7 @@ export const TOOLS = [
       properties: {
         title: STR,
         start: STT,
+        duration_minutes: { type: 'integer', description: 'Kéo dài bao nhiêu phút, mặc định 60' },
         remind_minutes: { type: 'integer', description: 'Nhắc trước bao nhiêu phút, mặc định 10' },
         repeat: RPT,
       },
@@ -40,7 +41,14 @@ export const TOOLS = [
     description: 'Sửa một việc đã có: đổi giờ, đổi tên, đổi nhắc trước hoặc lặp lại.',
     input_schema: {
       type: 'object',
-      properties: { id: STR, title: STR, start: STT, remind_minutes: { type: 'integer' }, repeat: RPT },
+      properties: {
+        id: STR,
+        title: STR,
+        start: STT,
+        duration_minutes: { type: 'integer' },
+        remind_minutes: { type: 'integer' },
+        repeat: RPT,
+      },
       required: ['id'],
     },
   },
@@ -80,7 +88,13 @@ export const TOOLS = [
           type: 'array',
           items: {
             type: 'object',
-            properties: { title: STR, start: STT, remind_minutes: { type: 'integer' }, repeat: RPT },
+            properties: {
+              title: STR,
+              start: STT,
+              duration_minutes: { type: 'integer' },
+              remind_minutes: { type: 'integer' },
+              repeat: RPT,
+            },
             required: ['title', 'start'],
           },
         },
@@ -181,6 +195,7 @@ export async function runTool(n, a) {
       title: String(a.title || 'Sự kiện'),
       ts,
       remind: a.remind_minutes,
+      dur: a.duration_minutes,
       repeat: a.repeat && a.repeat !== 'none' ? a.repeat : undefined,
     });
     return { ok: true, ...brief(e), conflicts: near(ts, e.id) };
@@ -222,6 +237,7 @@ export async function runTool(n, a) {
         title: String(o.title || 'Sự kiện'),
         ts,
         remind: o.remind_minutes,
+        dur: o.duration_minutes,
         repeat: o.repeat && o.repeat !== 'none' ? o.repeat : undefined,
       });
       out.push({ ...brief(e), conflicts: near(ts, e.id) });
@@ -292,6 +308,7 @@ export async function runTool(n, a) {
       e.done = 0;
     }
     if (a.title) e.title = String(a.title);
+    if (a.duration_minutes >= 1) e.dur = Math.min(1440, Math.round(a.duration_minutes));
     if (a.remind_minutes != null) {
       e.remind = a.remind_minutes;
       e.done = 0;

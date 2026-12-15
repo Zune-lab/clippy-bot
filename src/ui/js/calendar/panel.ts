@@ -64,6 +64,19 @@ export function render() {
   if (chat.fresh) pet.cheerUntil = Date.now() + 1500;
   chat.fresh = null;
 }
+// Áp thay đổi kéo từ SGU Workspace
+window.addEventListener('clippy-remote', (ev) => {
+  for (const o of JSON.parse((ev as CustomEvent).detail)) {
+    const i = store.evs.findIndex((e) => e.id === (o.id ?? o.ev.id));
+    if (o.op === 'remove') {
+      if (i >= 0) store.evs.splice(i, 1);
+    } else if (i < 0) store.evs.push({ remind: 10, ...o.ev });
+    else Object.assign(store.evs[i], o.ev, store.evs[i].ts === o.ev.ts ? {} : { done: 0 });
+  }
+  store.evs.sort((p, q) => p.ts - q.ts);
+  save();
+  if (!cal.hidden) render();
+});
 export const showEl = (e) => {
   clearTimeout(e._t);
   e.hidden = false;

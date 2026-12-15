@@ -284,3 +284,6 @@
 59. **Thay đổi** (`README.md`, `docs/clippy-bot.png`, `src/ui/js/agent/ai-call.ts`, `src/ui/js/agent/providers/claude.ts`, `src/ui/js/agent/tools.ts`, `src/ui/js/commands/avatar.ts`, +2 file khác): update bot memory
 60. **Thay đổi** (`src/main/browser-tab.ts`, `src/main/ipc.ts`, `src/test/commands.test.ts`, `src/test/smoke.test.ts`, `src/ui/js/commands/extra.ts`): update searching keyword
 61. **Thay đổi** (`src/main/ipc.ts`, `src/main/sgu-sync.ts`, `src/preload.ts`, `src/ui/js/calendar/parser.ts`, `src/ui/js/core/state.ts`): connect bot to calender
+
+### 2026-12-15
+62. **Thay đổi** (`src/main/ipc.ts`, `src/main/sgu-merge.ts`, `src/main/sgu-sync.ts`, `src/main/tray.ts`, `src/preload.ts`, `src/test/sgu.test.ts`, +3 file khác): 2 way connect

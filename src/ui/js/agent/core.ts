@@ -12,6 +12,7 @@ export const brief = (e) => ({ id: e.id, title: e.title, when: fmt(e.ts), repeat
 export function addEv(o) {
   const e: any = { id: uid(), title: o.title, ts: o.ts, remind: o.remind == null ? 10 : o.remind };
   if (o.repeat) e.repeat = o.repeat;
+  if (o.dur >= 1) e.dur = Math.min(1440, Math.round(o.dur));
   store.evs.push(e);
   store.evs.sort((a, b) => a.ts - b.ts);
   save();
@@ -29,7 +30,7 @@ export function freeSlots(off) {
   if (off === 0) from = Math.max(from, Math.ceil(Date.now() / 18e5) * 18e5);
   const bz = store.evs
       .filter((e) => e.ts >= s && e.ts < s + 864e5)
-      .map((e) => [e.ts, e.ts + 36e5])
+      .map((e) => [e.ts, e.ts + (e.dur || 60) * 6e4])
       .sort((a, b) => a[0] - b[0]),
     out = [];
   let c = from;

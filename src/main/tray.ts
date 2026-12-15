@@ -6,6 +6,7 @@ import { state, type Settings } from './state';
 import { applyState, cmd, toggleVisible } from './window';
 import { setSetting } from './settings';
 import { cancelShutdown } from './system';
+import { status as sguStatus } from './sgu-sync';
 
 // Icon khay hệ thống vẽ bằng điểm ảnh (16x16): mặt navy, hai mắt kem
 function trayIcon() {
@@ -72,6 +73,7 @@ function makeDesktopShortcut(): void {
   }
 }
 
+sguStatus.onChange = () => buildMenu();
 export function buildMenu(): void {
   const { tray, S, win } = state;
   if (!tray) return;
@@ -87,6 +89,7 @@ export function buildMenu(): void {
   });
   tray.setContextMenu(
     Menu.buildFromTemplate([
+      { label: sguStatus.text, enabled: false },
       { label: 'Giao việc (mở khung chat)', click: () => cmd('actor') },
       { label: 'Lịch', click: () => cmd('tray') },
       { label: 'Đổi bạn', click: () => cmd('pet') },
