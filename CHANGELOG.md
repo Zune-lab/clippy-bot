@@ -287,3 +287,4 @@
 
 ### 2026-12-15
 62. **Thay đổi** (`src/main/ipc.ts`, `src/main/sgu-merge.ts`, `src/main/sgu-sync.ts`, `src/main/tray.ts`, `src/preload.ts`, `src/test/sgu.test.ts`, +3 file khác): 2 way connect
+63. **Thay đổi** (`docs/zune.png`, `src/main/sgu-merge.ts`, `src/test/sgu.test.ts`): small update
