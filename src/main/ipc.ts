@@ -8,7 +8,6 @@ import { shutdownPC } from './system';
 import { wallpaperDataUrl } from './wallpaper';
 import { resolve } from '../open-list'; // chỉ mở những thứ có trong danh sách này; trang không truyền được đường dẫn hay lệnh tùy ý
 import { reuseTab } from './browser-tab';
-import { syncCalendar } from './sgu-sync';
 import { sguRead } from './sgu-read';
 
 export function registerIpc(): void {
@@ -55,17 +54,6 @@ export function registerIpc(): void {
       spawn(t.exe, [], { stdio: 'ignore', detached: true })
         .on('error', () => {})
         .unref();
-  });
-
-  ipcMain.on('cal-sync', (e, json: unknown) => {
-    if (!fromWin(e) || process.env.CLIPPY_TEST) return;
-    try {
-      const evs = JSON.parse(String(json));
-      if (Array.isArray(evs))
-        syncCalendar(evs, (ops) => !e.sender.isDestroyed() && e.sender.send('cal-remote', ops));
-    } catch (_) {
-      /* dữ liệu hỏng thì bỏ qua */
-    }
   });
 
   ipcMain.handle('sgu-read', (e, op: unknown, args: unknown) =>

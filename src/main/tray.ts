@@ -6,7 +6,7 @@ import { state, type Settings } from './state';
 import { applyState, cmd, toggleVisible } from './window';
 import { setSetting } from './settings';
 import { cancelShutdown } from './system';
-import { status as sguStatus } from './sgu-sync';
+import { ensureAccountFile, status as sguStatus } from './sgu-sync';
 
 // Icon khay hệ thống vẽ bằng điểm ảnh (16x16): mặt navy, hai mắt kem
 function trayIcon() {
@@ -90,8 +90,8 @@ export function buildMenu(): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: sguStatus.text, enabled: false },
+      { label: 'Điền tài khoản SGU (mở sgu.json)', click: () => shell.showItemInFolder(ensureAccountFile()) },
       { label: 'Giao việc (mở khung chat)', click: () => cmd('actor') },
-      { label: 'Lịch', click: () => cmd('tray') },
       { label: 'Đổi bạn', click: () => cmd('pet') },
       { label: 'Chủ đề', click: () => cmd('thbtn') },
       { label: 'Cài đặt AI', click: () => cmd('aibtn') },
@@ -147,6 +147,7 @@ export function buildMenu(): void {
 }
 
 export function createTray(): void {
+  ensureAccountFile(); // có sẵn sgu.json để điền, không phải tự tạo
   const tray = (state.tray = new Tray(trayIcon()));
   tray.setToolTip('Thú cưng desktop');
   buildMenu();

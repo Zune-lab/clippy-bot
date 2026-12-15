@@ -4,7 +4,7 @@
 
 # Clippy Bot
 
-**Thú cưng desktop kiêm trợ lý lịch, hiểu tiếng Việt**
+**Thú cưng desktop kiêm trợ lý học tập, hiểu tiếng Việt**
 
 [![CI](https://github.com/Zune-lab/clippy-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/Zune-lab/clippy-bot/actions/workflows/ci.yml)
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
@@ -12,11 +12,11 @@
 
 </div>
 
-Một nhân vật pixel sống ngay trên màn hình máy tính. Nhắn một câu bình thường như `2 ngày nữa họp`, bot hiểu ngày giờ và ghi vào lịch của nó.
+Một nhân vật pixel sống ngay trên màn hình máy tính. Hỏi một câu bình thường như `mai học gì`, bot đọc thời khóa biểu thật từ SGU Workspace và trả lời (chỉ đọc, bot không có lịch riêng).
 
 ## Tính năng
 
-- **Đặt lịch bằng tiếng Việt:** `ngày mai`, `thứ 6`, `3 giờ chiều`, `8h rưỡi`, `9h kém 15`, `30 phút nữa`, `cuối tuần`, `15 tháng 1`, lặp hằng ngày hoặc hằng tuần
+- **Đọc dữ liệu SGU Workspace:** thời khóa biểu, lịch thi, bài tập và hạn nộp (cần file `sgu.json` trong thư mục dữ liệu của bot)
 - **Lệnh nhanh không cần AI:** hẹn giờ, pomodoro, ghi chú, tính toán, mở web và ứng dụng
 - **Giao diện liquid glass:** nút nảy kiểu lò xo, gợn sóng khi bấm, vệt sáng theo chuột
 - **Thú cưng trên màn hình:** đi dạo, chớp mắt (Mochi có dáng đi và chạy như mèo), nhìn theo chuột, ngủ gật, thu nhỏ khi có cửa sổ phóng to
@@ -47,11 +47,10 @@ Bấm vào nhân vật để mở khung chat.
 
 | Bạn nhắn | Bot làm |
 |---|---|
-| `2 ngày nữa họp` | Tạo lịch "Họp" sau 2 ngày |
-| `mai 3 giờ chiều đi học` | Tạo lịch lúc 15:00 ngày mai |
+| `mai học gì`, `thứ 5 học gì` | Đọc thời khóa biểu từ SGU Workspace |
+| `lịch thi`, `bài tập sắp tới` | Đọc lịch thi, việc chưa xong |
 | `đổi sang mochi` | Đổi nhân vật |
 | `đổi tóc búi`, `đầu trọc` | Đổi kiểu đầu của Zune |
-| `30 phút nữa uống nước` | Nhắc sau 30 phút |
 | `hẹn giờ 10 phút`, `pomodoro` | Đếm ngược |
 | `ghi chú mua pin`, `xem ghi chú` | Ghi chú nhanh |
 | `2+3*4` | Tính toán |
@@ -77,7 +76,7 @@ src/                   # Mã nguồn TypeScript (biên dịch sang out/, không 
 ├── clippy-app.html    # Giao diện
 ├── characters/        # Nhân vật tùy chỉnh
 ├── ui/
-│   ├── js/            # agent, calendar, character, pet, themes (module import/export, main.ts là điểm vào, xem docs/GIAO-DIEN.md)
+│   ├── js/            # agent, character, pet, themes (module import/export, main.ts là điểm vào, xem docs/GIAO-DIEN.md)
 │   ├── css/
 └── test/              # Test ngày giờ, lệnh nhanh, và smoke test mở cả giao diện bằng jsdom
 tools/                 # build.js, script dựng dữ liệu và ghi changelog
@@ -103,7 +102,7 @@ Ultron vẽ bằng hình khối trong `tools/gen-ultron.js` (sprite 40 x 64). S�
 
 ## Giới hạn và lộ trình
 
-- Lịch lưu trong app, chưa ghi vào lịch của hệ điều hành
+- Bot chỉ đọc SGU Workspace, không tạo hay sửa lịch
 - Chưa phát hành bộ cài `.exe`
 
 Xem [lịch sử thay đổi](CHANGELOG.md).

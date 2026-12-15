@@ -23,8 +23,6 @@
 .you::before{content:none}
 .say{align-self:flex-start;max-width:94%;padding:8px 14px;border-radius:20px 20px 20px 7px;font-size:14.5px;line-height:1.5;background:linear-gradient(180deg,var(--gs),var(--gl)),color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:inset 0 1px 0 var(--gh)}
 .step{border-radius:999px;padding:5px 12px;border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:linear-gradient(180deg,var(--gs),var(--gl));box-shadow:inset 0 1px 0 var(--gh)}
-.ecard{border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 16px -10px var(--gd)}
-.ecard::before{border-radius:16px 0 0 16px}
 .ask button,.opts button,.chips button{border:1px solid var(--gm);border-radius:999px;background:linear-gradient(180deg,var(--gs),var(--gl)),color-mix(in srgb,var(--soft) 55%,transparent);color:var(--ink);font-family:"Inter",sans-serif;box-shadow:inset 0 1px 0 var(--gh),0 4px 10px -7px var(--gd);transition:background .15s,transform .12s}
 .chips button:hover,.opts button:hover:not(:disabled){background:linear-gradient(180deg,var(--gh),var(--gs)),color-mix(in srgb,var(--soft) 80%,transparent);color:var(--ink)}
 .chips button:active,.opts button:active:not(:disabled){transform:scale(.96)}
@@ -38,4 +36,4 @@
 .bubble{border-radius:20px;border:1px solid var(--gm);background:linear-gradient(158deg,var(--gs),var(--gl) 40%,transparent 70%),var(--fill);box-shadow:inset 0 1.5px 0 var(--gh),inset 0 0 18px var(--gl),0 14px 30px -12px var(--gd)}
 .bubble::after{width:18px;height:10px;margin:-1px 0 0;left:calc(50% - 9px);border-radius:0;transform:none;clip-path:polygon(0 0,100% 0,50% 100%);background:color-mix(in srgb,var(--soft) var(--g),transparent)}
 .bubble.l::after{left:24px}.bubble.r::after{left:auto;right:24px}
-@media(prefers-reduced-motion:reduce){.actor.walk canvas,.actor.tap canvas,.new,.cloud,.pop,.out,.cal.pop,.cal.out,.feed>*,.bubble.on,.working .who span::before{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.actor.walk canvas,.actor.tap canvas,.cloud,.pop,.out,.feed>*,.bubble.on,.working .who span::before{animation:none!important}}

@@ -4,8 +4,7 @@ import { chat, pet, store } from '../core/state';
 import { late } from '../core/late';
 import { CH } from '../character/sprites';
 import { cur } from '../character/render';
-import { addCard, addSay, addStep, setStatus } from './panel';
-import { brief } from './core';
+import { addSay, addStep, setStatus } from './panel';
 import { TL, TOOLS, isoLocal, runTool } from './tools';
 import { PROV, aiModel, prov } from './providers/config';
 import { streamMsg } from './providers/claude';
@@ -191,14 +190,10 @@ async function compact() {
 }
 export async function aiAgent(text, signal) {
   store.hist.push({ role: 'user', content: text });
-  const up = store.evs
-    .filter((e) => e.ts > Date.now() - 36e5)
-    .slice(0, 25)
-    .map(brief);
   const sys = [
     'Bạn là ' +
       CH[cur].name +
-      ', một agent quản lý lịch sống trên màn hình của một sinh viên Việt Nam. Bạn không phải chatbot: hành động trước, nói sau. Dùng công cụ để làm việc thật, rồi báo kết quả. Việc đơn giản thì 1-2 câu; câu hỏi hoặc việc phức tạp thì trả lời đầy đủ, rõ ràng, tối đa khoảng 8 câu. Xưng "mình", gọi người dùng là "bạn", không emoji, không markdown, không gạch đầu dòng.',
+      ', một trợ lý sống trên màn hình của một sinh viên Việt Nam, đọc được thời khóa biểu, lịch thi và bài tập từ app SGU Workspace của bạn ấy (chỉ đọc, không tạo hay sửa lịch). Bạn không phải chatbot: hành động trước, nói sau. Dùng công cụ để làm việc thật, rồi báo kết quả. Việc đơn giản thì 1-2 câu; câu hỏi hoặc việc phức tạp thì trả lời đầy đủ, rõ ràng, tối đa khoảng 8 câu. Xưng "mình", gọi người dùng là "bạn", không emoji, không markdown, không gạch đầu dòng.',
     'Bây giờ là ' +
       new Date().toLocaleString('vi-VN', {
         weekday: 'long',
@@ -212,18 +207,14 @@ export async function aiAgent(text, signal) {
       isoLocal() +
       ').',
     'Cách làm việc:',
-    '1. Yêu cầu nhiều việc (thời khóa biểu, kế hoạch ôn thi, một loạt buổi) thì gọi create_events một lần, không gọi từng việc. Lịch học lặp mỗi tuần thì dùng repeat weekly và start là buổi gần nhất sắp tới.',
-    '2. Thiếu thông tin quan trọng thì gọi ask_user với 2-4 lựa chọn ngắn. Thông tin nhỏ thì tự quyết (thiếu giờ thì 09:00) và nói rõ trong câu trả lời.',
-    '3. Công cụ báo conflicts thì nói rõ trùng với việc nào, gọi find_free_time và đề xuất giờ khác; chỉ tự dời khi người dùng đồng ý.',
-    '4. Tính ngày tương đối cẩn thận từ thời điểm hiện tại. Chỉ xóa khi được yêu cầu rõ.',
-    '5. Khi được hỏi tóm tắt hoặc nên ưu tiên gì: đọc lịch bằng list_events, nêu 3 đến 5 điểm đáng chú ý nhất (việc gấp, ngày dày đặc, ngày trống), mỗi điểm một câu, kết bằng một đề xuất hành động cụ thể.',
-    '6. Biết điều lâu dài về người dùng (môn học, thói quen) thì dùng remember; không ghi thông tin nhạy cảm.',
-    '7. Việc nhiều bước: nghĩ kế hoạch ngắn trước (cần làm gì, theo thứ tự nào), gọi công cụ lần lượt, kiểm tra kết quả từng bước, nếu có bước lỗi thì sửa hoặc nói rõ, cuối cùng tóm tắt đã làm gì.',
-    '8. Có công cụ open_target (mở app, web, tìm kiếm), set_timer (hẹn giờ đếm ngược), take_note / list_notes / delete_note (ghi chú), switch_character (đổi nhân vật). Dùng đúng chỗ, không mở thứ ngoài danh sách cho phép.',
-    '9. Cần thông tin mới hoặc có thể đã thay đổi (tin tức, giá, thời tiết, sự kiện gần đây) thì dùng web_search rồi trả lời ngắn gọn, nói rõ nguồn.',
-    '10. Hỏi về môn học, giờ học, lịch thi, bài tập, deadline thì đọc dữ liệu thật bằng sgu_timetable, sgu_exams, sgu_tasks (không đoán, không dùng list_events cho việc này); cần thêm thì dùng sgu_query. Trả lời đủ tên môn, giờ, phòng. Công cụ báo lỗi thì nói rõ lỗi, không bịa lịch.',
+    '1. Thiếu thông tin quan trọng thì gọi ask_user với 2-4 lựa chọn ngắn. Thông tin nhỏ thì tự quyết và nói rõ trong câu trả lời.',
+    '2. Tính ngày tương đối cẩn thận từ thời điểm hiện tại.',
+    '3. Biết điều lâu dài về người dùng (môn học, thói quen) thì dùng remember; không ghi thông tin nhạy cảm.',
+    '4. Việc nhiều bước: nghĩ kế hoạch ngắn trước (cần làm gì, theo thứ tự nào), gọi công cụ lần lượt, kiểm tra kết quả từng bước, nếu có bước lỗi thì sửa hoặc nói rõ, cuối cùng tóm tắt đã làm gì.',
+    '5. Có công cụ open_target (mở app, web, tìm kiếm), set_timer (hẹn giờ đếm ngược), take_note / list_notes / delete_note (ghi chú), switch_character (đổi nhân vật). Dùng đúng chỗ, không mở thứ ngoài danh sách cho phép.',
+    '6. Cần thông tin mới hoặc có thể đã thay đổi (tin tức, giá, thời tiết, sự kiện gần đây) thì dùng web_search rồi trả lời ngắn gọn, nói rõ nguồn.',
+    '7. Hỏi về môn học, giờ học, lịch thi, bài tập, deadline thì đọc dữ liệu thật bằng sgu_timetable, sgu_exams, sgu_tasks (không đoán); cần thêm thì dùng sgu_query. Trả lời đủ tên môn, giờ, phòng. Công cụ báo lỗi thì nói rõ lỗi, không bịa lịch. Bạn không tạo, sửa hay xóa được lịch: nếu được nhờ thì nói thẳng và bảo dùng app SGU Workspace.',
     store.summary ? 'Tóm tắt các cuộc trò chuyện trước: ' + store.summary : '',
-    up.length ? 'Lịch hiện có: ' + JSON.stringify(up) : 'Lịch hiện đang trống.',
     store.facts.length ? 'Điều đã biết về người dùng: ' + store.facts.join('; ') + '.' : '',
   ]
     .filter(Boolean)
@@ -280,35 +271,13 @@ export async function aiAgent(text, signal) {
       const out = [];
       for (const u of uses) {
         const inp = u.input || {},
-          lab =
-            (TL[u.name] || u.name) +
-            (u.name === 'create_events'
-              ? ' · ' + (Array.isArray(inp.events) ? inp.events.length : 0) + ' việc'
-              : inp.title
-                ? ' · ' + inp.title
-                : '');
+          lab = (TL[u.name] || u.name) + (inp.title ? ' · ' + inp.title : '');
         const st = addStep(lab + '…');
         setStatus('Đang làm: ' + (TL[u.name] || u.name), 1);
         const res = await runTool(u.name, inp);
         chat.turnTools++;
         if (res && res.error) st.fail((TL[u.name] || u.name) + ': ' + res.error);
         else st.done(lab);
-        if ((u.name === 'create_event' || u.name === 'update_event') && res && res.ok) {
-          const e = store.evs.find((v) => v.id === res.id);
-          if (e) {
-            addCard(e);
-            pet.cheerUntil = Date.now() + 1500;
-          }
-        }
-        if (res && Array.isArray(res.created)) {
-          res.created.slice(0, 6).forEach((c) => {
-            const e = store.evs.find((v) => v.id === c.id);
-            if (e) addCard(e);
-          });
-          if (res.created.length > 6)
-            addSay('…và ' + (res.created.length - 6) + ' việc nữa, xem trong lịch.');
-          pet.cheerUntil = Date.now() + 1800;
-        }
         out.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(res) });
       }
       msgs.push({ role: 'user', content: out });

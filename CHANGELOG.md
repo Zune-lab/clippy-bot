@@ -289,3 +289,4 @@
 62. **Thay đổi** (`src/main/ipc.ts`, `src/main/sgu-merge.ts`, `src/main/sgu-sync.ts`, `src/main/tray.ts`, `src/preload.ts`, `src/test/sgu.test.ts`, +3 file khác): 2 way connect
 63. **Thay đổi** (`docs/zune.png`, `src/main/sgu-merge.ts`, `src/test/sgu.test.ts`): small update
 64. **Thay đổi** (`src/main/ipc.ts`, `src/main/sgu-merge.ts`, `src/main/sgu-read-core.ts`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/preload.ts`, +5 file khác): update bot + calender
+65. **Thay đổi** (`README.md`, `docs/GIAO-DIEN.md`, `docs/KIEM-TRA-THU-CONG.md`, `package.json`, `src/clippy-app.html`, `src/main/ipc.ts`, +32 file khác): bot now can read calender

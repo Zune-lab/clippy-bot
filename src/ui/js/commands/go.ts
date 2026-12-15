@@ -2,7 +2,6 @@
 import { $ } from '../core/util';
 import { A, chat, cmd, store } from '../core/state';
 import { late } from '../core/late';
-import { pushCal } from '../calendar/panel';
 import { addSay, addYou, aiUp, online, openCmd, setStatus, updBadge, updSend } from '../agent/panel';
 import { local } from '../agent/local';
 import { prov } from '../agent/providers/config';
@@ -61,11 +60,8 @@ export async function go(v) {
       );
       if (chat.turnTools > 0) {
         addSay(
-          'Mình đã làm xong ' +
-            chat.turnTools +
-            ' bước trước khi lỗi nên không làm lại, tránh bị trùng. Xem lịch để kiểm tra nhé.',
+          'Mình đã làm xong ' + chat.turnTools + ' bước trước khi lỗi nên không làm lại, tránh bị trùng.',
         );
-        pushCal();
       } else {
         addSay('Mình xử lý câu này bằng chế độ tự học.');
         try {

@@ -1,10 +1,9 @@
 /* Hành vi nhân vật: đi lại, nói, nhìn theo chuột, nhập liệu */
-import { $, el } from '../core/util';
+import { $, el, hideEl } from '../core/util';
 import { A, B, FL, chat, cmd, pet, store } from '../core/state';
 import { late } from '../core/late';
 import { CH } from '../character/sprites';
 import { cur, hooks } from '../character/render';
-import { closeCal, hideEl } from '../calendar/panel';
 import { addSay, closeCmd, online, openCmd } from '../agent/panel';
 import { go } from '../commands/go';
 import { domKeySide } from './key-hand';
@@ -214,7 +213,6 @@ function look() {
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeCmd();
-    closeCal();
     hideEl($('aif'));
     hideEl($('thm'));
     return;

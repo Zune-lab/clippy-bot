@@ -1,6 +1,6 @@
 /* Hiệu ứng kính: vệt sáng theo con trỏ và gợn sóng khi bấm nút */
 (function () {
-  const PANEL = '.agent,.aif,.cal';
+  const PANEL = '.agent,.aif';
   let ev = null,
     queued = false;
   document.addEventListener(

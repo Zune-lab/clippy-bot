@@ -1,11 +1,10 @@
 /* Khung chat: các bước, thẻ, nút chọn, thanh trạng thái, mở/đóng */
-import { $, el, fmt, ls, tone } from '../core/util';
+import { $, el, hideEl, ls, showEl } from '../core/util';
 import { A, B, chat, cmd, pet, store } from '../core/state';
 import { late } from '../core/late';
 import { CH } from '../character/sprites';
 import { cur } from '../character/render';
 import { drawAva } from '../themes/engine';
-import { hideEl, showEl } from '../calendar/panel';
 /* ---- agent panel: feed of steps and cards (not chat bubbles) ---- */
 const push = (n) => {
   const L = $('log');
@@ -32,12 +31,6 @@ export function addStep(l) {
       s.textContent = t;
     },
   };
-}
-export function addCard(e) {
-  const d = el('div', 'ecard t' + tone(e.ts));
-  d.append(el('div', 'tm', fmt(e.ts)), el('div', 'ti', e.title));
-  if (e.repeat) d.append(el('div', 'rp', e.repeat === 'daily' ? 'Lặp lại mỗi ngày' : 'Lặp lại mỗi tuần'));
-  return push(d);
 }
 export function addAsk(q, yes, no) {
   return new Promise((res) => {
@@ -161,6 +154,5 @@ $('cclear').onclick = () => {
   $('log').innerHTML = '';
   store.hist = [];
   ls.set('clippy-hist', store.hist);
-  chat.pending = null;
   seedLog();
 };

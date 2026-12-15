@@ -7,7 +7,6 @@
 <title>Thú cưng desktop</title>
 <link rel="stylesheet" href="ui/css/fonts.css">
 <link rel="stylesheet" href="ui/css/base.css">
-<link rel="stylesheet" href="ui/css/calendar.css">
 <link rel="stylesheet" href="ui/css/pet.css">
 <link rel="stylesheet" href="ui/css/agent.css">
 <link rel="stylesheet" href="ui/css/settings.css">
@@ -54,12 +53,6 @@
     <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="a1"/><feMergeNode in="b1"/></feMerge>
   </filter>
 </svg>
-  <aside class="cal" id="cal" hidden aria-label="Lịch tuần">
-    <header><h1>Lịch tuần</h1><p id="sub"></p>
-      <button id="cx" type="button" aria-label="Đóng lịch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" shape-rendering="crispEdges"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
-    <p class="legend">Vàng là hôm nay, hồng là trong 3 ngày tới, xanh là xa hơn.</p>
-    <div id="wk"></div>
-  </aside>
   <section class="agent" id="chat" hidden aria-label="Trợ lý">
     <span class="lg" aria-hidden="true"><i class="lg-b"></i><i class="lg-t"></i></span>
     <span class="glow" aria-hidden="true"><i></i></span>
@@ -109,7 +102,7 @@
   </div>
 </div>
 <nav class="taskbar" aria-label="Thanh tác vụ mô phỏng">
-  <div class="tl"><button id="tray" type="button" aria-expanded="false" aria-controls="cal">Lịch</button><button id="pet" type="button">Đổi bạn</button><button id="thbtn" type="button" aria-expanded="false" aria-controls="thm">Chủ đề</button><button id="aibtn" type="button"></button></div>
+  <div class="tl"><button id="pet" type="button">Đổi bạn</button><button id="thbtn" type="button" aria-expanded="false" aria-controls="thm">Chủ đề</button><button id="aibtn" type="button"></button></div>
   <span id="clock"></span>
 </nav>
 <script>window.CLIPPY_CHARS=[]</script>

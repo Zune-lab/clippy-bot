@@ -1,9 +1,8 @@
 /* Thanh tác vụ, cài đặt AI, nhận cài đặt từ app Electron */
-import { $, hm, ls, p2 } from '../core/util';
-import { cal, chat, cmd, pet, save, store } from '../core/state';
+import { $, hideEl, hm, ls, p2, showEl } from '../core/util';
+import { chat, cmd, pet, store } from '../core/state';
 import { CH } from '../character/sprites';
 import { cur, dockGround, setPet } from '../character/render';
-import { hideEl, render, showEl } from '../calendar/panel';
 import { closeCmd, placeCmd, updBadge, updSend } from '../agent/panel';
 import { PROV } from '../agent/providers/config';
 import { go } from '../commands/go';
@@ -110,33 +109,6 @@ window.applyAppSettings = function (o) {
   kick();
   if (!cmd.hidden) placeCmd();
 };
-
-/* reminders + repeating events */
-setInterval(() => {
-  const n = Date.now();
-  let ch = 0;
-  store.evs.forEach((e) => {
-    if (e.repeat && e.ts < n) {
-      while (e.ts < n) e.ts += (e.repeat === 'weekly' ? 7 : 1) * 864e5;
-      e.done = 0;
-      ch = 1;
-    }
-    if (!e.done && e.ts - (e.remind == null ? 10 : e.remind) * 6e4 <= n && e.ts > n - 36e5) {
-      e.done = 1;
-      save();
-      pet.tx = pet.x;
-      say('Sắp tới giờ: ' + e.title + ' lúc ' + hm(e.ts) + '.', 12000);
-      try {
-        if (Notification.permission === 'granted') new Notification(e.title, { body: 'Lúc ' + hm(e.ts) });
-      } catch (_) {}
-    }
-  });
-  if (ch) {
-    store.evs.sort((p, q) => p.ts - q.ts);
-    save();
-    if (!cal.hidden) render();
-  }
-}, 20000);
 
 window.addEventListener('offline', () => {
   updBadge();

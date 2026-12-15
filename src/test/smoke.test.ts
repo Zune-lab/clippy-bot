@@ -1,4 +1,4 @@
-// Smoke test: nạp cả giao diện rồi chạy các luồng chính (mở chat, tính toán, tạo lịch, đổi bạn, mở bảng chủ đề).
+// Smoke test: nạp cả giao diện rồi chạy các luồng chính (mở chat, tính toán, hỏi lịch học, đổi bạn, mở bảng chủ đề).
 // Không kiểm tra hình ảnh. Mục tiêu là không có lỗi chạy và trạng thái lưu đúng.
 import { test, after } from 'node:test';
 import * as assert from 'node:assert';
@@ -42,23 +42,39 @@ test('lệnh tính toán chạy không cần AI', async () => {
   assert.match(logText(), /14/);
 });
 
-test('đặt lịch bằng tiếng Việt lưu vào localStorage', async () => {
+test('hỏi lịch học thì đọc từ SGU, không tự tạo việc', async () => {
   await boot;
-  await say('mai 3 giờ chiều đi học', 400);
-  const evs = JSON.parse(app.win.localStorage.getItem('clippy-evs') || '[]');
-  assert.strictEqual(evs.length, 1, 'tạo đúng 1 lịch: ' + logText());
-  assert.match(evs[0].title.toLowerCase(), /học/);
-  assert.strictEqual(new Date(evs[0].ts).getHours(), 15);
-  assert.ok($('log').querySelector('.ecard'), 'có thẻ lịch trong khung chat');
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    const r = [
+      {
+        date: '2026-12-16',
+        weekday: 'Thứ 4',
+        semester_week: 15,
+        classes: [{ name: 'Máy học', time: '07:00 – 09:30', room: 'A.204' }],
+      },
+    ];
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('mai có môn gì', 400);
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.strictEqual(asked.length, 1);
+  assert.strictEqual(asked[0].op, 'timetable');
+  assert.match(logText(), /Máy học, 07:00 – 09:30, phòng A\.204/);
+  assert.doesNotMatch(logText(), /Đã tạo/);
+  assert.strictEqual(app.win.localStorage.getItem('clippy-evs'), null);
 });
 
-test('đổi nhân vật, mở bảng chủ đề và lịch không lỗi', async () => {
+test('đổi nhân vật và mở bảng chủ đề không lỗi', async () => {
   await boot;
   $('pet').click();
   await wait(50);
   $('thbtn').click();
-  await wait(50);
-  $('tray').click();
   await wait(50);
   await say('đổi sang mochi', 200);
   assert.deepStrictEqual(app.errors, []);

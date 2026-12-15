@@ -4,7 +4,7 @@ Những phần dưới đây không chạy được trong môi trường phát t
 
 ## 1. Chạy bản dev trên Windows
 - [ ] `npm ci` rồi `npm start`: cửa sổ hiện, nhân vật xuất hiện, không có lỗi đỏ trong DevTools (Ctrl+Shift+I).
-- [ ] Chat: gõ `2+3*4`, `mai 3 giờ chiều đi học`; lịch hiện trong khay lịch.
+- [ ] Chat: gõ `2+3*4`, `mai học gì` (cần `sgu.json`); bot trả lời đúng môn, giờ, phòng.
 - [ ] Ultron (40 x 64, vẽ lại theo phim): `đổi sang ultron`; nhìn gần xem sọ nứt đỏ, cáp má, vai tròn, lõi ngực, gối đỏ; đứng, đi, gõ phím (tay bên gõ nhấc lên), mắt đỏ liếc theo chuột và chớp. Kiểm tra kích thước trên thanh tác vụ (thu nhỏ khi dock).
 - [ ] Ảnh đại diện trong khung chat: Mochi trông giống Mochi đang chạy (không phải sprite tĩnh cũ), Ultron hiện đầu và vai.
 - [ ] Mochi: đổi sang Mochi, kéo nhân vật qua lại và gõ phím; dáng đi, dáng chạy, dáng gõ hoạt động (đây là phần dựa vào `window.CLIPPY`).

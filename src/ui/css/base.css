@@ -12,7 +12,7 @@ button{font-family:inherit}
 
 /* desktop trong suốt: chỉ còn nhân vật và các khung nổi */
 .desktop{position:relative;flex:1;overflow:hidden}
-.cal,.agent,.aif,.stage{z-index:2}
+.agent,.aif,.stage{z-index:2}
 .taskbar{display:none!important}
 .actor{transition:opacity .6s;will-change:transform}
 .actor.sleep{opacity:.55}

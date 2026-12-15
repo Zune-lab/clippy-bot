@@ -1,9 +1,8 @@
 /* Khung chọn chủ đề */
-import { $, el, ls } from '../core/util';
+import { $, el, hideEl, ls, showEl } from '../core/util';
 import { PRESETS, rgb2hs, themeState } from '../themes/palette';
 import { FILMS, rgbOf } from '../themes/films';
 import { applyTheme } from '../themes/engine';
-import { hideEl, showEl } from '../calendar/panel';
 import { closeCmd } from '../agent/panel';
 /* ---- theme panel ---- */
 (() => {

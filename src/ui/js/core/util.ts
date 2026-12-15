@@ -46,3 +46,21 @@ export const ls = {
     } catch (e) {}
   },
 };
+/* Mở/đóng một khung (chat, cài đặt AI, chủ đề) kèm hoạt ảnh pop/out */
+export const showEl = (e) => {
+  clearTimeout(e._t);
+  e.hidden = false;
+  e.classList.remove('out', 'pop');
+  void e.offsetWidth;
+  e.classList.add('pop');
+};
+export const hideEl = (e) => {
+  if (e.hidden) return;
+  e.classList.remove('pop');
+  e.classList.add('out');
+  clearTimeout(e._t);
+  e._t = setTimeout(() => {
+    e.hidden = true;
+    e.classList.remove('out');
+  }, 160);
+};

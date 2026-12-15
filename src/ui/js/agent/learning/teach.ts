@@ -1,7 +1,6 @@
 /* Hiểu câu dạy: “học lệnh X để Y”, “khi mình nói X thì Y” */
 import { sleep } from '../../core/util';
 import { late } from '../../core/late';
-import { parse } from '../../calendar/parser';
 import { addStep } from '../panel';
 import { learnAdd } from './match';
 /* ---- hiểu câu DẠY: "học lệnh ctrl+c để copy", "khi mình nói chào thì trả lời xin chào sếp", "họp nhóm = mai 8h họp nhóm" ---- */
@@ -68,8 +67,7 @@ const cmdLike = (b) => {
   const q = b.toLowerCase().trim();
   return (
     late.isOff(q) ||
-    !!parse(b) ||
-    /^(?:xem\s+)?(?:lịch|việc)(?:\s|$)|có gì|có việc|việc gì|còn gì|sắp tới|rảnh|trống giờ|gợi ý|^(?:xóa|xoá)\s+(?:hết|tất cả)|^(?:dời|đổi|chuyển|hoãn|lùi)\s|^(?:xóa|xoá|hủy|huỷ|bỏ)\s|học được gì|mấy giờ|bây giờ là|ngày mấy|thứ mấy/u.test(
+    /^(?:xem\s+)?(?:lịch|việc)(?:\s|$)|có gì|có việc|việc gì|còn gì|sắp tới|học gì|lịch thi|bài tập|học được gì|mấy giờ|bây giờ là|ngày mấy|thứ mấy/u.test(
       q,
     )
   );

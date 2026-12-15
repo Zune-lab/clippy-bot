@@ -7,9 +7,6 @@ window.addEventListener('clippy-sys', (e) => {
   if (w === 'quit' || w === 'shutdown') ipcRenderer.send('sys', w);
 });
 
-// Lịch thay đổi: chuyển cho main để đồng bộ
-window.addEventListener('clippy-cal', (e) => ipcRenderer.send('cal-sync', String((e as CustomEvent).detail)));
-
 // Bot hỏi dữ liệu SGU Workspace: trang gửi câu hỏi, main trả lời
 window.addEventListener('clippy-sgu-q', (e) => {
   const q = JSON.parse(String((e as CustomEvent).detail));
@@ -21,17 +18,12 @@ window.addEventListener('clippy-sgu-q', (e) => {
     );
 });
 
-// Thay đổi từ app lịch dội về
-ipcRenderer.on('cal-remote', (_e: unknown, ops: unknown) =>
-  window.dispatchEvent(new CustomEvent('clippy-remote', { detail: JSON.stringify(ops) })),
-);
-
 // Mở trang web / ứng dụng: chỉ gửi tên, main tự tra trong danh sách cho phép
 window.addEventListener('clippy-open', (e) => ipcRenderer.send('open', String((e as CustomEvent).detail)));
 
 window.addEventListener('DOMContentLoaded', () => {
   // Chỉ những vùng này bắt chuột; còn lại cho chuột xuyên xuống app bên dưới
-  const HIT = '.actor, .cal, .agent, .aif, .thm';
+  const HIT = '.actor, .agent, .aif, .thm';
   let ignoring = true,
     cx = -1,
     cy = -1;
@@ -97,7 +89,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const actor = document.querySelector('.actor');
   const wake = new MutationObserver(touch);
   if (actor) wake.observe(actor, { attributes: true, attributeFilter: ['style', 'class'] });
-  ['chat', 'aif', 'thm', 'cal']
+  ['chat', 'aif', 'thm']
     .map((id) => document.getElementById(id))
     .filter((p): p is HTMLElement => !!p)
     .forEach((p) => wake.observe(p, { attributes: true, attributeFilter: ['hidden', 'class'] }));

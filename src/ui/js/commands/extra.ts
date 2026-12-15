@@ -4,13 +4,9 @@ import { $, el, ls } from '../core/util';
 import { pet } from '../core/state';
 import { late } from '../core/late';
 import { calc } from './calc';
-import { parse, repOf } from '../calendar/parser';
-import { addCard } from '../agent/panel';
-import { addEv, listFrom, report } from '../agent/core';
 const SLASH = {
   '/help': ['xem các lệnh', ''],
-  '/lich': ['xem lịch', 'lịch'],
-  '/nhac': ['tạo nhắc việc', ''],
+  '/lich': ['xem lịch học', 'lịch'],
   '/hengio': ['hẹn giờ theo phút', 'hẹn giờ'],
   '/pomodoro': ['25 phút học, 5 phút nghỉ', 'pomodoro'],
   '/dung': ['dừng hẹn giờ', 'dừng hẹn giờ'],
@@ -97,37 +93,11 @@ export function extraCmd(v) {
       );
       return true;
     }
-    if (c === '/nhac') {
-      if (!arg) {
-        late.say('Ví dụ: /nhac 30 phút nữa uống nước');
-        return true;
-      }
-      const r = parse(arg);
-      if (!r) {
-        late.say('Mình chưa thấy thời gian. Ví dụ: /nhac mai 8h họp');
-        return true;
-      }
-      const e = addEv({
-        title: r.title,
-        ts: r.ts,
-        repeat: repOf(arg.toLowerCase()),
-        remind: r.relative ? 0 : undefined,
-      });
-      addCard(e);
-      report(e, r);
+    if (c === '/lich') {
+      late.local(arg ? 'lịch học ' + arg : 'lịch học hôm nay');
       return true;
     }
     s = (SLASH[c][1] + ' ' + arg).trim();
-    if (c === '/lich') {
-      const L = listFrom(arg.toLowerCase());
-      L.items.slice(0, 5).forEach(addCard);
-      late.say(
-        L.items.length
-          ? 'Bạn có ' + L.items.length + ' việc ' + L.lab + '.'
-          : 'Bạn chưa có việc nào ' + L.lab + '.',
-      );
-      return true;
-    }
   }
   const q = s.toLowerCase();
 
