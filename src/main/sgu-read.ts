@@ -1,6 +1,6 @@
 // Bot đọc dữ liệu của SGU Workspace (chỉ đọc). Chạy ở main process vì mật khẩu và phiên đăng nhập nằm ở đây.
 import { exams, timetable } from './sgu-read-core';
-import { sguGet } from './sgu-sync';
+import { sguAddPlan, sguGet } from './sgu-sync';
 
 const TABLES = ['subjects', 'subject_details', 'exams', 'daily_plans', 'user_settings']; // không có bảng push/token
 const COL = /^[a-z_]+$/;
@@ -61,6 +61,18 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
       }
       if (a.order && COL.test(String(a.order))) q += '&order=' + a.order;
       return await sguGet(q);
+    }
+    if (op === 'add_plan') {
+      const title = String(a.title || '')
+        .trim()
+        .slice(0, 120);
+      const from = Number(a.start_min),
+        to = Number(a.end_min);
+      if (!title || !dateOk(a.date) || !Number.isInteger(from) || !Number.isInteger(to))
+        return { error: 'thiếu tên, ngày hoặc giờ' };
+      if (from < 0 || to <= from || to > 1440) return { error: 'giờ không hợp lệ' };
+      await sguAddPlan({ plan_date: a.date, title, start_min: from, end_min: to });
+      return { ok: true };
     }
     return { error: 'op không hợp lệ' };
   } catch (e) {

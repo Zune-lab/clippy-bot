@@ -22,6 +22,7 @@ export const state = {
   geo: null as Geometry | null,
   // trạng thái cửa sổ đang dùng (đọc từ PowerShell, chỉ Windows)
   fg: 'N' as 'N' | 'Z', // 'Z' = đang có cửa sổ phóng to / phủ gần hết màn hình (ở bất kỳ lớp nào), 'N' = không
+  shell: false, // đang bấm vào thanh tác vụ / Start / tìm kiếm / đồng hồ
   manualDock: false, // bấm tay trong menu
   autoHidden: false, // đang tự ẩn vì chế độ dock = hide
   fgTimer: null as NodeJS.Timeout | null,

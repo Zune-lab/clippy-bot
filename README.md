@@ -12,7 +12,7 @@
 
 </div>
 
-Một nhân vật pixel sống ngay trên màn hình máy tính. Hỏi một câu bình thường như `mai học gì`, bot đọc thời khóa biểu thật từ SGU Workspace và trả lời (chỉ đọc, bot không có lịch riêng).
+Một nhân vật pixel sống ngay trên màn hình máy tính. Hỏi một câu bình thường như `mai học gì`, bot đọc thời khóa biểu thật từ SGU Workspace và trả lời (bot không có lịch riêng; chỉ ghi khi bạn đồng ý thêm việc).
 
 ## Tính năng
 
@@ -48,6 +48,7 @@ Bấm vào nhân vật để mở khung chat.
 | Bạn nhắn | Bot làm |
 |---|---|
 | `mai học gì`, `thứ 5 học gì` | Đọc thời khóa biểu từ SGU Workspace |
+| `thêm mai 7h thi lái xe` | Hỏi lại rồi thêm vào kế hoạch ngày của SGU Workspace |
 | `lịch thi`, `bài tập sắp tới` | Đọc lịch thi, việc chưa xong |
 | `đổi sang mochi` | Đổi nhân vật |
 | `đổi tóc búi`, `đầu trọc` | Đổi kiểu đầu của Zune |

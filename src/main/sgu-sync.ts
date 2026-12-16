@@ -1,4 +1,4 @@
-// Phiên đăng nhập SGU Workspace và đọc dữ liệu (chỉ GET; tên file giữ từ bản đồng bộ cũ), bot không ghi gì lên đó.
+// Phiên đăng nhập SGU Workspace và đọc dữ liệu (chỉ GET; tên file giữ từ bản đồng bộ cũ), bot chỉ ghi khi người dùng đồng ý thêm việc (sguAddPlan).
 // Tài khoản đọc từ <userData>/sgu.json: { "email": "...", "password": "..." }; lần chạy đầu mật khẩu được mã hóa lại.
 import { app, safeStorage } from 'electron';
 import * as fs from 'fs';
@@ -92,4 +92,17 @@ export async function sguGet(p: string): Promise<any> {
     status.onChange?.();
     throw err;
   }
+}
+
+// Thêm MỘT việc vào kế hoạch ngày; không sửa, không xóa
+export async function sguAddPlan(row: {
+  plan_date: string;
+  title: string;
+  start_min: number;
+  end_min: number;
+}): Promise<void> {
+  const s = await login();
+  if (!s) throw new Error('Chưa có tài khoản SGU: điền vào sgu.json (menu khay → Điền tài khoản SGU)');
+  const body = { ...row, user_id: s.user, color: '#6C9BFF', priority: 'normal' };
+  await call('/rest/v1/daily_plans', 'POST', body, s.token);
 }

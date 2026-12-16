@@ -21,6 +21,13 @@ public static class FW {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder sb, int max);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  public static bool Shell() {
+    StringBuilder sb = new StringBuilder(256);
+    GetClassName(GetForegroundWindow(), sb, 256);
+    string c = sb.ToString();
+    return c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd" || c == "Windows.UI.Core.CoreWindow" || c == "NotifyIconOverflowWindow" || c == "TopLevelWindowForOverflowXamlIsland" || c == "ControlCenterWindow";
+  }
   public static bool Covered(uint ours) {
     bool found = false;
     int sw = GetSystemMetrics(0), sh = GetSystemMetrics(1);
@@ -51,10 +58,18 @@ public static class FW {
 "@
 $ours = [uint32]__PID__
 $last = ''
+$lastShell = ''
+$i = 0
 while ($true) {
-  $s = 'N'
-  if ([FW]::Covered($ours)) { $s = 'Z' }
-  if ($s -ne $last) { $last = $s; [Console]::Out.WriteLine($s); [Console]::Out.Flush() }
-  Start-Sleep -Milliseconds 600
+  $t = 'S0'
+  if ([FW]::Shell()) { $t = 'S1' }
+  if ($t -ne $lastShell) { $lastShell = $t; [Console]::Out.WriteLine($t); [Console]::Out.Flush() }
+  if ($i % 3 -eq 0) {
+    $s = 'N'
+    if ([FW]::Covered($ours)) { $s = 'Z' }
+    if ($s -ne $last) { $last = $s; [Console]::Out.WriteLine($s); [Console]::Out.Flush() }
+  }
+  $i++
+  Start-Sleep -Milliseconds 200
 }
 `;

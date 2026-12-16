@@ -7,6 +7,7 @@ import { cur, hooks } from '../character/render';
 import { addSay, closeCmd, online, openCmd } from '../agent/panel';
 import { go } from '../commands/go';
 import { domKeySide } from './key-hand';
+import { climbing } from './climb';
 /* ---- pet behaviour ---- */
 export const W = () => Math.max(0, $('stage').clientWidth - (A.offsetWidth || 80) - 8);
 const wake = () => {
@@ -60,10 +61,25 @@ function animOn() {
     }
   }, 40);
 }
+/* chuột ở gần thì đứng lại cho dễ bấm (toạ độ lấy từ pointermove, kể cả khi chuột đang xuyên qua cửa sổ) */
+let mx = -1e4,
+  my = -1e4,
+  moved = 0;
+const NEAR = 60,
+  HOLD = 4000; // chuột nằm yên quá 4 giây thì đi tiếp, không thì nhân vật kẹt cạnh con trỏ mãi
+function near() {
+  if (Date.now() - moved > HOLD) return false;
+  const r = A.getBoundingClientRect();
+  return mx > r.left - NEAR && mx < r.right + NEAR && my > r.top - NEAR && my < r.bottom + NEAR;
+}
 function loop(n) {
   loopR = 0;
   const dt = Math.min(0.1, (n - pet.last) / 1000);
   pet.last = n;
+  if (near() || climbing()) {
+    pet.tx = pet.x;
+    pet.vx = 0;
+  }
   const dx = pet.tx - pet.x,
     sl = A.classList.contains('sleep');
   /* eased speed: speeds up, slows near the target, passes through a short stop when turning around; jogs when far */
@@ -191,6 +207,9 @@ let pmE = null,
   pmQ = 0;
 addEventListener('pointermove', (e) => {
   wake();
+  if (e.clientX !== mx || e.clientY !== my) moved = Date.now();
+  mx = e.clientX;
+  my = e.clientY;
   pmE = e;
   if (!pmQ) pmQ = requestAnimationFrame(look);
 });

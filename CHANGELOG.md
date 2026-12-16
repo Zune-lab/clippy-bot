@@ -290,3 +290,6 @@
 63. **Thay đổi** (`docs/zune.png`, `src/main/sgu-merge.ts`, `src/test/sgu.test.ts`): small update
 64. **Thay đổi** (`src/main/ipc.ts`, `src/main/sgu-merge.ts`, `src/main/sgu-read-core.ts`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/preload.ts`, +5 file khác): update bot + calender
 65. **Thay đổi** (`README.md`, `docs/GIAO-DIEN.md`, `docs/KIEM-TRA-THU-CONG.md`, `package.json`, `src/clippy-app.html`, `src/main/ipc.ts`, +32 file khác): bot now can read calender
+
+### 2026-12-16
+66. **Sửa** (`README.md`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/main/state.ts`, `src/main/watch-script.ts`, `src/main/watcher.ts`, +10 file khác): lich hoc, taskbar, animation treo/nhay, them viec vao SGU Workspace

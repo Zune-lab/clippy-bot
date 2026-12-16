@@ -5,6 +5,7 @@ import { late } from '../core/late';
 import { CH } from '../character/sprites';
 import { cur } from '../character/render';
 import { addAsk, addChoice, addStep, online, setChips, updBadge } from './panel';
+import { addPlan, isAddPlan, parsePlan } from './add-plan';
 import { isSchedule, schedule } from './schedule';
 import { learnFind, learnTaught } from './learning/match';
 import { parseTeach, teachNow } from './learning/teach';
@@ -21,6 +22,12 @@ export async function local(s, nl?) {
   if (nl) {
     if (late.isOff(s)) return late.offFlow();
     if (late.avaCmd(s) || late.extraCmd(s)) return;
+  }
+  if (isAddPlan(q)) {
+    const p = parsePlan(s);
+    if (p.start_min == null || !p.title)
+      return late.say('Bạn nói đủ giờ và tên việc nhé, ví dụ: thêm mai 7h thi lái xe.');
+    return addPlan({ ...p, start_min: p.start_min });
   }
   if (!nl) {
     const T = parseTeach(s);

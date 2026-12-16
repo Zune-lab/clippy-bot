@@ -1,7 +1,7 @@
 // Theo dõi có cửa sổ phóng to hay không bằng một tiến trình PowerShell chạy ẩn (chỉ Windows)
 import { spawn } from 'child_process';
 import { state } from './state';
-import { applyState } from './window';
+import { applyState, raiseSoon } from './window';
 import { WATCH } from './watch-script';
 
 // Chống nhấp nháy: có cửa sổ phóng to thì thu nhỏ nhân vật ngay, nhưng chỉ to lại khi 'N' giữ ổn định 1,5 giây
@@ -19,6 +19,15 @@ export function setFg(next: 'N' | 'Z'): void {
     }, 1500);
 }
 
+let shellOff: NodeJS.Timeout | undefined;
+export function setShell(on: boolean): void {
+  clearTimeout(shellOff);
+  if (on === state.shell) return;
+  state.shell = on;
+  applyState();
+  raiseSoon();
+}
+
 export const watcherNeeded = () => state.S.dock !== 'keep'; // chế độ 'giữ nguyên' không cần biết có cửa sổ phóng to hay không
 
 export function stopWatcher(): void {
@@ -32,6 +41,7 @@ export function stopWatcher(): void {
       /* đã thoát */
     }
   }
+  setShell(false);
   if (state.fg !== 'N') {
     state.fg = 'N';
     applyState();
@@ -56,6 +66,11 @@ export function startWatcher(): void {
         const line = buf.slice(0, i).trim();
         buf = buf.slice(i + 1);
         if (line === 'Z' || line === 'N') setFg(line);
+        else if (line === 'S1') setShell(true);
+        else if (line === 'S0') {
+          clearTimeout(shellOff); // chờ một nhịp: focus chớp qua lại không làm nhân vật trèo rồi nhảy liên tục
+          shellOff = setTimeout(() => setShell(false), 500);
+        }
       }
     });
     proc.on('error', (e) => console.log('Không theo dõi được cửa sổ phóng to:', e.message));

@@ -65,9 +65,69 @@ test('hỏi lịch học thì đọc từ SGU, không tự tạo việc', async 
   app.win.removeEventListener('clippy-sgu-q', answer);
   assert.strictEqual(asked.length, 1);
   assert.strictEqual(asked[0].op, 'timetable');
-  assert.match(logText(), /Máy học, 07:00 – 09:30, phòng A\.204/);
+  assert.match(logText(), /Máy học\n07:00 – 09:30\nPhòng A\.204/);
   assert.doesNotMatch(logText(), /Đã tạo/);
   assert.strictEqual(app.win.localStorage.getItem('clippy-evs'), null);
+});
+
+test('hỏi "ngày gần nhất có môn" thì tìm tiếp qua các ngày trống', async () => {
+  await boot;
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    const classes = asked.length > 1 ? [{ name: 'Mạng máy tính', time: '07:00 – 09:30' }] : [];
+    const r = [{ date: '2099-01-05', weekday: 'Thứ 2', classes }];
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('ngày gần nhất có môn', 600);
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.strictEqual(asked.length, 2);
+  assert.match(logText(), /Buổi gần nhất: Thứ 2 05\/01/);
+});
+
+test('dùng thanh tác vụ thì nhân vật nhỏ trèo lên mép, xong thì tụt xuống', async () => {
+  await boot;
+  const root = app.win.document.documentElement.style;
+  const apply = app.win.applyAppSettings;
+  apply({ docked: true, ground: 47, perch: false });
+  const inBar = root.getPropertyValue('--ground');
+  apply({ docked: true, ground: 47, perch: true });
+  assert.strictEqual(root.getPropertyValue('--ground'), '47px');
+  assert.strictEqual(app.win.document.querySelectorAll('.grip').length, 2);
+  await wait(1900);
+  assert.strictEqual(app.win.document.querySelectorAll('.grip').length, 2); // còn bám mép
+  apply({ docked: true, ground: 47, perch: false });
+  await wait(1200);
+  assert.strictEqual(app.win.document.querySelectorAll('.grip').length, 0);
+  assert.strictEqual(root.getPropertyValue('--ground'), inBar);
+  apply({ docked: false, ground: 0 });
+});
+
+test('thêm việc thì hỏi lại rồi mới ghi vào SGU', async () => {
+  await boot;
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r: { ok: true } }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('thêm mai 7h-9h thi lái xe', 300);
+  assert.strictEqual(asked.length, 0);
+  const yes = [...app.win.document.querySelectorAll('.ask button.b1')].pop() as any;
+  yes.click();
+  await wait(300);
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.strictEqual(asked[0].op, 'add_plan');
+  assert.strictEqual(asked[0].args.start_min, 420);
+  assert.strictEqual(asked[0].args.end_min, 540);
+  assert.strictEqual(asked[0].args.title, 'thi lái xe');
 });
 
 test('đổi nhân vật và mở bảng chủ đề không lỗi', async () => {

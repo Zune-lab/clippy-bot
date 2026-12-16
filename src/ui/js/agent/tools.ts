@@ -5,6 +5,7 @@ import { late } from '../core/late';
 import { addChoice } from './panel';
 import { switchChar } from '../commands/avatar';
 import { sguRead } from './sgu';
+import { addPlan } from './add-plan';
 /* ---- Claude agent with tools ---- */
 const STR = { type: 'string' };
 
@@ -19,6 +20,21 @@ export const TOOLS = [
         date: { type: 'string', description: 'Ngày bắt đầu YYYY-MM-DD, mặc định hôm nay' },
         days: { type: 'integer', description: 'Số ngày muốn xem liên tiếp từ date (1-14), mặc định 1' },
       },
+    },
+  },
+  {
+    name: 'sgu_add_plan',
+    description:
+      'Thêm một việc vào kế hoạch ngày của SGU Workspace. App tự hỏi người dùng xác nhận trước khi ghi.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: 'YYYY-MM-DD' },
+        start_min: { type: 'integer', description: 'Phút tính từ 0h, 7h = 420' },
+        end_min: { type: 'integer' },
+        title: STR,
+      },
+      required: ['date', 'start_min', 'title'],
     },
   },
   {
@@ -126,6 +142,7 @@ export const TOOLS = [
 export const TL = {
   sgu_timetable: 'Đọc thời khóa biểu',
   sgu_exams: 'Đọc lịch thi',
+  sgu_add_plan: 'Thêm việc',
   sgu_tasks: 'Đọc công việc môn học',
   sgu_query: 'Đọc dữ liệu lịch',
   open_target: 'Mở',
@@ -155,6 +172,7 @@ export const isoLocal = () => {
 export async function runTool(n, a) {
   if (n === 'sgu_timetable') return sguRead('timetable', a);
   if (n === 'sgu_exams') return sguRead('exams', a);
+  if (n === 'sgu_add_plan') return addPlan(a);
   if (n === 'sgu_tasks') return sguRead('tasks', a);
   if (n === 'sgu_query') return sguRead('query', a);
   if (n === 'remember') {

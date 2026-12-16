@@ -28,7 +28,14 @@ export function geometry(): Geometry {
 export function pushSettings(): void {
   const { win, S, geo } = state;
   if (!win || win.isDestroyed()) return;
-  const payload = { size: S.size, zone: S.zone, docked: isDocked(), ground: geo ? geo.ground : 0 };
+  const payload = {
+    size: S.size,
+    zone: S.zone,
+    docked: isDocked(),
+    ground: geo ? geo.ground : 0,
+    // thanh tác vụ đang được dùng thì nó đè lên cửa sổ này: nhân vật (vẫn cỡ nhỏ) trèo lên đứng trên mép thanh
+    perch: state.shell,
+  };
   win.webContents
     .executeJavaScript('window.applyAppSettings&&window.applyAppSettings(' + JSON.stringify(payload) + ')')
     .catch(() => {});

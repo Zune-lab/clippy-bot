@@ -1,4 +1,6 @@
 /* Thanh tác vụ, cài đặt AI, nhận cài đặt từ app Electron */
+import { RM } from '../pet/behaviour';
+import { climb, climbing, stopClimb } from '../pet/climb';
 import { $, hideEl, hm, ls, p2, showEl } from '../core/util';
 import { chat, cmd, pet, store } from '../core/state';
 import { CH } from '../character/sprites';
@@ -85,9 +87,23 @@ window.applyAppSettings = function (o) {
   if ('docked' in o) window.__dock = !!o.docked;
   if ('ground' in o) window.__gbase = o.ground || 0;
   if (o.size) window.__sz = o.size;
-  window.__gnd = window.__dock ? dockGround() : window.__gbase || 0;
-  document.documentElement.style.setProperty('--ground', window.__gnd + 'px');
+  const was = !!window.__perch;
+  if ('perch' in o) window.__perch = !!o.perch && !!window.__dock && window.__gbase > 0;
+  const ground = () => {
+    window.__gnd = window.__perch ? window.__gbase : window.__dock ? dockGround() : window.__gbase || 0;
+    document.documentElement.style.setProperty('--ground', window.__gnd + 'px');
+    if (!cmd.hidden) placeCmd();
+  };
   if (o.size || 'docked' in o) setPet(cur);
+  if (was === !!window.__perch) {
+    if (!climbing()) ground();
+  } else if (RM.matches || !window.__dock) {
+    stopClimb();
+    ground();
+  } else if (window.__perch) {
+    ground(); // đứng ở mép trước, phần thân khuất dưới mép rồi trèo lên
+    climb(true);
+  } else climb(false, ground, window.__gbase - dockGround()); // tụt xuống xong mới về chỗ trong thanh
   if (o.zone) {
     const st = $('stage');
     if (o.zone === 'right') {
