@@ -15,6 +15,15 @@ const say = async (text: string, ms = 150) => {
   $('send').click();
   await wait(ms);
 };
+/* bấm nút còn bấm được có đúng chữ này */
+const press = async (label: string) => {
+  const all = [...app.win.document.querySelectorAll('.ask button:not(:disabled)')] as any[];
+  all
+    .filter((b) => b.textContent === label)
+    .pop()
+    .click();
+  await wait(200);
+};
 const logText = () => $('log').textContent as string;
 
 test('nạp giao diện không lỗi và vẽ nhân vật', async () => {
@@ -119,15 +128,104 @@ test('thêm việc thì hỏi lại rồi mới ghi vào SGU', async () => {
   };
   app.win.addEventListener('clippy-sgu-q', answer);
   await say('thêm mai 7h-9h thi lái xe', 300);
-  assert.strictEqual(asked.length, 0);
-  const yes = [...app.win.document.querySelectorAll('.ask button.b1')].pop() as any;
-  yes.click();
-  await wait(300);
+  assert.ok(!asked.some((a) => a.op === 'add_plan'));
+  await press('Bình thường');
+  await press('🔵 Xanh dương');
+  await press('Thêm');
   app.win.removeEventListener('clippy-sgu-q', answer);
-  assert.strictEqual(asked[0].op, 'add_plan');
-  assert.strictEqual(asked[0].args.start_min, 420);
-  assert.strictEqual(asked[0].args.end_min, 540);
-  assert.strictEqual(asked[0].args.title, 'thi lái xe');
+  assert.strictEqual(asked.at(-1).op, 'add_plan');
+  assert.strictEqual(asked.at(-1).args.start_min, 420);
+  assert.strictEqual(asked.at(-1).args.end_min, 540);
+  assert.strictEqual(asked.at(-1).args.title, 'thi lái xe');
+});
+
+test('đang chờ dạy mà ra lệnh đặt lịch thì làm lệnh, không học', async () => {
+  await boot;
+  await say('blorp zzz qwx', 600);
+  await say('đặt lịch ngày 22/12 14h30 chiều đi chơi', 600);
+  assert.match(logText(), /“đi chơi” kéo dài bao lâu/);
+  (
+    [...app.win.document.querySelectorAll('button')].filter((x: any) => x.textContent === 'Thôi').pop() as any
+  ).click();
+  await wait(300);
+});
+
+test('thời lượng cộng đủ cả giờ lẫn phút', async () => {
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r: { ok: true } }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('đặt lịch 22/12 14h30 đi chơi trong 4 tiếng 30p', 300);
+  await press('Quan trọng');
+  await press('🔴 Đỏ');
+  await press('Thêm');
+  assert.strictEqual(asked.at(-1).args.priority, 'high');
+  assert.strictEqual(asked.at(-1).args.color, '#E86C6C');
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.strictEqual(asked.at(-1).args.end_min - asked.at(-1).args.start_min, 270);
+});
+
+test('trùng lịch thì cảnh báo trước khi ghi', async () => {
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    const r =
+      q.op === 'timetable' ? [{ classes: [{ name: 'Máy học', time: '07:00 – 09:30' }] }] : ([] as any);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('thêm mai 9h-10h đá banh quan trọng màu đỏ', 400);
+  assert.match(logText(), /Trùng lịch với:\s*Máy học \(07:00 – 09:30\)/);
+  await press('Thôi');
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.ok(!asked.some((a) => a.op === 'add_plan'));
+});
+
+test('ngày có môn vẫn hiện việc đã thêm; đang hỏi dở mà ra lệnh khác thì làm lệnh đó', async () => {
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    const r =
+      q.op === 'timetable'
+        ? [{ date: '2026-12-18', weekday: 'Thứ 6', classes: [{ name: 'Máy học', time: '07:00 – 09:30' }] }]
+        : [{ title: 'đá banh', start_min: 900, end_min: 960 }];
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('thêm mai 19h xem phim', 300);
+  await say('mai có gì', 600);
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.match(logText(), /Mình bỏ việc đang thêm dở/);
+  assert.match(logText(), /Máy học[\s\S]*Việc trong ngày:\s*15:00 {2}đá banh/);
+});
+
+test('gõ thay vì bấm ở bước hỏi và xác nhận', async () => {
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    const r = q.op === 'add_plan' ? { ok: true } : ([] as any);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('thêm mai 19h xem phim quan trọng màu đỏ', 200);
+  await say('đến 9h', 400);
+  await say('ok', 300);
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  const added = asked.filter((a) => a.op === 'add_plan');
+  assert.strictEqual(added.length, 1);
+  assert.strictEqual(added[0].args.end_min, 21 * 60);
 });
 
 test('đổi nhân vật và mở bảng chủ đề không lỗi', async () => {

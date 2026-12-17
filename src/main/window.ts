@@ -103,6 +103,7 @@ export function createWindow(): void {
       sandbox: true, // preload chỉ dùng ipcRenderer nên chạy sandbox được
       spellcheck: false, // ô chat không cần gạch chân lỗi chính tả: khỏi nạp từ điển (tốn RAM) và chạy kiểm tra mỗi lần gõ
       enableWebSQL: false,
+      backgroundThrottling: false, // đóng khung chat (mất focus) thì animation vẫn chạy đủ khung hình
     },
   }));
   win.setAlwaysOnTop(true, 'screen-saver');

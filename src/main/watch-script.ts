@@ -64,12 +64,12 @@ while ($true) {
   $t = 'S0'
   if ([FW]::Shell()) { $t = 'S1' }
   if ($t -ne $lastShell) { $lastShell = $t; [Console]::Out.WriteLine($t); [Console]::Out.Flush() }
-  if ($i % 3 -eq 0) {
+  if ($i % 2 -eq 0) {
     $s = 'N'
     if ([FW]::Covered($ours)) { $s = 'Z' }
     if ($s -ne $last) { $last = $s; [Console]::Out.WriteLine($s); [Console]::Out.Flush() }
   }
   $i++
-  Start-Sleep -Milliseconds 200
+  Start-Sleep -Milliseconds 350
 }
 `;

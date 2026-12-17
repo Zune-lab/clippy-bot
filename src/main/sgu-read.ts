@@ -71,7 +71,9 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
       if (!title || !dateOk(a.date) || !Number.isInteger(from) || !Number.isInteger(to))
         return { error: 'thiếu tên, ngày hoặc giờ' };
       if (from < 0 || to <= from || to > 1440) return { error: 'giờ không hợp lệ' };
-      await sguAddPlan({ plan_date: a.date, title, start_min: from, end_min: to });
+      const priority = ['high', 'normal', 'low'].includes(a.priority) ? a.priority : 'normal';
+      const color = /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : '#6C9BFF';
+      await sguAddPlan({ plan_date: a.date, title, start_min: from, end_min: to, priority, color });
       return { ok: true };
     }
     return { error: 'op không hợp lệ' };

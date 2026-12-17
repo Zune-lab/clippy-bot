@@ -33,6 +33,12 @@ export const TOOLS = [
         start_min: { type: 'integer', description: 'Phút tính từ 0h, 7h = 420' },
         end_min: { type: 'integer' },
         title: STR,
+        priority: {
+          type: 'string',
+          enum: ['high', 'normal', 'low'],
+          description: 'Chỉ điền khi người dùng nói',
+        },
+        color: { type: 'string', description: 'Tên màu tiếng Việt, chỉ điền khi người dùng nói' },
       },
       required: ['date', 'start_min', 'title'],
     },

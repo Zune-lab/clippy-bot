@@ -293,3 +293,6 @@
 
 ### 2026-12-16
 66. **Sửa** (`README.md`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/main/state.ts`, `src/main/watch-script.ts`, `src/main/watcher.ts`, +10 file khác): lich hoc, taskbar, animation treo/nhay, them viec vao SGU Workspace
+
+### 2026-12-17
+67. **Thay đổi** (`src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/main/watch-script.ts`, `src/main/window.ts`, `src/test/smoke.test.ts`, `src/ui/css/motion.css`, +6 file khác): small logic update

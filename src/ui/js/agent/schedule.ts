@@ -7,7 +7,11 @@ import { sguRead } from './sgu';
 const iso = (d: Date) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 const dm = (s: string) => s.slice(8, 10) + '/' + s.slice(5, 7);
 
+export const isFreeTime = (q: string) =>
+  /(lúc|khi|giờ) nào.*rảnh|rảnh (lúc|khi|giờ)|mình rảnh|lịch (trống|rảnh)|giờ (trống|rảnh)/u.test(q);
+
 export const isSchedule = (q: string) =>
+  isFreeTime(q) ||
   /lịch thi|kỳ thi|bài tập|deadline|hạn nộp|\bmôn\b|học gì|khi nào.*học|đi học|buổi học|lịch học|thời khóa biểu|tkb|^(xem )?lịch(\s|$)|có gì|có việc|việc gì|còn gì|sắp tới/u.test(
     q,
   );
@@ -74,6 +78,7 @@ export async function schedule(q: string) {
   const on = q.match(/(\d{1,2})\/(\d{1,2})/);
   if (on) {
     d.setMonth(+on[2] - 1, +on[1]);
+    if (iso(d) < iso(new Date())) d.setFullYear(d.getFullYear() + 1);
     lab = 'ngày đó';
   } else if (/ngày kia|\bmốt\b/u.test(q)) {
     d.setDate(d.getDate() + 2);
@@ -94,6 +99,12 @@ export async function schedule(q: string) {
       lab += ' tuần sau';
     }
   }
+  if (on && (d.getDate() !== +on[1] || d.getMonth() !== +on[2] - 1))
+    return late.say('Ngày ' + on[0] + ' không có trên lịch, bạn xem lại nhé.'); // 31/02
+  if (isFreeTime(q)) {
+    chips();
+    return freeTime(d, lab);
+  }
   const days = /tuần/u.test(q) && !w ? 7 : 1;
   const st = addStep('Đọc thời khóa biểu');
   const r = await sguRead('timetable', { date: iso(d), days });
@@ -106,35 +117,71 @@ export async function schedule(q: string) {
     // "mai có gì": kèm cả việc trong kế hoạch ngày (hỏi riêng về môn thì không cần)
     let extra = '';
     if (!/môn|học/u.test(q)) {
-      const plans = await sguRead('query', { table: 'daily_plans', filters: { plan_date: x.date } });
-      if (Array.isArray(plans) && plans.length)
-        extra =
-          '\n\nViệc trong ngày:\n' +
-          plans
-            .sort((a, b) => a.start_min - b.start_min)
-            .map((p) => p2(Math.floor(p.start_min / 60)) + ':' + p2(p.start_min % 60) + '  ' + p.title)
-            .join('\n');
+      const list = await dayPlans(x.date);
+      if (list.length) extra = '\n\nViệc trong ngày:\n' + list.join('\n');
     }
     return late.say(
       x.classes.length
-        ? 'Bạn học ' + lab + ' (' + x.weekday + ' ' + dm(x.date) + ')\n\n' + cards(x.classes)
+        ? 'Bạn học ' + lab + ' (' + x.weekday + ' ' + dm(x.date) + ')\n\n' + cards(x.classes) + extra
         : 'Bạn không có môn nào ' + lab + ' (' + x.weekday + ' ' + dm(x.date) + ').' + extra,
       15000,
     );
   }
+  const week = await Promise.all(r.map((x) => dayPlans(x.date)));
   return late.say(
     r
       .map(
-        (x) =>
+        (x, i) =>
           x.weekday +
           ' ' +
           dm(x.date) +
           ': ' +
-          (x.classes.length ? x.classes.map((c) => c.name).join(', ') : 'trống'),
+          (x.classes.length ? x.classes.map((c) => c.name).join(', ') : 'trống') +
+          week[i].map((p) => '\n   ' + p).join(''),
       )
       .join('\n'),
     20000,
   );
+}
+/* giờ trống 07:00 – 22:00, trừ giờ học và việc trong kế hoạch ngày; chỉ kể khoảng từ 30 phút */
+async function freeTime(d: Date, lab: string) {
+  const st = addStep('Tìm giờ rảnh');
+  const date = iso(d);
+  const r = await sguRead('timetable', { date, days: 1 });
+  if (r.error) return fail(st, r.error);
+  const plans = await sguRead('query', { table: 'daily_plans', filters: { plan_date: date } });
+  if (plans.error) return fail(st, plans.error);
+  const busy: number[][] = plans.map((p) => [p.start_min, p.end_min]);
+  for (const c of r[0].classes) {
+    const m = [...String(c.time).matchAll(/(\d{1,2})[:h](\d{2})/g)].map((x) => +x[1] * 60 + +x[2]);
+    if (m.length > 1) busy.push([m[0], m[m.length - 1]]);
+  }
+  const hm = (n: number) => p2(Math.floor(n / 60)) + ':' + p2(n % 60);
+  const free: string[] = [];
+  const now = new Date();
+  let from = date === iso(now) ? Math.max(7 * 60, now.getHours() * 60 + now.getMinutes()) : 7 * 60;
+  for (const [a, b] of [...busy.sort((x, y) => x[0] - y[0]), [22 * 60, 22 * 60]]) {
+    const to = Math.min(a, 22 * 60);
+    if (to - from >= 30) free.push(hm(from) + ' – ' + hm(to));
+    from = Math.max(from, b);
+  }
+  st.done(free.length + ' khoảng trống');
+  const day = lab + ' (' + r[0].weekday + ' ' + dm(date) + ')';
+  return late.say(
+    free.length
+      ? 'Bạn rảnh ' + day + ':\n' + free.join('\n')
+      : from >= 22 * 60 && date === iso(now) && now.getHours() >= 22
+        ? 'Hôm nay qua 22:00 rồi, mình chỉ tính giờ rảnh tới đó.'
+        : 'Kín lịch ' + day + ' rồi.',
+    15000,
+  );
+}
+async function dayPlans(date: string): Promise<string[]> {
+  const plans = await sguRead('query', { table: 'daily_plans', filters: { plan_date: date } });
+  if (!Array.isArray(plans)) return [];
+  return plans
+    .sort((a, b) => a.start_min - b.start_min)
+    .map((p) => p2(Math.floor(p.start_min / 60)) + ':' + p2(p.start_min % 60) + '  ' + p.title);
 }
 /* buổi học gần nhất: hôm nay chỉ tính buổi chưa tan; đọc mỗi lần 14 ngày, tối đa 20 tuần */
 async function nextClass() {

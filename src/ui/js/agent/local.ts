@@ -6,7 +6,7 @@ import { CH } from '../character/sprites';
 import { cur } from '../character/render';
 import { addAsk, addChoice, addStep, online, setChips, updBadge } from './panel';
 import { addPlan, isAddPlan, parsePlan } from './add-plan';
-import { isSchedule, schedule } from './schedule';
+import { isFreeTime, isSchedule, schedule } from './schedule';
 import { learnFind, learnTaught } from './learning/match';
 import { parseTeach, teachNow } from './learning/teach';
 import { keyAnswer } from './learning/shortcuts';
@@ -23,10 +23,12 @@ export async function local(s, nl?) {
     if (late.isOff(s)) return late.offFlow();
     if (late.avaCmd(s) || late.extraCmd(s)) return;
   }
+  if (/^(xóa|xoá|hủy|huỷ|sửa|dời)\s+(lịch|việc|kế hoạch)/u.test(q))
+    return late.say('Mình chưa sửa hay xóa lịch được. Bạn làm trong SGU Workspace nhé.');
   if (isAddPlan(q)) {
     const p = parsePlan(s);
     if (p.start_min == null || !p.title)
-      return late.say('Bạn nói đủ giờ và tên việc nhé, ví dụ: thêm mai 7h thi lái xe.');
+      return late.say('Mình cần ngày, giờ hợp lệ và tên việc. Ví dụ: thêm mai 7h thi lái xe.');
     return addPlan({ ...p, start_min: p.start_min });
   }
   if (!nl) {
@@ -63,6 +65,7 @@ export async function local(s, nl?) {
           '. Nói “quên những gì đã học” nếu muốn xóa.',
       );
     }
+    if (isFreeTime(q)) return schedule(q); // đứng trước phần tự học: câu dạy nhầm không che được lệnh này
     const L0 = learnFind(s);
     if (L0 && L0.score >= 0.85) return learnUse(s, L0, false);
     const ka = s.length <= 60 && keyAnswer(s);
@@ -139,6 +142,9 @@ export async function local(s, nl?) {
     opt,
   );
   if (a == null || a === 'Bỏ qua') return late.say('Ok, mình bỏ qua.');
+  // đang chờ dạy mà người dùng ra lệnh khác thì làm lệnh đó, không học nó làm câu trả lời
+  const b = String(a).toLowerCase().trim();
+  if (isAddPlan(b) || isSchedule(b) || /học được gì|quên.*đã học/u.test(b)) return local(String(a));
   return learnTaught(s, a);
 }
 late.local = local;

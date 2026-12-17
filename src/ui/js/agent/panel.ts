@@ -32,7 +32,7 @@ export function addStep(l) {
     },
   };
 }
-export function addAsk(q, yes, no) {
+export function addAsk(q, yes, no, typed?: (v: string) => void) {
   return new Promise((res) => {
     const d = el('div', 'ask'),
       r = el('div', 'row2'),
@@ -43,12 +43,23 @@ export function addAsk(q, yes, no) {
     d.append(el('div', 'say', q), r);
     push(d);
     const fin = (v) => {
+      chat.choiceRes = null;
       d.classList.add('done');
       y.disabled = n.disabled = true;
+      updSend();
       res(v);
     };
     y.onclick = () => fin(true);
     n.onclick = () => fin(false);
+    // gõ thay vì bấm: "ok", "thôi"... được tính; câu khác là không đồng ý và được trả lại để xử lý
+    chat.choiceRes = (s: string) => {
+      addYou(s);
+      const t = s.trim().toLowerCase();
+      const ok = t === yes.toLowerCase() || /^(có|ok|oke|okay|ừ|ừm|đồng ý|được|yes|y|thêm)$/u.test(t);
+      if (!ok && t !== no.toLowerCase() && !/^(không|ko|thôi|hủy|huỷ|no|n)$/u.test(t)) typed?.(s);
+      fin(ok);
+    };
+    updSend();
   });
 }
 export function addChoice(q, opts) {

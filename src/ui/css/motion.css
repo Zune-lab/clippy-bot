@@ -32,14 +32,14 @@
 /* mở / đóng khung */
 .agent.pop{animation:liquidin .7s var(--spring) both}
 .aif.pop{animation:liquidin .6s var(--spring) both}
-.agent.out,.aif.out{animation:liquidout .16s ease-in both}
-@keyframes liquidin{from{opacity:0;transform:translateY(18px) scale(.7,.55);filter:blur(10px)}30%{opacity:1;filter:blur(0)}to{opacity:1;transform:none}}
-@keyframes liquidout{to{opacity:0;transform:translateY(12px) scale(.86,.8);filter:blur(6px)}}
+.agent.out,.aif.out{animation:liquidout .16s ease-in both;will-change:transform,opacity}
+@keyframes liquidin{from{opacity:0;transform:translateY(18px) scale(.7,.55)}30%{opacity:1}to{opacity:1;transform:none}}
+@keyframes liquidout{to{opacity:0;transform:translateY(12px) scale(.86,.8)}}
 
 /* tin nhắn và gợi ý */
 .feed>*{animation:msgin .55s var(--spring) both;transform-origin:left bottom}
 .feed>.you{transform-origin:right bottom}
-@keyframes msgin{from{opacity:0;transform:translateY(12px) scale(.86);filter:blur(5px)}40%{opacity:1;filter:blur(0)}to{opacity:1;transform:none}}
+@keyframes msgin{from{opacity:0;transform:translateY(12px) scale(.86)}40%{opacity:1}to{opacity:1;transform:none}}
 .chips button{animation:chipin .5s var(--spring) backwards}
 .chips button:nth-child(2){animation-delay:.05s}.chips button:nth-child(3){animation-delay:.1s}.chips button:nth-child(n+4){animation-delay:.15s}
 @keyframes chipin{from{opacity:0;transform:translateY(10px) scale(.8)}}

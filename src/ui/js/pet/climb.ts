@@ -57,7 +57,12 @@ export function stopClimb() {
   timer = 0;
   hands.forEach((h) => h.remove());
   hands = [];
-  clip.style.translate = clip.style.rotate = clip.style.scale = clip.style.clipPath = '';
+  clip.style.translate =
+    clip.style.rotate =
+    clip.style.scale =
+    clip.style.clipPath =
+    clip.style.transition =
+      '';
   $('stage').style.transition = '';
 }
 
@@ -81,6 +86,9 @@ export function climb(up: boolean, done?: () => void, drop = 0) {
   const step = () => {
     const [hide, rot, sx, sy, ms, lift = 0] = list[i++];
     const cut = Math.round((hide * H) / px) * px;
+    // chuyển mượt sang khung mới thay vì nhảy cóc (tối đa 120ms, khung giữ lâu vẫn giữ)
+    const t = Math.min(ms || 90, 120) + 'ms linear';
+    clip.style.transition = `translate ${t}, rotate ${t}, scale ${t}, clip-path ${t}`;
     clip.style.translate = '0 ' + (cut + Math.round(lift)) + 'px';
     clip.style.clipPath = cut ? `inset(-30px -30px ${cut}px -30px)` : '';
     clip.style.rotate = rot + 'deg';

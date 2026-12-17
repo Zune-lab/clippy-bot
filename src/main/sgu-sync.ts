@@ -100,9 +100,11 @@ export async function sguAddPlan(row: {
   title: string;
   start_min: number;
   end_min: number;
+  priority: string;
+  color: string;
 }): Promise<void> {
   const s = await login();
   if (!s) throw new Error('Chưa có tài khoản SGU: điền vào sgu.json (menu khay → Điền tài khoản SGU)');
-  const body = { ...row, user_id: s.user, color: '#6C9BFF', priority: 'normal' };
+  const body = { ...row, user_id: s.user };
   await call('/rest/v1/daily_plans', 'POST', body, s.token);
 }
