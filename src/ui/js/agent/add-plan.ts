@@ -1,37 +1,57 @@
 /* Thêm việc vào kế hoạch ngày của SGU Workspace (bảng daily_plans). Luôn hỏi lại trước khi ghi. */
 import { p2 } from '../core/util';
+import { dowOf, fold, iso, norm, parseWhen } from './vi';
 import { late } from '../core/late';
 import { addAsk, addChoice, addStep } from './panel';
 import { sguRead } from './sgu';
 import { isSchedule } from './schedule';
 
 const hhmm = (m: number) => p2(Math.floor(m / 60)) + ':' + p2(m % 60);
-const iso = (d: Date) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 
-/* đúng 3 mức của SGU Workspace; màu lấy từ bảng màu của app lịch */
+/* đúng 3 mức của SGU Workspace; màu lấy từ bảng màu của app lịch. Nhận câu gõ có dấu hoặc không dấu. */
 const PRIORITY = { high: 'Quan trọng', normal: 'Bình thường', low: 'Không quan trọng lắm' };
 const COLORS: [RegExp, string, string][] = [
-  [/xanh lá|lục/u, '🟢 Xanh lá', '#8FE3A8'],
-  [/ngọc/u, '🩵 Xanh ngọc', '#3FC1A9'],
-  [/xanh/u, '🔵 Xanh dương', '#6C9BFF'],
-  [/hồng/u, '🩷 Hồng', '#FF7A93'],
-  [/cam/u, '🟠 Cam', '#FFAE63'],
-  [/tím/u, '🟣 Tím', '#B18AF5'],
-  [/vàng/u, '🟡 Vàng', '#F5CC5C'],
-  [/đỏ/u, '🔴 Đỏ', '#E86C6C'],
+  [/(?<![a-z])(?:xanh la|luc)(?![a-z])/, '🟢 Xanh lá', '#8FE3A8'],
+  [/(?<![a-z])ngoc(?![a-z])/, '🩵 Xanh ngọc', '#3FC1A9'],
+  [/(?<![a-z])xanh(?![a-z])/, '🔵 Xanh dương', '#6C9BFF'],
+  [/(?<![a-z])hong(?![a-z])/, '🩷 Hồng', '#FF7A93'],
+  [/(?<![a-z])cam(?![a-z])/, '🟠 Cam', '#FFAE63'],
+  [/(?<![a-z])tim(?![a-z])/, '🟣 Tím', '#B18AF5'],
+  [/(?<![a-z])vang(?![a-z])/, '🟡 Vàng', '#F5CC5C'],
+  [/(?<![a-z])do(?![a-z])/, '🔴 Đỏ', '#E86C6C'],
 ];
-const colorOf = (s = '') => COLORS.find(([re]) => re.test(s.normalize('NFC').toLowerCase()));
+const colorOf = (s = '') => COLORS.find(([re]) => re.test(fold(s)));
 const priorityOf = (s = '') => {
-  const t = s.normalize('NFC').toLowerCase();
-  if (/không quan trọng|^thấp$/u.test(t)) return 'low';
-  if (/bình thường|^thường$/u.test(t)) return 'normal';
-  return /quan trọng|^cao$|^gấp$/u.test(t) ? 'high' : undefined;
+  const t = fold(s);
+  if (/khong quan trong|^thap$/.test(t)) return 'low';
+  if (/binh thuong|^thuong$/.test(t)) return 'normal';
+  return /quan trong|khan cap|^cao$|^gap$/.test(t) ? 'high' : undefined;
 };
 
-export const isAddPlan = (q: string) =>
-  /^(thêm|tạo|đặt|lên lịch)\s/iu.test(q) && !/hẹn giờ|ghi chú|lệnh/iu.test(q);
+/* câu mở đầu: "thêm …", "tạo lịch …", "đặt …", "lên lịch …", "ghi lịch …", "add …" (có dấu hay không) */
+export const isAddPlan = (q: string) => {
+  const f = fold(q).trim();
+  if (/hen gio|ghi chu|lenh|bao thuc|mat khau|ghi nho/.test(f)) return false;
+  if (!/\d/.test(f) && /(?<![a-z])ten(?![a-z])/.test(f)) return false; // "thêm tên cho bot" (câu có giờ thì "Tên" là tên người)
+  if (/^(?:them|add|len lich)\s/.test(f)) return true;
+  // "tạo/đặt/ghi/lưu" phải đi với lịch/việc/kế hoạch..., hoặc nói thẳng ngày giờ ("đặt mai 7h họp"); "đặt bàn…", "tạo tài khoản…" không phải thêm lịch
+  return (
+    /^(?:tao|dat|ghi|luu)\s+(?:vao\s+)?(?:lich|viec|ke hoach|su kien|cuoc hen)(?![a-z])/.test(f) ||
+    /^(?:tao|dat)\s+(?:nay|mai|kia|mot|thu\s*[2-7]|t[2-7]|cn|chu nhat|\d)/.test(f)
+  );
+};
 
-/* "thêm mai 7h thi lái xe" -> { date, start_min, title } */
+/* câu báo khi parsePlan không đọc được: nói đúng chỗ sai (ngày, giờ, tên việc, kiểu lặp) */
+export const problemText = (problem: string) =>
+  ({
+    repeat:
+      'Mình chỉ lặp được “mỗi ngày”, “hằng tuần” hoặc theo thứ (mỗi thứ 2 4 6). Lặp theo tháng hay cách tuần thì bạn thêm từng lần nhé.',
+    date: 'Ngày đó không có trên lịch (ví dụ 31/02). Bạn xem lại ngày nhé.',
+    badtime: 'Giờ đó không hợp lệ. Bạn nói từ 0h đến 23h59, ví dụ 7h30 hoặc 19h.',
+    time: 'Mình chưa thấy giờ. Ví dụ: thêm mai 7h thi lái xe.',
+    title: 'Việc này tên gì? Ví dụ: thêm mai 7h thi lái xe.',
+  })[problem] || 'Mình cần ngày, giờ hợp lệ và tên việc. Ví dụ: thêm mai 7h thi lái xe.';
+
 export type Repeat = { mode: 'daily' | 'weekly'; weekdays: number[]; weeks?: number };
 
 /* giống expandRepeatDates của app lịch: T2=1 … CN=7, tối đa 26 tuần và 200 dòng */
@@ -52,118 +72,166 @@ const repeatText = (r: Repeat) =>
     : 'mỗi ' + r.weekdays.map((w) => (w === 7 ? 'CN' : 'thứ ' + (w + 1))).join(', ');
 
 export function parsePlan(s: string, now = new Date()) {
-  let t = ' ' + s.normalize('NFC').replace(/^(lên lịch|thêm|tạo|đặt)(\s+(lịch|việc|kế hoạch))?/iu, '') + ' ';
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  t = t.replace(/(?<=\s)ngày(?=\s+\d{1,2}\/\d{1,2})/iu, ''); // "ngày 22/12": chữ "ngày" không phải tên việc
-  // buổi nói tách khỏi giờ ("tối mai 7h", "chiều nay", "sáng 8h"): ghi nhớ để đổi giờ, bỏ khỏi tên việc
-  let part = '';
-  t = t.replace(
-    /(?<=\s)(sáng|trưa|chiều|tối)\s+(?=(?:nay|mai|mốt|thứ|chủ nhật|\d{1,2}\s*(?:giờ|h|g|:|\/))(?![\p{L}]))/iu,
-    (_, p) => ((part = p), ''),
-  );
-  t = t.replace(/(?<=\s)nay(?=\s)/iu, 'hôm nay');
-  const nextWeek = /(?<=\s)tuần (sau|tới)(?=\s)/iu.test(t);
-  t = t.replace(/(?<=\s)tuần (sau|tới)(?=\s)/iu, ' ');
+  // o = câu gốc (để giữ nguyên chữ hoa, dấu trong tên việc), n = bản bỏ dấu cùng độ dài để nhận dạng
+  let o = ' ' + norm(s) + ' ';
+  let n = fold(o);
+  const put = (i: number, len: number, to: string) => {
+    o = o.slice(0, i) + to + o.slice(i + len);
+    n = n.slice(0, i) + to + n.slice(i + len);
+  };
   const take = (re: RegExp) => {
-    const m = t.match(re);
-    if (m) t = t.replace(m[0], ' ');
+    const m = n.match(re);
+    if (m && m.index != null) put(m.index, m[0].length, ' ');
     return m;
   };
-  // mức và màu nói luôn trong câu: "quan trọng", "màu đỏ"
-  const priority = priorityOf(take(/(?<=\s)(không quan trọng( lắm)?|bình thường|quan trọng)(?=\s)/iu)?.[0]);
-  const color = take(/(?<=\s)màu\s+(xanh lá|xanh ngọc|xanh dương|xanh|hồng|cam|tím|vàng|đỏ)(?=\s)/iu)?.[1];
-  t = t.replace(/(\d{1,2})\s*(?:giờ|h)\s+rưỡi(?=\s)/giu, '$1h30');
+  const peek = (re: RegExp) => n.match(re);
+  take(
+    /^\s*(?:len lich|them|tao|dat|ghi|luu|add)(?:\s+(?:vao\s+)?(?:lich|viec|ke hoach|su kien|cuoc hen))?(?=\s)/,
+  );
+  for (const m of [...n.matchAll(/[();!?"]|(?<!\d),|,(?!\d)|(?<!\d)\.|\.(?!\d)/g)]) put(m.index!, 1, ' '); // giữ dấu phẩy thập phân: "1,5 tiếng"
+  // buổi nói tách khỏi giờ ("tối mai 7h", "chiều nay"): nhớ để đổi giờ, bỏ khỏi tên việc
+  const part =
+    take(
+      /(?<!\d\s*(?:gio|h|g|:)\s*(?:\d{2}\s*)?)(?<=\s)(sang|trua|chieu|toi|dem)\s+(?=(?:nay|mai|kia|thu|chu nhat|cn|t[2-7]|\d{1,2}\s*(?:gio|h|g|:|\/))(?![a-z]))/,
+    )?.[1] || '';
+  // mức và màu nói luôn trong câu: "quan trọng", "rất quan trọng", "màu đỏ"
+  const priority =
+    priorityOf(
+      take(
+        /(?<=\s)(?:rat |kha |cuc ky )?(khong quan trong(?: lam)?|binh thuong|quan trong|khan cap)(?=\s)/,
+      )?.[0],
+    ) || (/(?<=\s)gấp(?=\s)/iu.test(o) || /(?<=\s)gap(?=\s*$)/i.test(o) ? 'high' : undefined); // "gặp" (gặp khách) không phải "gấp"; gõ không dấu thì chỉ "gap" ở cuối câu mới là gấp
+  const color = take(/(?<=\s)mau\s+(xanh la|xanh ngoc|xanh duong|xanh|hong|cam|tim|vang|do)(?=\s)/)?.[1];
   // lặp lại: "mỗi ngày", "mỗi thứ 2 4 6", "hằng tuần"; số tuần: "trong 8 tuần", "2 tháng"
   let repeat: Repeat | undefined;
   const wk = take(
-    /(?<=\s)(?:mỗi|hằng|hàng)\s+(?:tuần\s+)?(?:vào\s+)?((?:thứ\s*[2-7]|chủ nhật)(?:\s*(?:,|và)?\s*(?:thứ\s*)?(?:[2-7]|chủ nhật))*)(?=\s)/iu,
+    /(?<=\s)(?:moi|hang)\s+(?:tuan\s+)?(?:vao\s+)?((?:thu\s*[2-7]|thu\s+(?:hai|ba|tu|nam|sau|bay)|t[2-7]|chu nhat|cn)(?:\s*(?:,|va)?\s*(?:thu\s*|t)?(?:[2-7]|hai|ba|tu|nam|sau|bay|chu nhat|cn))*)(?=\s)/,
   );
-  if (wk)
-    repeat = {
-      mode: 'weekly',
-      weekdays: [
-        ...new Set([...wk[1].matchAll(/[2-7]|chủ nhật/giu)].map((x) => (/\d/.test(x[0]) ? +x[0] - 1 : 7))),
-      ],
-    };
-  else if (take(/(?<=\s)(?:mỗi|hằng|hàng)\s+ngày(?=\s)/iu)) repeat = { mode: 'daily', weekdays: [] };
-  else if (take(/(?<=\s)(?:mỗi|hằng|hàng)\s+tuần(?=\s)/iu)) repeat = { mode: 'weekly', weekdays: [] };
-  const span = take(/(?<=\s)(?:trong|suốt)\s+(\d{1,2})\s*(tuần|tháng)(?=\s)/iu);
-  if (repeat && span) repeat.weeks = Math.min(26, Math.round(+span[1] * (span[2] === 'tuần' ? 1 : 4.35)));
-  // thời lượng: "trong 2 tiếng", "90 phút"; hoặc giờ kết thúc: "7h-9h", "7h đến 9h30"
-  const dur = durationOf(
-    take(/(?<=\s)(?:trong\s+)?\d+([.,]\d+)?\s*(tiếng(\s*rưỡi)?(\s*\d{1,2}\s*(phút|p)?)?|phút)(?=\s)/iu)?.[0],
-  );
-  // "trong 4h30p", "trong 4-30"; "4h30p" không có "trong" chỉ là thời lượng khi câu đã có giờ bắt đầu khác
-  let short = take(/(?<=\s)trong\s+\d{1,2}\s*(?:h(?:\s*\d{1,2}\s*p?)?|[-:]\s*\d{1,2}\s*p?)(?=\s)/iu)?.[0];
-  if (!short && (t.match(/(?<=\s)\d{1,2}\s*(?:giờ|h|g|:)/giu) || []).length > 1)
-    short = take(/(?<=\s)\d{1,2}\s*h\s*\d{1,2}\s*p(?=\s)(?!.*\d\s*h\s*\d{1,2}\s*p\s)/iu)?.[0];
-  const range = take(
-    /(?<=\s)(?:từ\s+)?(\d{1,2})\s*(?:giờ|h|g|:)\s*(\d{2})?\s*(?:-|–|đến|tới)\s*(\d{1,2})\s*(?:giờ|h|g|:)\s*(\d{2})?(\s*(?:sáng|chiều|tối))?(?=\s)/iu,
-  );
-  if (range) t += ' ' + range[1] + 'h' + (range[2] || '') + (range[5] || '') + ' '; // để đoạn dưới đọc giờ bắt đầu
-  const tm = take(
-    /(?<=\s)(\d{1,2})\s*(?:giờ|h|g|:)\s*(\d{2})?(?:\s*(?:p|phút)(?![\p{L}]))?(\s*(?:sáng|trưa|chiều|tối)(?=\s+(?!nay|mai)|\s*$))?(?=\s)/iu,
-  );
-  let m,
-    badDate = false;
-  if ((m = take(/(?<=\s)(\d{1,2})\/(\d{1,2})(?=\s)/u))) {
-    d.setMonth(+m[2] - 1, +m[1]);
-    badDate = d.getDate() !== +m[1] || d.getMonth() !== +m[2] - 1; // 31/02 không được tự trôi sang tháng 3
-    if (iso(d) < iso(now)) d.setFullYear(d.getFullYear() + 1);
-  } else if (take(/(?<=\s)(ngày kia|mốt)(?=\s)/iu)) d.setDate(d.getDate() + 2);
-  else if (take(/(?<=\s)(ngày )?mai(?=\s)/iu)) d.setDate(d.getDate() + 1);
-  else if ((m = take(/(?<=\s)(?:thứ\s*([2-7])|chủ nhật)(?=\s)/iu))) {
-    const wd = m[1] ? +m[1] - 1 : 0;
-    // "tuần sau": tính trong tuần kế (tuần bắt đầu từ thứ 2)
-    if (nextWeek) d.setDate(d.getDate() + 7 - ((d.getDay() + 6) % 7) + ((wd + 6) % 7));
-    else d.setDate(d.getDate() + ((wd - d.getDay() + 7) % 7));
-  } else if (!take(/(?<=\s)hôm nay(?=\s)/iu) && nextWeek) d.setDate(d.getDate() + 7);
-  // "thứ 5 7h" nói vào chiều thứ 5 là thứ 5 tuần tới
-  if (!repeat && /(?<=\s)(thứ\s*[2-7]|chủ nhật)/iu.test(' ' + s) && !nextWeek && tm) {
-    const at = new Date(d);
-    at.setHours(+tm[1] + (/chiều|tối/iu.test(tm[3] || part) && +tm[1] < 12 ? 12 : 0), +(tm[2] || 0));
-    if (at < now) d.setDate(d.getDate() + 7);
+  if (wk) {
+    const days = [
+      ...wk[1].matchAll(
+        /(?<![a-z])t?([2-7])(?![0-9a-z])|(?<![a-z])(hai|ba|tu|nam|sau|bay|chu nhat|cn)(?![a-z])/g,
+      ),
+    ];
+    repeat = { mode: 'weekly', weekdays: [...new Set(days.map((x) => (x[1] ? +x[1] - 1 : dowOf(x[2]))))] };
+  } else if (take(/(?<=\s)(?:moi|hang)\s+ngay(?=\s)/)) repeat = { mode: 'daily', weekdays: [] };
+  else if (take(/(?<=\s)(?:moi|hang)\s+tuan(?=\s)/)) repeat = { mode: 'weekly', weekdays: [] };
+  const oddRepeat =
+    !repeat &&
+    !!peek(
+      /(?<=\s)(?:moi|hang)\s+(?:thang|(?:\d+|hai|ba|bon)\s*(?:tuan|ngay|thang))(?=\s)|(?<=\s)cach\s+(?:ngay|tuan)(?=\s)/,
+    );
+  if (repeat) {
+    const span = take(/(?<=\s)(?:trong\s+|suot\s+)?(\d{1,2})\s*(tuan|thang)(?=\s)/);
+    if (span) repeat.weeks = Math.min(26, Math.round(+span[1] * (span[2] === 'tuan' ? 1 : 4.35)));
   }
-  take(/(?<=\s)(vào|lúc)(?=\s)/iu);
+  // thời lượng: "trong 2 tiếng", "90 phút"; hoặc giờ kết thúc: "7h-9h", "7h đến 9h30"
+  const lead = '(?:(?:trong|keo dai|khoang|mat)\\s+)'; // "kéo dài 3 tiếng", "khoảng 2 tiếng", "mất 45 phút": bỏ khỏi tên việc
+  const durText = (take(
+    new RegExp(
+      '(?<=\\s)' +
+        lead +
+        '?\\d+(?:[.,]\\d+)?\\s*(?:tieng(?:\\s*ruoi)?(?:\\s*\\d{1,2}\\s*(?:phut|p)?)?|phut)(?=\\s)',
+    ),
+  ) ||
+    take(new RegExp('(?<=\\s)' + lead + '?nua\\s+(?:tieng|gio)(?=\\s)')) ||
+    take(new RegExp('(?<=\\s)' + lead + '\\d+(?:[.,]\\d+)?\\s*gio(?=\\s)')))?.[0];
+  const dur = durationOf(durText);
+  // "trong 4h30p", "trong 4-30"; "4h30p" không có "trong" chỉ là thời lượng khi câu đã có giờ bắt đầu khác
+  let short = take(/(?<=\s)trong\s+\d{1,2}\s*(?:h(?:\s*\d{1,2}\s*p?)?|[-:]\s*\d{1,2}\s*p?)(?=\s)/)?.[0];
+  if (!short && (n.match(/(?<=\s)\d{1,2}\s*(?:gio|h|g|:)/g) || []).length > 1)
+    short = take(/(?<=\s)\d{1,2}\s*h\s*\d{1,2}\s*p(?=\s)(?!.*\d\s*h\s*\d{1,2}\s*p\s)/)?.[0];
+  const range = take(
+    /(?<=\s)(?:tu\s+)?(\d{1,2})\s*(?:gio|h|g|:)\s*(\d{2})?\s*(?:-|–|den|toi)\s*(\d{1,2})\s*(?:gio|h|g|:)\s*(\d{2})?(\s*(?:sang|chieu|toi|dem))?(?=\s)/,
+  );
+  if (range) {
+    const add = ' ' + range[1] + 'h' + (range[2] || '') + (range[5] || '') + ' '; // để đoạn dưới đọc giờ bắt đầu
+    o += add;
+    n += add;
+  }
+  const tm = take(
+    /(?<=\s)(\d{1,2})\s*(?:(?:gio|h|g|:)\s*(?:(\d{2})|(ruoi))?|(ruoi))(?:\s*(?:p|phut)(?![a-z]))?(\s*(?:sang|trua|chieu|toi|dem)(?![a-z]))?(?=\s)/,
+  );
+  const when = (tm && (tm[3] || tm[4]) ? 30 : 0) + (tm && tm[2] ? +tm[2] : 0);
+  const mins = tm ? when : 0;
+  const period = ((tm && tm[5]) || part).trim();
   let h = tm ? +tm[1] : -1;
-  const when = (tm && tm[3]) || part;
-  if (h >= 0 && h < 12 && (/chiều|tối/iu.test(when) || (/trưa/iu.test(when) && h < 5))) h += 12;
-  const start_min = h >= 0 && h < 24 && +(tm![2] || 0) < 60 && !badDate ? h * 60 + +(tm![2] || 0) : null;
+  let midnight = false;
+  if (h >= 0 && h < 12) {
+    if (/chieu|toi/.test(period) || (period === 'trua' && h < 5) || (period === 'dem' && h >= 6)) h += 12;
+  } else if (h === 12 && period === 'dem') {
+    h = 0;
+    midnight = true; // "12h đêm nay" là 0h của ngày hôm sau
+  }
+  const start_min = h >= 0 && h < 24 && mins < 60 ? h * 60 + mins : null;
+  take(/(?<=\s)ngay(?=\s+\d{1,2}[/-]\d)/); // "ngày 22/12": chữ "ngày" không phải tên việc
+  const w = parseWhen(take, now, repeat || start_min == null ? undefined : start_min);
+  take(/(?<=\s)(?:vao|luc)(?=\s)/);
+  if (midnight && start_min === 0 && !w.bad)
+    w.d = new Date(w.d.getFullYear(), w.d.getMonth(), w.d.getDate() + 1);
+  const ok = start_min != null && !w.bad;
   let end_min: number | undefined;
-  if (range && start_min != null) {
+  if (range && ok) {
     end_min = +range[3] * 60 + +(range[4] || 0);
-    if (end_min <= start_min && end_min + 720 <= 1440) end_min += 720; // "7h tối đến 9h"
-    if (end_min <= start_min || end_min > 1440) end_min = undefined;
-  } else if ((dur || short) && start_min != null)
-    end_min = Math.min(start_min + (dur || durationOf(short)), 1440);
+    if (end_min <= start_min! && end_min + 720 <= 1440) end_min += 720; // "7h tối đến 9h"
+    if (end_min <= start_min! || end_min > 1440) end_min = undefined;
+  } else if ((dur || short) && ok) end_min = Math.min(start_min! + (dur || durationOf(short)), 1440);
+  const day = w.d.getDay() === 0 ? 7 : w.d.getDay();
+  const title = o.replace(/\s+/g, ' ').trim().slice(0, 120);
+  // lý do không thêm được, để báo đúng chỗ sai thay vì một câu chung
+  const problem = oddRepeat
+    ? 'repeat'
+    : w.bad
+      ? 'date'
+      : start_min == null
+        ? tm
+          ? 'badtime'
+          : 'time'
+        : !title
+          ? 'title'
+          : undefined;
   return {
-    date: iso(d),
-    start_min,
+    problem,
+    date: iso(w.d),
+    start_min: ok ? start_min : null,
     end_min,
     priority,
     color,
     repeat:
       repeat && repeat.mode === 'weekly' && !repeat.weekdays.length
-        ? { ...repeat, weekdays: [d.getDay() === 0 ? 7 : d.getDay()] } // "hằng tuần": đúng thứ của ngày bắt đầu
+        ? { ...repeat, weekdays: [day] } // "hằng tuần": đúng thứ của ngày bắt đầu
         : repeat,
-    title: t.replace(/\s+/g, ' ').trim().slice(0, 120),
+    title,
   };
 }
 
-/* "2 tiếng", "4 tiếng 30p", "1h30", "1,5 tiếng", "1 tiếng rưỡi", "45 phút" -> số phút; không đọc được thì 0 */
+/* "2 tiếng", "4 tiếng 30p", "1h30", "1,5 tiếng", "1 tiếng rưỡi", "45 phút", "4-30" -> số phút; không đọc được thì 0 */
 export function durationOf(s = '') {
-  const t = s
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/^\s*trong\s+/, '');
+  const t = fold(s).replace(/^\s*(?:trong|keo dai|khoang|mat)\s+/, '');
+  if (/^\s*nua\s+(?:tieng|gio)\s*$/.test(t)) return 30;
   const pair = t.match(/^\s*(\d{1,2})\s*[-:]\s*([0-5]?\d)\s*p?\s*$/); // "4-30", "4:30"
   if (pair) return +pair[1] * 60 + +pair[2];
-  const h = t.match(/(\d+(?:[.,]\d+)?)\s*(?:tiếng|giờ|h)(\s*rưỡi)?(?:\s*(\d{1,2}))?/u);
+  const h = t.match(/(\d+(?:[.,]\d+)?)\s*(?:tieng|gio|h(?![a-z])|g(?![a-z]))(\s*ruoi)?(?:\s*(\d{1,2}))?/);
   if (h) return Math.round((+h[1].replace(',', '.') + (h[2] ? 0.5 : 0)) * 60) + +(h[3] || 0);
-  const m = t.match(/(\d+)\s*(?:phút|p)/u);
+  const m = t.match(/(\d+)\s*(?:phut|p)/);
   if (m) return +m[1];
-  const n = t.match(/^\s*(\d+(?:[.,]\d+)?)\s*$/); // gõ trơn "3" = 3 tiếng
-  return n ? Math.round(+n[1].replace(',', '.') * 60) : 0;
+  const x = t.match(/^\s*(\d+(?:[.,]\d+)?)\s*$/); // gõ trơn
+  if (!x) return 0;
+  const v = +x[1].replace(',', '.');
+  return v >= 10 ? Math.round(v) : Math.round(v * 60); // gõ trơn: 3 = 3 tiếng, còn 30 hay 90 là phút
+}
+
+/* câu trả lời cho "kéo dài bao lâu?": thời lượng, hoặc giờ kết thúc "đến 10h" (không phải 10 tiếng) */
+export function answerMinutes(a: string, start: number) {
+  const t = fold(a).trim();
+  const to = t.match(/^(?:den|toi)\s*(\d{1,2})\s*(?:gio|h|g|:)?\s*([0-5]\d)?/);
+  if (to) {
+    let end = +to[1] * 60 + +(to[2] || 0);
+    if (end === 0) end = 1440; // "đến 0h" = hết ngày
+    if (end <= start) end += 720; // bắt đầu 19h, "đến 9h" là 21h
+    return end > start && end <= 1440 ? end - start : 0;
+  }
+  return /^nua (tieng|gio)$/.test(t) ? 30 : durationOf(t);
 }
 
 /* lịch học và việc đã có đè lên khoảng [from, to); chạm mép (hết 9h, bắt đầu 9h) không tính là trùng */
@@ -189,18 +257,6 @@ async function clashes(date: string, from: number, to: number) {
   return { found, failed: !Array.isArray(days) || !Array.isArray(plans) || !Array.isArray(exams) };
 }
 
-/* câu trả lời cho "kéo dài bao lâu?": thời lượng, hoặc giờ kết thúc "đến 10h" (không phải 10 tiếng) */
-export function answerMinutes(a: string, start: number) {
-  const t = a.normalize('NFC').toLowerCase().trim();
-  const to = t.match(/^(?:đến|tới)\s*(\d{1,2})\s*(?:giờ|h|g|:)?\s*([0-5]\d)?/u);
-  if (to) {
-    let end = +to[1] * 60 + +(to[2] || 0);
-    if (end <= start) end += 720; // bắt đầu 19h, "đến 9h" là 21h
-    return end > start && end <= 1440 ? end - start : 0;
-  }
-  return /^nửa (tiếng|giờ)$/u.test(t) ? 30 : durationOf(t);
-}
-
 export async function addPlan(p: {
   date: string;
   start_min: number;
@@ -219,6 +275,17 @@ export async function addPlan(p: {
     late.say('Ok, mình không thêm.');
     return { ok: false, reason: 'người dùng không chọn hoặc không đồng ý' };
   };
+  // không đặt lịch vào ngày đã qua (hôm nay thì được, kể cả giờ đã qua)
+  if (p.date < iso(new Date())) {
+    late.say(
+      'Ngày ' +
+        p.date.slice(8) +
+        '/' +
+        p.date.slice(5, 7) +
+        ' đã qua rồi nên mình không thêm. Bạn chọn ngày khác nhé.',
+    );
+    return { ok: false, reason: 'ngày đã qua' };
+  }
   let end = p.end_min;
   if (!end) {
     const a = await addChoice('“' + p.title + '” kéo dài bao lâu?', [
@@ -254,6 +321,10 @@ export async function addPlan(p: {
       if (!weeks) return cancel(a);
     }
     dates = repeatDates(p.date, p.repeat, weeks);
+    const nowD = new Date();
+    // "mỗi ngày 6h" nói lúc 14h: lần hôm nay đã qua, bắt đầu từ lần sau
+    if (dates.length > 1 && dates[0] === iso(nowD) && p.start_min <= nowD.getHours() * 60 + nowD.getMinutes())
+      dates = dates.slice(1);
     if (!dates.length) return cancel();
     p = { ...p, date: dates[0] }; // lần đầu rơi vào thứ được chọn đầu tiên
     again = '\nLặp ' + repeatText(p.repeat!) + ' trong ' + weeks + ' tuần (' + dates.length + ' lần)';

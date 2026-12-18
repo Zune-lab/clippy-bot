@@ -5,7 +5,8 @@ import { late } from '../core/late';
 import { CH } from '../character/sprites';
 import { cur } from '../character/render';
 import { addAsk, addChoice, addStep, online, setChips, updBadge } from './panel';
-import { addPlan, isAddPlan, parsePlan } from './add-plan';
+import { addPlan, isAddPlan, parsePlan, problemText } from './add-plan';
+import { isPlanDetail, planDetail } from './plan-find';
 import { isFreeTime, isSchedule, schedule } from './schedule';
 import { learnFind, learnTaught } from './learning/match';
 import { parseTeach, teachNow } from './learning/teach';
@@ -27,10 +28,10 @@ export async function local(s, nl?) {
     return late.say('Mình chưa sửa hay xóa lịch được. Bạn làm trong SGU Workspace nhé.');
   if (isAddPlan(q)) {
     const p = parsePlan(s);
-    if (p.start_min == null || !p.title)
-      return late.say('Mình cần ngày, giờ hợp lệ và tên việc. Ví dụ: thêm mai 7h thi lái xe.');
+    if (p.problem || p.start_min == null) return late.say(problemText(p.problem || 'time'));
     return addPlan({ ...p, start_min: p.start_min });
   }
+  if (isPlanDetail(q)) return planDetail(q);
   if (!nl) {
     const T = parseTeach(s);
     if (T) return teachNow(T);
@@ -123,7 +124,12 @@ export async function local(s, nl?) {
     st.done('Đã ghi nhớ');
     return late.say('Mình nhớ rồi: ' + f);
   }
-  if (/mấy giờ|bây giờ là|ngày mấy|thứ mấy/u.test(q)) {
+  // chỉ khi đang hỏi giờ/ngày hiện tại; "mấy giờ thi lái xe", "mấy giờ họp nhóm" là hỏi một việc, không phải đồng hồ
+  if (
+    /^(?:bây giờ|giờ|hiện tại|hôm nay|nay)?\s*(?:là\s*)?(?:mấy giờ|ngày mấy|thứ mấy)(?:\s+(?:rồi|vậy|thế|nhỉ|ạ|đấy|ta))*\s*[?!.]*$|bây giờ là/u.test(
+      q,
+    )
+  ) {
     const n = Date.now();
     return late.say('Bây giờ là ' + hm(n) + ', ' + fmt(n).split(',')[0] + ' ' + sh(n).split(' lúc')[0] + '.');
   }

@@ -59,6 +59,12 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
         if (!COL.test(k)) return { error: 'tên cột lọc không hợp lệ: ' + k };
         q += `&${k}=eq.${encodeURIComponent(String(v))}`;
       }
+      // khoảng ngày: between = { cột: [từ, đến] }
+      for (const [k, v] of Object.entries(a.between || {}) as [string, string[]][]) {
+        if (!COL.test(k) || !Array.isArray(v) || !dateOk(v[0]) || !dateOk(v[1]))
+          return { error: 'khoảng lọc không hợp lệ' };
+        q += `&${k}=gte.${v[0]}&${k}=lte.${v[1]}`;
+      }
       if (a.order && COL.test(String(a.order))) q += '&order=' + a.order;
       return await sguGet(q);
     }
@@ -76,6 +82,14 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
       // việc lặp: mỗi ngày một dòng, cùng series_id (như app lịch); tối đa 200 dòng
       const dates: string[] = Array.isArray(a.dates) && a.dates.length ? a.dates.slice(0, 200) : [a.date];
       if (!dates.every(dateOk)) return { error: 'có ngày lặp không hợp lệ' };
+      const t = new Date();
+      const today =
+        t.getFullYear() +
+        '-' +
+        String(t.getMonth() + 1).padStart(2, '0') +
+        '-' +
+        String(t.getDate()).padStart(2, '0');
+      if (dates.some((x: string) => x < today)) return { error: 'không thêm lịch vào ngày đã qua' };
       await sguAddPlan(
         dates.map((plan_date) => ({ plan_date, title, start_min: from, end_min: to, priority, color })),
         dates.length > 1,

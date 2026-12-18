@@ -3,27 +3,41 @@ import { p2 } from '../core/util';
 import { late } from '../core/late';
 import { addStep, setChips } from './panel';
 import { sguRead } from './sgu';
+import { fold, parseWhen } from './vi';
+import { hhmm } from './plan-find';
 
 const iso = (d: Date) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 const dm = (s: string) => s.slice(8, 10) + '/' + s.slice(5, 7);
 
+/* các hàm nhận câu gõ có dấu hoặc không dấu */
 export const isFreeTime = (q: string) =>
-  /(lúc|khi|giờ) nào.*rảnh|rảnh (lúc|khi|giờ)|mình rảnh|lịch (trống|rảnh)|giờ (trống|rảnh)/u.test(q);
+  /(luc|khi|gio) nao.*ranh|ranh (luc|khi|gio|khong)|minh ranh|lich (trong|ranh)|gio (trong|ranh)/.test(
+    fold(q),
+  );
 
 export const isSchedule = (q: string) =>
   isFreeTime(q) ||
-  /lịch thi|kỳ thi|bài tập|deadline|hạn nộp|\bmôn\b|học gì|khi nào.*học|đi học|buổi học|lịch học|thời khóa biểu|tkb|^(xem )?lịch(\s|$)|có gì|có việc|việc gì|còn gì|sắp tới/u.test(
-    q,
+  /lich thi|ky thi|bai tap|deadline|han nop|\bmon\b|hoc gi|khi nao.*hoc|di hoc|buoi hoc|lich hoc|thoi khoa bieu|tkb|^(xem )?lich(\s|$)|\bco gi\b|\bco viec\b|\bviec gi\b|\bcon gi\b|sap toi|\btiet gi\b|\bco tiet\b|hoc khong|\bthi gi\b|khi nao thi|may gio thi|\bco thi\b|\bthi khong\b/.test(
+    fold(q),
   );
 
-export async function schedule(q: string) {
+export async function schedule(raw: string) {
+  const q = ' ' + fold(raw) + ' ';
   const chips = () => setChips(['Hôm nay học gì', 'Mai học gì', 'Lịch thi', 'Bài tập sắp tới']);
-  if (/lịch thi|kỳ thi|thi gì|thi khi nào/u.test(q)) {
+  if (/lich thi|ky thi|thi gi|thi khi nao|khi nao thi|may gio thi|co thi|thi khong/.test(q)) {
     const st = addStep('Đọc lịch thi');
     const r = await sguRead('exams', {});
     if (r.error) return fail(st, r.error);
-    st.done(r.length ? r.length + ' kỳ thi' : 'Không có kỳ thi nào sắp tới');
+    const mine = await examPlans(); // việc có chữ "thi" mà người dùng tự thêm (thi lái xe…), không nằm trong lịch thi của trường
+    st.done(
+      r.length
+        ? r.length + ' kỳ thi' + (mine.length ? ', ' + mine.length + ' việc' : '')
+        : mine.length
+          ? mine.length + ' việc đã thêm'
+          : 'Không có kỳ thi nào sắp tới',
+    );
     chips();
+    const own = mine.length ? '\n\nViệc thi bạn đã thêm:\n' + mine.join('\n') : '';
     return late.say(
       r.length
         ? 'Lịch thi sắp tới:\n' +
@@ -37,12 +51,15 @@ export async function schedule(q: string) {
                   (x.time ? ' lúc ' + x.time : '') +
                   (x.room ? ', phòng ' + x.room : ''),
               )
-              .join('\n')
-        : 'Bạn chưa có kỳ thi nào sắp tới.',
+              .join('\n') +
+            own
+        : mine.length
+          ? 'Trường chưa có kỳ thi nào sắp tới.' + own
+          : 'Bạn chưa có kỳ thi nào sắp tới.',
       15000,
     );
   }
-  if (/bài tập|deadline|hạn nộp/u.test(q)) {
+  if (/bai tap|deadline|han nop|nop bai/.test(q)) {
     const st = addStep('Đọc bài tập');
     const r = await sguRead('tasks', { type: 'task' });
     if (r.error) return fail(st, r.error);
@@ -65,61 +82,41 @@ export async function schedule(q: string) {
     );
   }
   if (
-    /(gần nhất|tiếp theo|kế tiếp|sắp tới).*(môn|học|buổi)|(môn|học|buổi|lịch).*(gần nhất|tiếp theo|kế tiếp|sắp tới)|khi nào.*(học|có môn)/u.test(
+    /(gan nhat|tiep theo|ke tiep|sap toi).*(mon|hoc|buoi|tiet)|(mon|hoc|buoi|lich|tiet).*(gan nhat|tiep theo|ke tiep|sap toi)|(khi|hom|ngay) nao.*(hoc|co mon|co tiet)/.test(
       q,
     )
   ) {
     chips();
     return nextClass();
   }
-  const d = new Date();
-  let lab = 'hôm nay';
-  const w = q.match(/thứ\s*([2-7])|chủ nhật/u);
-  const on = q.match(/(\d{1,2})\/(\d{1,2})/);
-  if (on) {
-    d.setMonth(+on[2] - 1, +on[1]);
-    if (iso(d) < iso(new Date())) d.setFullYear(d.getFullYear() + 1);
-    lab = 'ngày đó';
-  } else if (/ngày kia|\bmốt\b/u.test(q)) {
-    d.setDate(d.getDate() + 2);
-    lab = 'ngày kia';
-  } else if (/tuần (sau|tới)/u.test(q) && !w) {
-    d.setDate(d.getDate() + 7 - ((d.getDay() + 6) % 7)); // thứ 2 tuần sau
-    lab = 'thứ 2 tuần sau';
-  } else if (/\bmai\b/u.test(q)) {
-    d.setDate(d.getDate() + 1);
-    lab = 'ngày mai';
-  } else if (w) {
-    d.setDate(d.getDate() + (((((w[1] ? +w[1] - 1 : 0) - d.getDay()) % 7) + 7) % 7));
-    lab = w[0];
-    if (/tuần (sau|tới)/u.test(q)) {
-      const t = new Date(); // thứ đó của TUẦN SAU: tính từ thứ 2 tuần sau
-      d.setTime(t.getTime());
-      d.setDate(t.getDate() + 7 - ((t.getDay() + 6) % 7) + (w[1] ? +w[1] - 2 : 6));
-      lab += ' tuần sau';
-    }
-  }
-  if (on && (d.getDate() !== +on[1] || d.getMonth() !== +on[2] - 1))
-    return late.say('Ngày ' + on[0] + ' không có trên lịch, bạn xem lại nhé.'); // 31/02
+  const when = parseWhen((re) => q.match(re));
+  const d = when.d,
+    lab = when.lab;
+  if (when.bad) return late.say('Ngày bạn nói không có trên lịch, bạn xem lại nhé.'); // 31/02
   if (isFreeTime(q)) {
     chips();
     return freeTime(d, lab);
   }
-  const days = /tuần/u.test(q) && !w ? 7 : 1;
+  const days = when.week || (/ tuan /.test(q) && !when.weekday) ? 7 : 1;
   const st = addStep('Đọc thời khóa biểu');
   const r = await sguRead('timetable', { date: iso(d), days });
   if (r.error) return fail(st, r.error);
   const n = r.reduce((s, x) => s + x.classes.length, 0);
-  st.done(n ? n + ' buổi' : 'Không có buổi nào');
+  // việc trong kế hoạch ngày: luôn kèm khi xem cả tuần; hỏi một ngày thì chỉ kèm khi không hỏi riêng về môn học
+  const wantPlans = days > 1 || !/\b(mon|hoc|tiet)\b/.test(q);
+  const plans: string[][] = wantPlans ? await Promise.all(r.map((x) => dayPlans(x.date))) : r.map(() => []);
+  const m = plans.reduce((s, l) => s + l.length, 0);
+  st.done(
+    n
+      ? n + ' buổi' + (m ? ', ' + m + ' việc' : '')
+      : m
+        ? 'Không có buổi học, ' + m + ' việc'
+        : 'Không có buổi nào',
+  );
   chips();
   if (days === 1) {
     const x = r[0];
-    // "mai có gì": kèm cả việc trong kế hoạch ngày (hỏi riêng về môn thì không cần)
-    let extra = '';
-    if (!/môn|học/u.test(q)) {
-      const list = await dayPlans(x.date);
-      if (list.length) extra = '\n\nViệc trong ngày:\n' + list.join('\n');
-    }
+    const extra = plans[0].length ? '\n\nViệc trong ngày:\n' + plans[0].join('\n') : '';
     return late.say(
       x.classes.length
         ? 'Bạn học ' + lab + ' (' + x.weekday + ' ' + dm(x.date) + ')\n\n' + cards(x.classes) + extra
@@ -127,7 +124,6 @@ export async function schedule(q: string) {
       15000,
     );
   }
-  const week = await Promise.all(r.map((x) => dayPlans(x.date)));
   return late.say(
     r
       .map(
@@ -136,8 +132,12 @@ export async function schedule(q: string) {
           ' ' +
           dm(x.date) +
           ': ' +
-          (x.classes.length ? x.classes.map((c) => c.name).join(', ') : 'trống') +
-          week[i].map((p) => '\n   ' + p).join(''),
+          (x.classes.length
+            ? x.classes.map((c) => c.name).join(', ')
+            : plans[i].length
+              ? 'không có môn'
+              : 'trống') +
+          plans[i].map((p) => '\n   ' + p).join(''),
       )
       .join('\n'),
     20000,
@@ -176,12 +176,31 @@ async function freeTime(d: Date, lab: string) {
     15000,
   );
 }
+/* việc đã thêm có chữ "thi" trong 90 ngày tới, để trả lời "mấy giờ thi lái xe" */
+async function examPlans(): Promise<string[]> {
+  const from = new Date(),
+    to = new Date();
+  to.setDate(to.getDate() + 90);
+  const r = await sguRead('query', {
+    table: 'daily_plans',
+    between: { plan_date: [iso(from), iso(to)] },
+    order: 'plan_date',
+    limit: 300,
+  });
+  if (!Array.isArray(r)) return [];
+  return r
+    .filter((p) => /(?<![a-z])thi(?![a-z])/.test(fold(String(p.title))))
+    .slice(0, 5)
+    .map(
+      (p) => dm(String(p.plan_date)) + ', ' + hhmm(p.start_min) + ' – ' + hhmm(p.end_min) + '  ' + p.title,
+    );
+}
 async function dayPlans(date: string): Promise<string[]> {
   const plans = await sguRead('query', { table: 'daily_plans', filters: { plan_date: date } });
   if (!Array.isArray(plans)) return [];
   return plans
     .sort((a, b) => a.start_min - b.start_min)
-    .map((p) => p2(Math.floor(p.start_min / 60)) + ':' + p2(p.start_min % 60) + '  ' + p.title);
+    .map((p) => hhmm(p.start_min) + ' – ' + hhmm(p.end_min) + '  ' + p.title);
 }
 /* buổi học gần nhất: hôm nay chỉ tính buổi chưa tan; đọc mỗi lần 14 ngày, tối đa 20 tuần */
 async function nextClass() {

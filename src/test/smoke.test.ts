@@ -205,7 +205,7 @@ test('ngày có môn vẫn hiện việc đã thêm; đang hỏi dở mà ra l�
   await say('mai có gì', 600);
   app.win.removeEventListener('clippy-sgu-q', answer);
   assert.match(logText(), /Mình bỏ việc đang thêm dở/);
-  assert.match(logText(), /Máy học[\s\S]*Việc trong ngày:\s*15:00 {2}đá banh/);
+  assert.match(logText(), /Máy học[\s\S]*Việc trong ngày:\s*15:00 – 16:00 {2}đá banh/);
 });
 
 test('gõ thay vì bấm ở bước hỏi và xác nhận', async () => {
@@ -249,6 +249,199 @@ test('việc lặp: đúng các thứ, cùng một lần ghi nhiều dòng', asy
     add.args.dates.every((d: string) =>
       [1, 3].includes(new Date(d + 'T12:00').getDay() - 0 === 0 ? 7 : new Date(d + 'T12:00').getDay()),
     ),
+  );
+});
+
+test('gõ không dấu và viết tắt vẫn hiểu: thêm lịch và hỏi lịch', async () => {
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    const r =
+      q.op === 'add_plan'
+        ? { ok: true }
+        : q.op === 'timetable'
+          ? [{ date: q.args.date, weekday: 'Thứ 2', classes: [] }]
+          : ([] as any);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('them toi mai 7h di choi quan trong mau do', 300);
+  await press('Thôi'); // hỏi thời lượng
+  const day = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return (
+      d.getFullYear() +
+      '-' +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      '-' +
+      String(d.getDate()).padStart(2, '0')
+    );
+  };
+  await say('mai co tiet gi khong', 400);
+  await say('mot hoc gi', 400);
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  const dates = asked.filter((a) => a.op === 'timetable').map((a) => a.args.date);
+  assert.ok(dates.includes(day(1)) && dates.includes(day(2)), dates.join());
+  assert.ok(!asked.some((a) => a.op === 'add_plan'));
+});
+
+test('không đặt lịch vào ngày đã qua', async () => {
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r: { ok: true } }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const dm = y.getDate() + '/' + (y.getMonth() + 1);
+  await say('thêm hôm qua 7h-8h họp quan trọng màu đỏ', 400);
+  assert.match(logText(), /đã qua rồi nên mình không thêm/);
+  await say('thêm ' + dm + ' 7h-8h họp quan trọng màu đỏ', 400);
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.ok(!asked.some((a) => a.op === 'add_plan'));
+  assert.ok(!document_has_confirm());
+});
+function document_has_confirm() {
+  return [...app.win.document.querySelectorAll('.ask button:not(:disabled)')].length > 0;
+}
+
+test('hỏi chi tiết một việc đã thêm, và xem tuần không báo trống khi có việc', async () => {
+  const day = new Date();
+  day.setDate(day.getDate() + 3);
+  const date =
+    day.getFullYear() +
+    '-' +
+    String(day.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(day.getDate()).padStart(2, '0');
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    const plan = {
+      plan_date: date,
+      title: 'đi chơi',
+      start_min: 870,
+      end_min: 1140,
+      priority: 'high',
+      color: '#E86C6C',
+    };
+    const r = q.op === 'timetable' ? [{ date, weekday: 'Thứ 3', classes: [] }] : [plan];
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('đưa chi tiết buổi đi chơi', 500);
+  await say('tuần sau có việc gì', 500);
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.match(logText(), /đi chơi\s*Thứ \d, \d\d\/\d\d, 14:30 – 19:00\s*Quan trọng · Đỏ/);
+  assert.match(logText(), /không có môn\s*14:30 – 19:00 {2}đi chơi/);
+  assert.match(logText(), /Không có buổi học, 1 việc/);
+});
+
+test('hiểu đúng giờ buổi, thời lượng và mức gấp khi thêm việc', async () => {
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    const r = q.op === 'add_plan' ? { ok: true } : q.op === 'timetable' ? [] : ([] as any);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  // "3h chiều mai" là 15:00 (không phải 3h sáng), "1,5 tiếng" là 90 phút, "gặp khách" không phải "gấp"
+  await say('thêm 3h chiều mai gặp khách 1,5 tiếng màu cam', 400);
+  assert.match(logText(), /Mức quan trọng\?/);
+  await press('Bình thường');
+  await wait(300);
+  assert.match(logText(), /gặp khách\s*\d\d\/\d\d, 15:00 – 16:30\s*Bình thường · \S+ Cam/);
+  await press('Thôi');
+  // "12h đêm" là 0h của ngày hôm sau
+  await say('thêm 12h đêm mai quan trọng màu đỏ ăn mừng 1 tiếng', 400);
+  await wait(300);
+  assert.match(logText(), /ăn mừng\s*\d\d\/\d\d, 00:00 – 01:00\s*Quan trọng · \S+ Đỏ/);
+  await press('Thôi');
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.ok(!asked.some((a) => a.op === 'add_plan'));
+});
+
+test('câu không phải thêm lịch thì không bị hiểu nhầm; báo đúng chỗ sai', async () => {
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r: [] }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('thêm mỗi tháng 6h họp', 300);
+  assert.match(logText(), /Mình chỉ lặp được/);
+  await say('thêm 31/02 8h thi', 300);
+  assert.match(logText(), /Ngày đó không có trên lịch/);
+  await say('thêm mai 25h họp', 300);
+  assert.match(logText(), /Giờ đó không hợp lệ/);
+  await say('thêm mai họp', 300);
+  assert.match(logText(), /Mình chưa thấy giờ/);
+  await say('thêm mai 7h', 300);
+  assert.match(logText(), /Việc này tên gì\?/);
+  // "đặt bàn", "có gió" không phải thêm lịch hay hỏi lịch học
+  const mark = logText().length; // log cộng dồn từ các test trước, chỉ xét phần mới
+  await say('đặt bàn nhà hàng mai 7h tối', 300);
+  assert.ok(!/Thêm vào SGU Workspace\?/.test(logText().slice(mark)));
+  await press('Bỏ qua');
+  await say('hôm nay có gió không', 300);
+  await press('Bỏ qua');
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  assert.ok(!asked.some((a) => a.op === 'add_plan' || a.op === 'timetable'), JSON.stringify(asked));
+});
+
+test('hỏi giờ thi thì kèm việc thi tự thêm; "hôm kia" là hai ngày trước', async () => {
+  const asked: any[] = [];
+  const day = new Date();
+  const date =
+    day.getFullYear() +
+    '-' +
+    String(day.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(day.getDate()).padStart(2, '0');
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    const r =
+      q.op === 'query'
+        ? [{ plan_date: date, title: 'thi lái xe', start_min: 420, end_min: 480 }]
+        : q.op === 'timetable'
+          ? [{ date: q.args.date, weekday: 'Thứ 2', classes: [] }]
+          : ([] as any);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('mấy giờ thi lái xe', 500);
+  assert.match(logText(), /Việc thi bạn đã thêm:\s*\d\d\/\d\d, 07:00 – 08:00\s*thi lái xe/);
+  await say('hôm kia học gì', 400);
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  const d = new Date();
+  d.setDate(d.getDate() - 2);
+  const want =
+    d.getFullYear() +
+    '-' +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(d.getDate()).padStart(2, '0');
+  assert.ok(
+    asked.some((a) => a.op === 'timetable' && a.args.date === want),
+    JSON.stringify(asked.filter((a) => a.op === 'timetable')),
   );
 });
 
