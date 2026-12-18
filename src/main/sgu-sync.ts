@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 // Phiên đăng nhập SGU Workspace và đọc dữ liệu (chỉ GET; tên file giữ từ bản đồng bộ cũ), bot chỉ ghi khi người dùng đồng ý thêm việc (sguAddPlan).
 // Tài khoản đọc từ <userData>/sgu.json: { "email": "...", "password": "..." }; lần chạy đầu mật khẩu được mã hóa lại.
 import { app, safeStorage } from 'electron';
@@ -95,16 +96,20 @@ export async function sguGet(p: string): Promise<any> {
 }
 
 // Thêm MỘT việc vào kế hoạch ngày; không sửa, không xóa
-export async function sguAddPlan(row: {
-  plan_date: string;
-  title: string;
-  start_min: number;
-  end_min: number;
-  priority: string;
-  color: string;
-}): Promise<void> {
+export async function sguAddPlan(
+  rows: {
+    plan_date: string;
+    title: string;
+    start_min: number;
+    end_min: number;
+    priority: string;
+    color: string;
+  }[],
+  series = false,
+): Promise<void> {
   const s = await login();
   if (!s) throw new Error('Chưa có tài khoản SGU: điền vào sgu.json (menu khay → Điền tài khoản SGU)');
-  const body = { ...row, user_id: s.user };
+  const series_id = series ? randomUUID() : undefined; // cần cột series_id (supabase/planner_repeat_setup.sql của app lịch)
+  const body = rows.map((r) => ({ ...r, user_id: s.user, ...(series_id ? { series_id } : {}) }));
   await call('/rest/v1/daily_plans', 'POST', body, s.token);
 }

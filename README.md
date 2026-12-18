@@ -49,6 +49,7 @@ Bấm vào nhân vật để mở khung chat.
 |---|---|
 | `mai học gì`, `thứ 5 học gì` | Đọc thời khóa biểu từ SGU Workspace |
 | `thêm mai 7h thi lái xe` | Hỏi lại rồi thêm vào kế hoạch ngày của SGU Workspace |
+| `thêm mỗi thứ 2 4 19h học tiếng anh trong 8 tuần` | Việc lặp lại (cần chạy `supabase/planner_repeat_setup.sql` của app lịch một lần) |
 | `lịch thi`, `bài tập sắp tới` | Đọc lịch thi, việc chưa xong |
 | `đổi sang mochi` | Đổi nhân vật |
 | `đổi tóc búi`, `đầu trọc` | Đổi kiểu đầu của Zune |

@@ -33,6 +33,17 @@ export const TOOLS = [
         start_min: { type: 'integer', description: 'Phút tính từ 0h, 7h = 420' },
         end_min: { type: 'integer' },
         title: STR,
+        repeat: {
+          type: 'string',
+          enum: ['daily', 'weekly'],
+          description: 'Chỉ điền khi người dùng muốn lặp lại',
+        },
+        weekdays: {
+          type: 'array',
+          items: { type: 'integer' },
+          description: 'T2=1 … CN=7 (khi lặp theo thứ)',
+        },
+        weeks: { type: 'integer', description: 'Số tuần lặp, tối đa 26' },
         priority: {
           type: 'string',
           enum: ['high', 'normal', 'low'],
@@ -178,7 +189,11 @@ export const isoLocal = () => {
 export async function runTool(n, a) {
   if (n === 'sgu_timetable') return sguRead('timetable', a);
   if (n === 'sgu_exams') return sguRead('exams', a);
-  if (n === 'sgu_add_plan') return addPlan(a);
+  if (n === 'sgu_add_plan')
+    return addPlan({
+      ...a,
+      repeat: a.repeat ? { mode: a.repeat, weekdays: a.weekdays || [], weeks: a.weeks } : undefined,
+    });
   if (n === 'sgu_tasks') return sguRead('tasks', a);
   if (n === 'sgu_query') return sguRead('query', a);
   if (n === 'remember') {

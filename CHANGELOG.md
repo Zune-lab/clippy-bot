@@ -296,3 +296,6 @@
 
 ### 2026-12-17
 67. **Thay đổi** (`src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/main/watch-script.ts`, `src/main/window.ts`, `src/test/smoke.test.ts`, `src/ui/css/motion.css`, +6 file khác): small logic update
+
+### 2026-12-18
+68. **Thay đổi** (`README.md`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/test/smoke.test.ts`, `src/ui/js/agent/add-plan.ts`, `src/ui/js/agent/tools.ts`): add repeat

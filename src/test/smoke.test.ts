@@ -228,6 +228,30 @@ test('gõ thay vì bấm ở bước hỏi và xác nhận', async () => {
   assert.strictEqual(added[0].args.end_min, 21 * 60);
 });
 
+test('việc lặp: đúng các thứ, cùng một lần ghi nhiều dòng', async () => {
+  const asked: any[] = [];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    const r = q.op === 'add_plan' ? { ok: true } : ([] as any);
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  await say('thêm mỗi thứ 2 4 19h-20h học tiếng anh trong 2 tuần quan trọng màu đỏ', 300);
+  assert.match(logText(), /Lặp mỗi thứ 2, thứ 4 trong 2 tuần \(4 lần\)/);
+  await press('Thêm');
+  app.win.removeEventListener('clippy-sgu-q', answer);
+  const add = asked.find((a) => a.op === 'add_plan');
+  assert.strictEqual(add.args.dates.length, 4);
+  assert.ok(
+    add.args.dates.every((d: string) =>
+      [1, 3].includes(new Date(d + 'T12:00').getDay() - 0 === 0 ? 7 : new Date(d + 'T12:00').getDay()),
+    ),
+  );
+});
+
 test('đổi nhân vật và mở bảng chủ đề không lỗi', async () => {
   await boot;
   $('pet').click();

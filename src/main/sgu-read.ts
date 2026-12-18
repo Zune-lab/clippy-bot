@@ -73,7 +73,13 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
       if (from < 0 || to <= from || to > 1440) return { error: 'giờ không hợp lệ' };
       const priority = ['high', 'normal', 'low'].includes(a.priority) ? a.priority : 'normal';
       const color = /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : '#6C9BFF';
-      await sguAddPlan({ plan_date: a.date, title, start_min: from, end_min: to, priority, color });
+      // việc lặp: mỗi ngày một dòng, cùng series_id (như app lịch); tối đa 200 dòng
+      const dates: string[] = Array.isArray(a.dates) && a.dates.length ? a.dates.slice(0, 200) : [a.date];
+      if (!dates.every(dateOk)) return { error: 'có ngày lặp không hợp lệ' };
+      await sguAddPlan(
+        dates.map((plan_date) => ({ plan_date, title, start_min: from, end_min: to, priority, color })),
+        dates.length > 1,
+      );
       return { ok: true };
     }
     return { error: 'op không hợp lệ' };

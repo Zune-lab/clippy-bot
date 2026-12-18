@@ -32,6 +32,25 @@ export const isAddPlan = (q: string) =>
   /^(thêm|tạo|đặt|lên lịch)\s/iu.test(q) && !/hẹn giờ|ghi chú|lệnh/iu.test(q);
 
 /* "thêm mai 7h thi lái xe" -> { date, start_min, title } */
+export type Repeat = { mode: 'daily' | 'weekly'; weekdays: number[]; weeks?: number };
+
+/* giống expandRepeatDates của app lịch: T2=1 … CN=7, tối đa 26 tuần và 200 dòng */
+export function repeatDates(start: string, r: Repeat, weeks: number) {
+  const [y, m, d] = start.split('-').map(Number);
+  const out: string[] = [];
+  const total = Math.min(Math.max(1, Math.floor(weeks) || 1), 26) * 7;
+  for (let i = 0; i < total && out.length < 200; i++) {
+    const x = new Date(y, m - 1, d + i);
+    const dow = x.getDay() === 0 ? 7 : x.getDay();
+    if (r.mode === 'daily' || r.weekdays.includes(dow)) out.push(iso(x));
+  }
+  return out;
+}
+const repeatText = (r: Repeat) =>
+  r.mode === 'daily'
+    ? 'mỗi ngày'
+    : 'mỗi ' + r.weekdays.map((w) => (w === 7 ? 'CN' : 'thứ ' + (w + 1))).join(', ');
+
 export function parsePlan(s: string, now = new Date()) {
   let t = ' ' + s.normalize('NFC').replace(/^(lên lịch|thêm|tạo|đặt)(\s+(lịch|việc|kế hoạch))?/iu, '') + ' ';
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -54,6 +73,22 @@ export function parsePlan(s: string, now = new Date()) {
   const priority = priorityOf(take(/(?<=\s)(không quan trọng( lắm)?|bình thường|quan trọng)(?=\s)/iu)?.[0]);
   const color = take(/(?<=\s)màu\s+(xanh lá|xanh ngọc|xanh dương|xanh|hồng|cam|tím|vàng|đỏ)(?=\s)/iu)?.[1];
   t = t.replace(/(\d{1,2})\s*(?:giờ|h)\s+rưỡi(?=\s)/giu, '$1h30');
+  // lặp lại: "mỗi ngày", "mỗi thứ 2 4 6", "hằng tuần"; số tuần: "trong 8 tuần", "2 tháng"
+  let repeat: Repeat | undefined;
+  const wk = take(
+    /(?<=\s)(?:mỗi|hằng|hàng)\s+(?:tuần\s+)?(?:vào\s+)?((?:thứ\s*[2-7]|chủ nhật)(?:\s*(?:,|và)?\s*(?:thứ\s*)?(?:[2-7]|chủ nhật))*)(?=\s)/iu,
+  );
+  if (wk)
+    repeat = {
+      mode: 'weekly',
+      weekdays: [
+        ...new Set([...wk[1].matchAll(/[2-7]|chủ nhật/giu)].map((x) => (/\d/.test(x[0]) ? +x[0] - 1 : 7))),
+      ],
+    };
+  else if (take(/(?<=\s)(?:mỗi|hằng|hàng)\s+ngày(?=\s)/iu)) repeat = { mode: 'daily', weekdays: [] };
+  else if (take(/(?<=\s)(?:mỗi|hằng|hàng)\s+tuần(?=\s)/iu)) repeat = { mode: 'weekly', weekdays: [] };
+  const span = take(/(?<=\s)(?:trong|suốt)\s+(\d{1,2})\s*(tuần|tháng)(?=\s)/iu);
+  if (repeat && span) repeat.weeks = Math.min(26, Math.round(+span[1] * (span[2] === 'tuần' ? 1 : 4.35)));
   // thời lượng: "trong 2 tiếng", "90 phút"; hoặc giờ kết thúc: "7h-9h", "7h đến 9h30"
   const dur = durationOf(
     take(/(?<=\s)(?:trong\s+)?\d+([.,]\d+)?\s*(tiếng(\s*rưỡi)?(\s*\d{1,2}\s*(phút|p)?)?|phút)(?=\s)/iu)?.[0],
@@ -84,7 +119,7 @@ export function parsePlan(s: string, now = new Date()) {
     else d.setDate(d.getDate() + ((wd - d.getDay() + 7) % 7));
   } else if (!take(/(?<=\s)hôm nay(?=\s)/iu) && nextWeek) d.setDate(d.getDate() + 7);
   // "thứ 5 7h" nói vào chiều thứ 5 là thứ 5 tuần tới
-  if (/(?<=\s)(thứ\s*[2-7]|chủ nhật)/iu.test(' ' + s) && !nextWeek && tm) {
+  if (!repeat && /(?<=\s)(thứ\s*[2-7]|chủ nhật)/iu.test(' ' + s) && !nextWeek && tm) {
     const at = new Date(d);
     at.setHours(+tm[1] + (/chiều|tối/iu.test(tm[3] || part) && +tm[1] < 12 ? 12 : 0), +(tm[2] || 0));
     if (at < now) d.setDate(d.getDate() + 7);
@@ -107,6 +142,10 @@ export function parsePlan(s: string, now = new Date()) {
     end_min,
     priority,
     color,
+    repeat:
+      repeat && repeat.mode === 'weekly' && !repeat.weekdays.length
+        ? { ...repeat, weekdays: [d.getDay() === 0 ? 7 : d.getDay()] } // "hằng tuần": đúng thứ của ngày bắt đầu
+        : repeat,
     title: t.replace(/\s+/g, ' ').trim().slice(0, 120),
   };
 }
@@ -169,6 +208,7 @@ export async function addPlan(p: {
   title: string;
   priority?: string;
   color?: string;
+  repeat?: Repeat;
 }) {
   const cancel = (typed?: unknown) => {
     const s = String(typed || '');
@@ -203,6 +243,21 @@ export async function addPlan(p: {
     color = colorOf(a == null ? '' : String(a));
     if (!color) return cancel(a);
   }
+  let dates = [p.date];
+  let again = '';
+  if (p.repeat) {
+    let weeks = p.repeat.weeks;
+    if (!weeks) {
+      const a = await addChoice('Lặp lại trong bao lâu?', ['2 tuần', '4 tuần', '8 tuần', '12 tuần', 'Thôi']);
+      const n = /(\d+)/.exec(String(a ?? ''));
+      weeks = n ? Math.min(26, Math.round(+n[1] * (/tháng/iu.test(String(a)) ? 4.35 : 1))) : 0;
+      if (!weeks) return cancel(a);
+    }
+    dates = repeatDates(p.date, p.repeat, weeks);
+    if (!dates.length) return cancel();
+    p = { ...p, date: dates[0] }; // lần đầu rơi vào thứ được chọn đầu tiên
+    again = '\nLặp ' + repeatText(p.repeat!) + ' trong ' + weeks + ' tuần (' + dates.length + ' lần)';
+  }
   const label = p.date.slice(8) + '/' + p.date.slice(5, 7) + ', ' + hhmm(p.start_min) + ' – ' + hhmm(end);
   const past = new Date(p.date + 'T' + hhmm(p.start_min)).getTime() < Date.now() ? '\n(Giờ này đã qua)' : '';
   const info = '\n' + PRIORITY[priority] + ' · ' + color[1];
@@ -213,19 +268,25 @@ export async function addPlan(p: {
     ? '\n\n⚠ Trùng lịch với:\n' + c.found.join('\n')
     : c.failed
       ? '\n\n(Chưa kiểm tra được trùng lịch)'
-      : '';
+      : dates.length > 1
+        ? '\n\n(Chỉ kiểm tra trùng lịch ở lần đầu)'
+        : '';
   const yes = c.found.length ? 'Vẫn thêm' : 'Thêm';
   let other = '';
-  const q = 'Thêm vào SGU Workspace?\n' + p.title + '\n' + label + info + info2 + past + warn;
+  const q = 'Thêm vào SGU Workspace?\n' + p.title + '\n' + label + again + info + info2 + past + warn;
   if (!(await addAsk(q, yes, 'Thôi', (v) => (other = v)))) return cancel(other);
   const st = addStep('Ghi vào SGU Workspace');
-  const r = await sguRead('add_plan', { ...p, end_min: end, priority, color: color[2] });
+  const r = await sguRead('add_plan', { ...p, dates, end_min: end, priority, color: color[2] });
   if (r.error) {
     st.fail(r.error);
     late.say('Mình chưa thêm được: ' + r.error);
     return r;
   }
   st.done('Đã thêm');
-  late.say('Đã thêm “' + p.title + '” lúc ' + label + '.');
+  late.say(
+    dates.length > 1
+      ? 'Đã thêm “' + p.title + '” ' + dates.length + ' lần, ' + hhmm(p.start_min) + ' – ' + hhmm(end) + '.'
+      : 'Đã thêm “' + p.title + '” lúc ' + label + '.',
+  );
   return { ok: true };
 }
