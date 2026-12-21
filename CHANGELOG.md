@@ -303,3 +303,4 @@
 
 ### 2026-12-21
 70. **Thay đổi** (`README.md`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/main/watch-script.ts`, `src/test/smoke.test.ts`, `src/ui/js/agent/add-plan.ts`, +4 file khác): i dont remember what i did
+71. **Thay đổi** (`src/main/ipc.ts`, `src/main/system.ts`, `src/main/tray.ts`, `src/preload.ts`, `src/test/due.test.ts`, `src/test/follow.test.ts`, +17 file khác): mass update

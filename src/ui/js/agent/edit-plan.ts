@@ -1,5 +1,6 @@
 /* Sửa hoặc xóa MỘT việc đã thêm trong kế hoạch ngày của SGU Workspace (bảng daily_plans). Luôn hỏi lại trước khi ghi.
    Môn học, lịch thi, bài tập là dữ liệu của trường: không sửa ở đây. Việc lặp lại chỉ đổi đúng lần được chọn. */
+import { gag } from '../pet/gag';
 import { late } from '../core/late';
 import { addAsk, addChoice, addStep } from './panel';
 import { sguRead } from './sgu';
@@ -116,7 +117,7 @@ export async function editPlan(raw: string) {
   }
   st.done(list.length + ' việc');
 
-  const none = () => late.say('Ok, mình giữ nguyên.');
+  const none = () => gag('nope');
   let plan = list[0];
   if (list.length > 1) {
     const shown = list.slice(0, 8);

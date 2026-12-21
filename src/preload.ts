@@ -4,7 +4,7 @@ const { ipcRenderer } = require('electron');
 // Trang gọi tắt bot / tắt máy qua sự kiện DOM (trang và preload tách biệt nên không gọi thẳng được)
 window.addEventListener('clippy-sys', (e) => {
   const w = String((e as CustomEvent).detail);
-  if (w === 'quit' || w === 'shutdown') ipcRenderer.send('sys', w);
+  if (['quit', 'shutdown', 'restart', 'sleep', 'hibernate', 'lock'].includes(w)) ipcRenderer.send('sys', w);
 });
 
 // Bot hỏi dữ liệu SGU Workspace: trang gửi câu hỏi, main trả lời

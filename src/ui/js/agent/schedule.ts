@@ -5,6 +5,7 @@ import { addStep, setChips } from './panel';
 import { sguRead } from './sgu';
 import { fold, parseWhen } from './vi';
 import { hhmm } from './plan-find';
+import { remember } from './follow';
 
 const iso = (d: Date) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 const dm = (s: string) => s.slice(8, 10) + '/' + s.slice(5, 7);
@@ -25,6 +26,7 @@ export async function schedule(raw: string) {
   const q = ' ' + fold(raw) + ' ';
   const chips = () => setChips(['Hôm nay học gì', 'Mai học gì', 'Lịch thi', 'Bài tập sắp tới']);
   if (/lich thi|ky thi|thi gi|thi khi nao|khi nao thi|may gio thi|co thi|thi khong/.test(q)) {
+    remember('');
     const st = addStep('Đọc lịch thi');
     const r = await sguRead('exams', {});
     if (r.error) return fail(st, r.error);
@@ -60,6 +62,7 @@ export async function schedule(raw: string) {
     );
   }
   if (/bai tap|deadline|han nop|nop bai/.test(q)) {
+    remember('');
     const st = addStep('Đọc bài tập');
     const r = await sguRead('tasks', { type: 'task' });
     if (r.error) return fail(st, r.error);
@@ -93,6 +96,7 @@ export async function schedule(raw: string) {
   const d = when.d,
     lab = when.lab;
   if (when.bad) return late.say('Ngày bạn nói không có trên lịch, bạn xem lại nhé.'); // 31/02
+  remember(isFreeTime(q) ? 'minh ranh luc nao' : 'hoc gi');
   if (isFreeTime(q)) {
     chips();
     return freeTime(d, lab);

@@ -4,7 +4,7 @@ import { spawn } from 'child_process';
 import { state } from './state';
 import { fromWin, raiseSoon } from './window';
 import { buildMenu } from './tray';
-import { shutdownPC } from './system';
+import { powerPC, isPower } from './system';
 import { wallpaperDataUrl } from './wallpaper';
 import { resolve } from '../open-list'; // chỉ mở những thứ có trong danh sách này; trang không truyền được đường dẫn hay lệnh tùy ý
 import { reuseTab } from './browser-tab';
@@ -31,14 +31,14 @@ export function registerIpc(): void {
     raiseSoon(); // đóng khung chat xong là nhân vật phải còn đó, không được biến mất rồi mới hiện lại
   });
 
-  // Lệnh tắt từ khung chat (đã hỏi lại "tắt bot hay tắt máy" bên trang): chỉ nhận từ cửa sổ của mình, chỉ 2 giá trị
+  // Lệnh tắt từ khung chat (đã hỏi lại "tắt bot hay tắt máy" bên trang): chỉ nhận từ cửa sổ của mình, chỉ các giá trị biết trước
   ipcMain.on('sys', (e, what: unknown) => {
     if (!fromWin(e)) return;
     if (what === 'quit') {
       app.quit();
       return;
     }
-    if (what === 'shutdown') shutdownPC();
+    if (isPower(what)) powerPC(what);
   });
 
   ipcMain.on('open', (e, what: unknown) => {

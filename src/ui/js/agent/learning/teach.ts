@@ -67,6 +67,7 @@ const cmdLike = (b) => {
   const q = b.toLowerCase().trim();
   return (
     late.isOff(q) ||
+    late.powerOf(q) ||
     /^(?:xem\s+)?(?:lịch|việc)(?:\s|$)|có gì|có việc|việc gì|còn gì|sắp tới|học gì|lịch thi|bài tập|học được gì|mấy giờ|bây giờ là|ngày mấy|thứ mấy/u.test(
       q,
     )

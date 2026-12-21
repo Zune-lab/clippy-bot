@@ -1,4 +1,5 @@
 /* Bộ não offline: hiểu lệnh khi không bật AI */
+import { gag, randomGag } from '../pet/gag';
 import { fmt, hm, ls, sh, sleep } from '../core/util';
 import { chat, learnSave, pet, store } from '../core/state';
 import { late } from '../core/late';
@@ -13,6 +14,8 @@ import { learnFind, learnTaught } from './learning/match';
 import { parseTeach, teachNow } from './learning/teach';
 import { keyAnswer } from './learning/shortcuts';
 import { learnUse } from './learning/use';
+import { followUp } from './follow';
+import { suggest } from './learning/suggest';
 export async function local(s, nl?) {
   const q = s.toLowerCase().trim();
   let m;
@@ -22,7 +25,9 @@ export async function local(s, nl?) {
     return st;
   };
   if (nl) {
-    if (late.isOff(s)) return late.offFlow();
+    if (late.isOff(s)) return late.offFlow(s);
+    const pw = late.powerOf(s);
+    if (pw) return late.powerFlow(pw);
     if (late.avaCmd(s) || late.extraCmd(s)) return;
   }
   if (isAddPlan(q)) {
@@ -33,6 +38,8 @@ export async function local(s, nl?) {
   if (isEditPlan(q)) return editPlan(s);
   if (isPlanDetail(q)) return planDetail(q);
   if (!nl) {
+    const next = followUp(s);
+    if (next) return schedule(next);
     const T = parseTeach(s);
     if (T) return teachNow(T);
     if (/^(?:học|dạy)\s+(?:lệnh|câu|cụm|phím|bạn|mày|em|mochi|bot)(?:\s|$)/iu.test(q))
@@ -75,7 +82,7 @@ export async function local(s, nl?) {
   if (/^(hi|hello|hey|alo|chào|xin chào|yo)(\s|$|[!.,?])/u.test(q)) {
     pet.waveUntil = Date.now() + 2000;
     setChips(['Hôm nay học gì', 'Mai học gì', 'Lịch thi']);
-    return late.say('Chào! Mình đọc được thời khóa biểu, lịch thi và bài tập của bạn. Cứ hỏi nhé.');
+    return gag('hello');
   }
   if (/^(thử|dùng|bật)\s*(lại\s*)?ai(\s*lại)?$|^ai\s*lại$/u.test(q)) {
     chat.aiDown = 0;
@@ -97,12 +104,11 @@ export async function local(s, nl?) {
         ', trợ lý sống trên màn hình. Hỏi “mai học gì”, “thứ 5 học gì”, “lịch thi”, “bài tập sắp tới”. Câu nào mình chưa biết thì bạn dạy một lần là mình nhớ.',
     );
   }
-  if (/^(tạm biệt|bye|goodbye|ngủ ngon|chào nhé)/u.test(q))
-    return late.say('Tạm biệt nhé. Có việc gì cứ gọi mình.');
-  if (/khỏe không|khoẻ không|thế nào rồi|dạo này sao/u.test(q)) return late.say('Mình ổn, sẵn sàng đây.');
+  if (/^(tạm biệt|bye|goodbye|ngủ ngon|chào nhé)/u.test(q)) return gag('hello');
+  if (/khỏe không|khoẻ không|thế nào rồi|dạo này sao/u.test(q)) return gag('flex');
   if (/cảm ơn|cám ơn|thanks|thank/u.test(q)) {
     pet.cheerUntil = Date.now() + 1500;
-    return late.say('Không có gì. Cần gì cứ giao mình.');
+    return gag('love');
   }
   if (/nhớ gì|biết gì về mình|ghi nhớ gì/u.test(q)) {
     const st = await step('Đọc trí nhớ');
@@ -122,7 +128,7 @@ export async function local(s, nl?) {
       ls.set('clippy-facts', store.facts);
     }
     st.done('Đã ghi nhớ');
-    return late.say('Mình nhớ rồi: ' + f);
+    return gag('bonk');
   }
   // chỉ khi đang hỏi giờ/ngày hiện tại; "mấy giờ thi lái xe", "mấy giờ họp nhóm" là hỏi một việc, không phải đồng hồ
   if (
@@ -133,6 +139,7 @@ export async function local(s, nl?) {
     const n = Date.now();
     return late.say('Bây giờ là ' + hm(n) + ', ' + fmt(n).split(',')[0] + ' ' + sh(n).split(' lúc')[0] + '.');
   }
+  if (/^(làm trò|diễn|quậy)( đi)?$/u.test(q)) return randomGag();
   if (isSchedule(q)) return schedule(q);
   if (nl) {
     setChips(['Hôm nay học gì', 'Lịch thi']);
@@ -140,14 +147,18 @@ export async function local(s, nl?) {
   }
   const L = learnFind(s);
   if (L && L.score >= 0.5) return learnUse(s, L, true);
-  const opt = ['Bỏ qua'];
+  const sug = suggest(s);
+  const opt = sug ? [sug, 'Bỏ qua'] : ['Bỏ qua'];
   const st = await step('Tìm trong những gì đã học');
   st.fail('Chưa gặp câu này');
   const a = await addChoice(
-    'Mình chưa biết trả lời “' + s + '”. Bạn gõ câu trả lời để dạy mình, hoặc chọn:',
+    sug
+      ? 'Ý bạn là “' + sug + '”? Bấm để mình làm và nhớ luôn, hoặc gõ câu trả lời để dạy mình.'
+      : 'Mình chưa biết trả lời “' + s + '”. Bạn gõ câu trả lời để dạy mình, hoặc chọn:',
     opt,
   );
-  if (a == null || a === 'Bỏ qua') return late.say('Ok, mình bỏ qua.');
+  if (a == null || a === 'Bỏ qua') return gag('nope');
+  if (a === sug) return learnTaught(s, '= ' + sug);
   // đang chờ dạy mà người dùng ra lệnh khác thì làm lệnh đó, không học nó làm câu trả lời
   const b = String(a).toLowerCase().trim();
   if (isAddPlan(b) || isSchedule(b) || /học được gì|quên.*đã học/u.test(b)) return local(String(a));

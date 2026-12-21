@@ -20,6 +20,7 @@ import './agent/providers/claude';
 import './agent/providers/gemini';
 import './agent/ai-call';
 import './commands/off';
+import './pet/remind';
 import './commands/avatar';
 import './commands/calc';
 import './commands/extra';

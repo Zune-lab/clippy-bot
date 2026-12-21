@@ -1,4 +1,5 @@
 /* Thêm việc vào kế hoạch ngày của SGU Workspace (bảng daily_plans). Luôn hỏi lại trước khi ghi. */
+import { gag } from '../pet/gag';
 import { p2 } from '../core/util';
 import { dowOf, fold, iso, norm, parseWhen } from './vi';
 import { late } from '../core/late';
@@ -273,7 +274,7 @@ export async function addPlan(p: {
       late.say('Mình bỏ việc đang thêm dở, làm câu mới nhé.');
       return late.local(s);
     }
-    late.say('Ok, mình không thêm.');
+    gag('nope');
     return { ok: false, reason: 'người dùng không chọn hoặc không đồng ý' };
   };
   // không đặt lịch vào ngày đã qua (hôm nay thì được, kể cả giờ đã qua)

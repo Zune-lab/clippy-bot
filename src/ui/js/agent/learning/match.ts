@@ -1,20 +1,13 @@
 /* Tự học trên máy: nhớ ví dụ, so khớp theo ký tự và từ, sửa khi bị chê */
+import { gag } from '../../pet/gag';
 import { sleep } from '../../core/util';
 import { learnSave, store } from '../../core/state';
 import { late } from '../../core/late';
+import { plain } from '../../core/text';
 import { addChoice, addStep, updBadge } from '../panel';
 /* ---- on-device learning: remembers examples, matches by similarity, learns from corrections ---- */
-const lnorm = (t) =>
-  t
-    .toLowerCase()
-    .replace(/đ/g, 'd')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9 ]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 function lfeat(t) {
-  const n = lnorm(t),
+  const n = plain(t),
     f = new Map(),
     add = (k) => f.set(k, (f.get(k) || 0) + 1),
     g = ' ' + n + ' ';
@@ -42,7 +35,7 @@ const LSTOP = new Set(
   ),
 );
 const lwords = (t) =>
-  lnorm(t)
+  plain(t)
     .split(' ')
     .filter((w) => w && !LSTOP.has(w));
 /* so khớp theo ký tự VÀ theo từ: trùng ký tự mà không chung từ nội dung nào thì bị hạ điểm, đỡ trả lời nhầm */
@@ -65,9 +58,9 @@ export function learnFind(t) {
   return best;
 }
 export function learnAdd(t, o) {
-  const n = lnorm(t);
+  const n = plain(t);
   if (!n) return;
-  let ex = store.learned.find((e) => lnorm(e.text) === n);
+  let ex = store.learned.find((e) => plain(e.text) === n);
   if (!ex) {
     ex = { text: t.slice(0, 120), replies: [], n: 0 };
     store.learned.push(ex);
@@ -108,7 +101,7 @@ export async function learnTaught(t, a) {
   }
   learnAdd(t, { reply: a.slice(0, 200) });
   st.done('Đã học “' + t + '”');
-  late.say('Mình nhớ rồi. Lần sau bạn nói câu giống vậy, mình sẽ trả lời thế này.');
+  gag('bonk');
 }
 export async function learnTeach(t) {
   const a = await addChoice(
@@ -117,6 +110,6 @@ export async function learnTeach(t) {
       '” thế nào? Gõ câu trả lời, hoặc gõ “= lệnh” (ví dụ “= hôm nay có gì”) để dạy mình hiểu nó là một lệnh.',
     ['Bỏ qua'],
   );
-  if (a == null || a === 'Bỏ qua') return late.say('Ok, mình bỏ qua.');
+  if (a == null || a === 'Bỏ qua') return gag('nope');
   return learnTaught(t, a);
 }

@@ -6,7 +6,7 @@ import { addSay, addYou, aiUp, online, openCmd, setStatus, updBadge, updSend } f
 import { local } from '../agent/local';
 import { prov } from '../agent/providers/config';
 import { aiAgent, kindOf } from '../agent/ai-call';
-import { isOff, offFlow } from './off';
+import { isOff, offFlow, powerOf, powerFlow } from './off';
 import { avaCmd } from './avatar';
 import { extraCmd } from './extra';
 export async function go(v) {
@@ -29,8 +29,16 @@ export async function go(v) {
     );
   }
   try {
-    if (!avaCmd(v) && !extraCmd(v))
-      await (isOff(v) ? offFlow() : useAI ? aiAgent(v, chat.ctl.signal) : local(v));
+    if (!avaCmd(v) && !extraCmd(v)) {
+      const power = powerOf(v);
+      await (isOff(v)
+        ? offFlow(v)
+        : power
+          ? powerFlow(power)
+          : useAI
+            ? aiAgent(v, chat.ctl.signal)
+            : local(v));
+    }
   } catch (e) {
     $('log')
       .querySelectorAll('.step:not(.ok):not(.bad)')

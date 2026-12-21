@@ -140,7 +140,7 @@ export function buildMenu(): void {
       },
       { label: 'Tạo lối tắt ngoài Desktop', click: makeDesktopShortcut },
       { type: 'separator' },
-      { label: 'Hủy tắt máy (nếu vừa ra lệnh)', click: cancelShutdown },
+      { label: 'Hủy tắt máy / khởi động lại', click: cancelShutdown },
       { label: 'Thoát   (Ctrl+Alt+Q)', click: () => app.quit() },
     ]),
   );
