@@ -17,6 +17,8 @@ Một nhân vật pixel sống ngay trên màn hình máy tính. Hỏi một câ
 ## Tính năng
 
 - **Đọc dữ liệu SGU Workspace:** thời khóa biểu, lịch thi, bài tập và hạn nộp (cần file `sgu.json` trong thư mục dữ liệu của bot)
+- **Tự nhắc:** báo trước 15 phút khi sắp tới giờ học hoặc việc trong kế hoạch ngày
+- **Đoán ý:** gõ sai hoặc viết tắt thì gợi ý lệnh gần nhất
 - **Lệnh nhanh không cần AI:** hẹn giờ, pomodoro, ghi chú, tính toán, mở web và ứng dụng
 - **Giao diện liquid glass:** nút nảy kiểu lò xo, gợn sóng khi bấm, vệt sáng theo chuột
 - **Thú cưng trên màn hình:** đi dạo, chớp mắt (Mochi có dáng đi và chạy như mèo), nhìn theo chuột, ngủ gật, thu nhỏ khi có cửa sổ phóng to
@@ -57,6 +59,12 @@ Bấm vào nhân vật để mở khung chat.
 | `ghi chú mua pin`, `xem ghi chú` | Ghi chú nhanh |
 | `2+3*4` | Tính toán |
 | `mở youtube`, `tìm mèo trên google` | Mở web hoặc ứng dụng |
+| `khóa máy`, `sleep`, `ngủ đông` | Khóa máy, hoặc hỏi lại rồi cho máy ngủ |
+| `tắt máy`, `khởi động lại máy` | Hỏi lại rồi thực hiện sau 10 giây |
+| `tắt bot` | Tắt app |
+| `còn thứ 5?` (sau khi hỏi lịch) | Hỏi nối cho ngày khác |
+| `làm trò` | Diễn một trò ngớ ngẩn (lúc rảnh bot cũng tự diễn) |
+| `đừng quậy`, `quậy tiếp` | Tắt hoặc bật phần tự diễn lúc rảnh (vẫn nhắc lịch) |
 | `/help` | Danh sách lệnh gõ tắt, gõ `/` để xem gợi ý |
 | `tắt bot` | Hỏi lại rồi thoát hoặc tắt máy |
 

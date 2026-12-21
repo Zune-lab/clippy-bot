@@ -1,8 +1,10 @@
 /* Trò ngớ ngẩn thay cho câu xã giao: nhân vật diễn, kèm một đạo cụ pixel bay lên.
    Dùng translate/rotate/scale riêng để không đè lên transform lật hướng của nhân vật */
-import { $, el } from '../core/util';
+import { $, el, ls } from '../core/util';
+import { plain } from '../core/text';
 import { late } from '../core/late';
 import { A, cmd, pet } from '../core/state';
+import { climbing } from './climb';
 
 // mỗi hàng là một dòng điểm ảnh; "." là trong suốt
 const PAL: Record<string, string> = { k: '#2e1a24', r: '#ff5d73', y: '#ffd84d', b: '#6ec6ff', w: '#fff' };
@@ -103,7 +105,7 @@ Object.assign(GAGS, {
       { rotate: '0deg' },
       { rotate: '-12deg', scale: '1.1 1.2', offset: 0.5 },
       { rotate: '-16deg', scale: '1.15 1.25', offset: 0.65 },
-      { translate: '-45px 0', rotate: '25deg', scale: '1.3 .6', offset: 0.75 },
+      { translate: '0 -14px', rotate: '18deg', scale: '1.3 .6', offset: 0.75 },
       { translate: '0 0' },
     ],
   },
@@ -157,12 +159,22 @@ Object.assign(GAGS, {
   },
 } satisfies Record<string, Gag>);
 
+const FOOT = new Set(['hello', 'flex', 'bonk', 'sneeze']);
+
 export function gag(name: string, idle = false) {
   const g = GAGS[name];
   // tự diễn lúc rảnh thì chỉ hiện bong bóng trên đầu, không ghi vào khung chat
   if (!idle || cmd.hidden) late.say(g.yell ?? g.face, 2500);
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  $('flip').animate?.(g.move, { duration: g.ms, easing: 'ease-in-out' });
+  // đang trèo hay núp thì không lộn nhào, kẻo trật khỏi mép cửa sổ
+  if (climbing() || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const flip = $('flip');
+  // trò co giãn lấy bàn chân làm tâm, để nhân vật không lún xuống dưới màn hình
+  const frames = FOOT.has(name) ? g.move.map((k) => ({ ...k, transformOrigin: '50% 100%' })) : g.move;
+  const move = flip.animate?.(frames, { duration: g.ms, easing: 'ease-in-out' });
+  if (move) {
+    flip.classList.add('gagging'); // giấu bóng để nó khỏi lộn theo
+    move.onfinish = move.oncancel = () => flip.classList.remove('gagging');
+  }
   const p = el('i');
   p.style.cssText = 'position:absolute;top:-20px;right:-20px;pointer-events:none';
   p.innerHTML = propSvg(g.prop);
@@ -178,11 +190,23 @@ export const randomGag = (idle = false) => {
   gag(names[Math.floor(Math.random() * names.length)], idle);
 };
 
+// "đừng quậy" thì thôi tự diễn (nhớ cả sau khi mở lại), "quậy tiếp" thì diễn lại. Nhắc lịch vẫn chạy
+export function quietCmd(text: string) {
+  const q = plain(text);
+  const off = /^(dung quay|thoi quay|ngoi yen|im di)( nua| di| nha| nhe)*$/.test(q);
+  if (!off && !/^(quay tiep|quay lai|cho quay)( di| nha| nhe)*$/.test(q)) return false;
+  ls.set('clippy-quiet', off);
+  late.say(off ? '🤐' : '😈', 2500);
+  return true;
+}
+
 // lâu lâu tự diễn (45 đến 150 giây), chỉ khi đang đứng yên, thức và khung chat đóng
 function idleLoop() {
   setTimeout(
     () => {
       const busy =
+        ls.get('clippy-quiet', false) ||
+        climbing() ||
         document.hidden ||
         !cmd.hidden ||
         Math.abs(pet.vx) > 2 ||

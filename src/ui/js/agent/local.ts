@@ -1,5 +1,5 @@
 /* Bộ não offline: hiểu lệnh khi không bật AI */
-import { gag, randomGag } from '../pet/gag';
+import { gag, randomGag, quietCmd } from '../pet/gag';
 import { fmt, hm, ls, sh, sleep } from '../core/util';
 import { chat, learnSave, pet, store } from '../core/state';
 import { late } from '../core/late';
@@ -139,6 +139,7 @@ export async function local(s, nl?) {
     const n = Date.now();
     return late.say('Bây giờ là ' + hm(n) + ', ' + fmt(n).split(',')[0] + ' ' + sh(n).split(' lúc')[0] + '.');
   }
+  if (quietCmd(q)) return;
   if (/^(làm trò|diễn|quậy)( đi)?$/u.test(q)) return randomGag();
   if (isSchedule(q)) return schedule(q);
   if (nl) {

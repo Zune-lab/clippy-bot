@@ -1,5 +1,6 @@
 /* Lệnh nhanh: /lệnh, hẹn giờ, pomodoro, ghi chú, tính toán, mở web/ứng dụng. Chạy cả khi không có AI.
    extraCmd(câu) trả về true nếu đã xử lý. */
+import { gag } from '../pet/gag';
 import { $, el, ls } from '../core/util';
 import { pet } from '../core/state';
 import { late } from '../core/late';
@@ -43,6 +44,7 @@ function startTimer(min, label, then?) {
     id: setTimeout(() => {
       timer = null;
       pet.cheerUntil = Date.now() + 4000;
+      gag('love', true); // ăn mừng hết giờ
       late.say('Hết giờ: ' + label + '!', 15000);
       if (then) then();
     }, min * 6e4),

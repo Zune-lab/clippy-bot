@@ -4,6 +4,7 @@
 .actor{position:absolute;bottom:0;left:0;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .flip{position:relative}
 .flip::after{content:"";position:absolute;left:18%;right:18%;bottom:-3px;height:9px;border-radius:50%;background:rgba(24,10,16,.22);z-index:-1}
+.flip.gagging::after{display:none}
 .actor canvas{display:block;image-rendering:pixelated;transform-origin:50% 100%}
 .actor.walk canvas{animation:bob .5s steps(2) infinite alternate}
 .actor.think canvas{transform:rotate(-9deg)}

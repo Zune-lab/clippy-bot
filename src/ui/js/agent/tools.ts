@@ -1,4 +1,5 @@
 /* Công cụ cho AI gọi (TOOLS) và hàm chạy công cụ */
+import { gag } from '../pet/gag';
 import { fmt, ls, p2, uid } from '../core/util';
 import { pet, store } from '../core/state';
 import { late } from '../core/late';
@@ -225,6 +226,7 @@ export async function runTool(n, a) {
     const label = String(a.label || 'Hẹn giờ ' + m + ' phút').slice(0, 80);
     setTimeout(() => {
       pet.cheerUntil = Date.now() + 4000;
+      gag('love', true); // ăn mừng hết giờ
       late.say('Hết giờ: ' + label + '!', 15000);
     }, m * 6e4);
     return { ok: true, label, minutes: m, note: 'Hẹn giờ chỉ chạy khi app còn mở.' };
