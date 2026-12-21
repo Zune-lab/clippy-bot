@@ -12,7 +12,7 @@
 
 </div>
 
-Một nhân vật pixel sống ngay trên màn hình máy tính. Hỏi một câu bình thường như `mai học gì`, bot đọc thời khóa biểu thật từ SGU Workspace và trả lời (bot không có lịch riêng; chỉ ghi khi bạn đồng ý thêm việc).
+Một nhân vật pixel sống ngay trên màn hình máy tính. Hỏi một câu bình thường như `mai học gì`, bot đọc thời khóa biểu thật từ SGU Workspace và trả lời (bot không có lịch riêng; chỉ ghi vào kế hoạch ngày khi bạn đồng ý thêm, sửa hoặc xóa một việc).
 
 ## Tính năng
 
@@ -104,7 +104,7 @@ Ultron vẽ bằng hình khối trong `tools/gen-ultron.js` (sprite 40 x 64). S�
 
 ## Giới hạn và lộ trình
 
-- Bot chỉ đọc SGU Workspace, không tạo hay sửa lịch
+- Bot chỉ đọc SGU Workspace. Nó chỉ ghi vào kế hoạch ngày (`daily_plans`) khi bạn bấm đồng ý thêm, sửa hoặc xóa MỘT việc; không đụng tới môn học, lịch thi, bài tập, và không sửa hay xóa việc đã qua
 - Chưa phát hành bộ cài `.exe`
 
 Xem [lịch sử thay đổi](CHANGELOG.md).

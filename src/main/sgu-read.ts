@@ -1,6 +1,6 @@
-// Bot đọc dữ liệu của SGU Workspace (chỉ đọc). Chạy ở main process vì mật khẩu và phiên đăng nhập nằm ở đây.
+// Bot đọc dữ liệu của SGU Workspace; chỉ ghi kế hoạch ngày (thêm, sửa, xóa từng việc) sau khi người dùng bấm đồng ý. Chạy ở main process vì mật khẩu và phiên đăng nhập nằm ở đây.
 import { exams, timetable } from './sgu-read-core';
-import { sguAddPlan, sguGet } from './sgu-sync';
+import { sguAddPlan, sguDeletePlan, sguGet, sguUpdatePlan } from './sgu-sync';
 
 const TABLES = ['subjects', 'subject_details', 'exams', 'daily_plans', 'user_settings']; // không có bảng push/token
 const COL = /^[a-z_]+$/;
@@ -9,6 +9,7 @@ const iso = (d: Date) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 const dateOk = (s: unknown) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const idOk = (s: unknown) => typeof s === 'string' && /^[0-9A-Za-z_-]{1,64}$/.test(s);
 
 export async function sguRead(op: string, a: any = {}): Promise<unknown> {
   try {
@@ -95,6 +96,41 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
         dates.length > 1,
       );
       return { ok: true };
+    }
+    if (op === 'update_plan' || op === 'delete_plan') {
+      if (!idOk(a.id)) return { error: 'thiếu mã việc' };
+      // đọc lại việc từ máy chủ: chỉ sửa/xóa việc có thật và chưa qua ngày (không tin ngày do giao diện gửi)
+      const cur = (
+        await sguGet(`/rest/v1/daily_plans?select=plan_date&id=eq.${encodeURIComponent(a.id)}`)
+      )[0];
+      if (!cur) return { error: 'không tìm thấy việc này (có thể đã bị xóa)' };
+      if (cur.plan_date < iso(now)) return { error: 'không sửa hay xóa việc đã qua' };
+      if (op === 'delete_plan') {
+        const n = await sguDeletePlan(a.id);
+        return n === 1 ? { ok: true } : { error: 'không xóa được việc này' };
+      }
+      const patch: Record<string, unknown> = {};
+      if (a.title !== undefined) {
+        const title = String(a.title).trim().slice(0, 120);
+        if (!title) return { error: 'tên việc trống' };
+        patch.title = title;
+      }
+      if (a.start_min !== undefined || a.end_min !== undefined) {
+        const from = Number(a.start_min),
+          to = Number(a.end_min);
+        if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to <= from || to > 1440)
+          return { error: 'giờ không hợp lệ' };
+        patch.start_min = from;
+        patch.end_min = to;
+      }
+      if (a.date !== undefined) {
+        if (!dateOk(a.date)) return { error: 'ngày không hợp lệ' };
+        if (a.date < iso(now)) return { error: 'không chuyển việc sang ngày đã qua' };
+        patch.plan_date = a.date;
+      }
+      if (!Object.keys(patch).length) return { error: 'không có gì để sửa' };
+      const n = await sguUpdatePlan(a.id, patch);
+      return n === 1 ? { ok: true } : { error: 'không sửa được việc này' };
     }
     return { error: 'op không hợp lệ' };
   } catch (e) {

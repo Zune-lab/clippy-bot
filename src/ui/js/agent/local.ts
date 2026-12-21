@@ -7,6 +7,7 @@ import { cur } from '../character/render';
 import { addAsk, addChoice, addStep, online, setChips, updBadge } from './panel';
 import { addPlan, isAddPlan, parsePlan, problemText } from './add-plan';
 import { isPlanDetail, planDetail } from './plan-find';
+import { editPlan, isEditPlan } from './edit-plan';
 import { isFreeTime, isSchedule, schedule } from './schedule';
 import { learnFind, learnTaught } from './learning/match';
 import { parseTeach, teachNow } from './learning/teach';
@@ -24,13 +25,12 @@ export async function local(s, nl?) {
     if (late.isOff(s)) return late.offFlow();
     if (late.avaCmd(s) || late.extraCmd(s)) return;
   }
-  if (/^(xóa|xoá|hủy|huỷ|sửa|dời)\s+(lịch|việc|kế hoạch)/u.test(q))
-    return late.say('Mình chưa sửa hay xóa lịch được. Bạn làm trong SGU Workspace nhé.');
   if (isAddPlan(q)) {
     const p = parsePlan(s);
     if (p.problem || p.start_min == null) return late.say(problemText(p.problem || 'time'));
     return addPlan({ ...p, start_min: p.start_min });
   }
+  if (isEditPlan(q)) return editPlan(s);
   if (isPlanDetail(q)) return planDetail(q);
   if (!nl) {
     const T = parseTeach(s);

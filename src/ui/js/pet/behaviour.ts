@@ -65,8 +65,8 @@ function animOn() {
 let mx = -1e4,
   my = -1e4,
   moved = 0;
-const NEAR = 60,
-  HOLD = 4000; // chuột nằm yên quá 4 giây thì đi tiếp, không thì nhân vật kẹt cạnh con trỏ mãi
+const NEAR = 20, // chỉ đứng lại khi con trỏ gần như đang chạm vào nhân vật; 60px thì làm việc gần đáy màn hình là nhân vật đứng im mãi
+  HOLD = 1500; // chuột nằm yên quá 1,5 giây thì đi tiếp, không thì nhân vật kẹt cạnh con trỏ mãi
 function near() {
   if (Date.now() - moved > HOLD) return false;
   const r = A.getBoundingClientRect();

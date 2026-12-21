@@ -235,7 +235,7 @@ export function answerMinutes(a: string, start: number) {
 }
 
 /* lịch học và việc đã có đè lên khoảng [from, to); chạm mép (hết 9h, bắt đầu 9h) không tính là trùng */
-async function clashes(date: string, from: number, to: number) {
+export async function clashes(date: string, from: number, to: number, skipId?: string) {
   const found: string[] = [];
   const add = (a: number, b: number, name: string) => {
     if (a < to && b > from) found.push(name + ' (' + hhmm(a) + ' – ' + hhmm(b) + ')');
@@ -248,7 +248,8 @@ async function clashes(date: string, from: number, to: number) {
     const m = [...String(c.time).matchAll(/(\d{1,2})[:h](\d{2})/g)].map((x) => +x[1] * 60 + +x[2]);
     if (m.length > 1) add(m[0], m[m.length - 1], c.name);
   }
-  if (Array.isArray(plans)) for (const p of plans) add(p.start_min, p.end_min, p.title);
+  if (Array.isArray(plans))
+    for (const p of plans) if (!skipId || p.id !== skipId) add(p.start_min, p.end_min, p.title);
   const exams = await sguRead('exams', {});
   if (Array.isArray(exams))
     for (const x of exams)

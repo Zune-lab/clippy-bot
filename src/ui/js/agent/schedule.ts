@@ -124,24 +124,38 @@ export async function schedule(raw: string) {
       15000,
     );
   }
-  return late.say(
-    r
-      .map(
-        (x, i) =>
-          x.weekday +
-          ' ' +
-          dm(x.date) +
-          ': ' +
-          (x.classes.length
-            ? x.classes.map((c) => c.name).join(', ')
-            : plans[i].length
-              ? 'không có môn'
-              : 'trống') +
-          plans[i].map((p) => '\n   ' + p).join(''),
-      )
-      .join('\n'),
-    20000,
-  );
+  return late.say(weekText(r, plans), 20000);
+}
+const MAX_PER_DAY = 4; // quá số này thì gộp "… và N việc nữa" để khung chat không dài ra
+
+/* xem cả tuần: ngày có môn/việc thì có tiêu đề + gạch đầu dòng, các ngày trống gộp thành một dòng cuối */
+function weekText(r: any[], plans: string[][]) {
+  const blocks: string[] = [];
+  const empty: number[] = [];
+  r.forEach((x, i) => {
+    const items: string[] = [...x.classes.map((c: any) => c.name), ...plans[i]];
+    if (!items.length) return void empty.push(i);
+    const head = x.weekday + ' ' + dm(x.date);
+    const shown = items.slice(0, MAX_PER_DAY).map((t) => '• ' + t);
+    if (items.length > MAX_PER_DAY) shown.push('… và ' + (items.length - MAX_PER_DAY) + ' mục nữa');
+    blocks.push(head + ' (' + items.length + ')\n' + shown.join('\n'));
+  });
+  if (empty.length) {
+    const runs: number[][] = [];
+    for (const i of empty) {
+      const last = runs[runs.length - 1];
+      if (last && i === last[last.length - 1] + 1) last.push(i);
+      else runs.push([i]);
+    }
+    const lab = (i: number) => r[i].weekday + ' ' + dm(r[i].date);
+    blocks.push(
+      'Trống: ' +
+        runs
+          .map((g) => (g.length > 2 ? lab(g[0]) + ' → ' + lab(g[g.length - 1]) : g.map(lab).join(', ')))
+          .join('; '),
+    );
+  }
+  return blocks.join('\n\n');
 }
 /* giờ trống 07:00 – 22:00, trừ giờ học và việc trong kế hoạch ngày; chỉ kể khoảng từ 30 phút */
 async function freeTime(d: Date, lab: string) {

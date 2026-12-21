@@ -300,3 +300,6 @@
 ### 2026-12-18
 68. **Thay đổi** (`README.md`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/test/smoke.test.ts`, `src/ui/js/agent/add-plan.ts`, `src/ui/js/agent/tools.ts`): add repeat
 69. **Thêm** (`src/main/sgu-read.ts`, `src/test/smoke.test.ts`, `src/ui/js/agent/add-plan.ts`, `src/ui/js/agent/local.ts`, `src/ui/js/agent/plan-find.ts`, `src/ui/js/agent/schedule.ts`, +1 file khác): hiểu tiếng Việt không dấu, hỏi chi tiết việc đã thêm, sửa lỗi hiểu giờ/thời lượng/lặp. - Gõ có dấu hoặc không dấu: thêm lịch, hỏi lịch, hỏi lịch thi - Hỏi chi tiết việc đã thêm (plan-find), việc thi tự thêm hiện trong lịch thi - Sửa: 3h chiều mai, 12h đêm, 1,5 tiếng, gặp khách không phải gấp - Sửa: hôm kia, mấy giờ <việc> không bị trả lời giờ hiện tại, có gió/còn giấy không phải hỏi lịch - Báo đúng lỗi: ngày không có thật, giờ không hợp lệ, thiếu giờ/tên, kiểu lặp không hỗ trợ - Lặp mỗi ngày bỏ lần hôm nay đã qua giờ - Thêm test cho các trường hợp trên
+
+### 2026-12-21
+70. **Thay đổi** (`README.md`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/main/watch-script.ts`, `src/test/smoke.test.ts`, `src/ui/js/agent/add-plan.ts`, +4 file khác): i dont remember what i did

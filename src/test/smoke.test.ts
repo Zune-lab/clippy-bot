@@ -342,7 +342,7 @@ test('hỏi chi tiết một việc đã thêm, và xem tuần không báo trố
   await say('tuần sau có việc gì', 500);
   app.win.removeEventListener('clippy-sgu-q', answer);
   assert.match(logText(), /đi chơi\s*Thứ \d, \d\d\/\d\d, 14:30 – 19:00\s*Quan trọng · Đỏ/);
-  assert.match(logText(), /không có môn\s*14:30 – 19:00 {2}đi chơi/);
+  assert.match(logText(), /Thứ 3 \d\d\/\d\d \(1\)\s*• 14:30 – 19:00 {2}đi chơi/);
   assert.match(logText(), /Không có buổi học, 1 việc/);
 });
 
@@ -521,4 +521,77 @@ test('lệnh tìm bỏ chữ thừa và nói rõ đang tìm gì', async () => {
   assert.deepStrictEqual(opened, ['search:youtube:lixu_rio']);
   assert.match(logText(), /Đang tìm “lixu_rio” trên YouTube\./);
   app.win.document.body.classList.remove('electron');
+});
+
+/* giả lập SGU có hai việc vào ngày mai; ghi lại các lệnh ghi (update_plan / delete_plan) */
+function fakeSgu(asked: any[]) {
+  const t = new Date();
+  t.setDate(t.getDate() + 1);
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  const tomorrow = t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate());
+  const plans = [
+    { id: 'p1', plan_date: tomorrow, title: 'đi chơi', start_min: 870, end_min: 1140 },
+    { id: 'p2', plan_date: tomorrow, title: 'họp nhóm', start_min: 480, end_min: 540, series_id: 's1' },
+  ];
+  const answer = (e: any) => {
+    const q = JSON.parse(e.detail);
+    asked.push(q);
+    const r =
+      q.op === 'update_plan' || q.op === 'delete_plan'
+        ? { ok: true }
+        : q.op === 'timetable'
+          ? [{ date: tomorrow, weekday: 'Thứ 3', classes: [] }]
+          : q.op === 'query'
+            ? plans
+            : [];
+    app.win.dispatchEvent(
+      new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
+    );
+  };
+  app.win.addEventListener('clippy-sgu-q', answer);
+  return () => app.win.removeEventListener('clippy-sgu-q', answer);
+}
+
+test('sửa việc: chọn việc, đổi giờ, hỏi lại rồi mới ghi', async () => {
+  await boot;
+  const asked: any[] = [];
+  const stop = fakeSgu(asked);
+  await say('cần chỉnh sửa ngày mai', 500);
+  assert.match(logText(), /muốn sửa việc nào/);
+  await press('14:30 – 19:00  đi chơi');
+  await press('Đổi giờ');
+  await say('16h-18h', 500);
+  assert.ok(!asked.some((a) => a.op === 'update_plan'), 'chưa bấm Sửa thì chưa ghi');
+  assert.match(logText(), /Giờ: 14:30 – 19:00 → 16:00 – 18:00/);
+  await press('Sửa');
+  stop();
+  const w = asked.find((a) => a.op === 'update_plan');
+  assert.deepStrictEqual(w.args, { id: 'p1', start_min: 960, end_min: 1080 });
+  assert.match(logText(), /Đã sửa “đi chơi”/);
+});
+
+test('xóa việc theo tên: hỏi lại, bấm Thôi thì không xóa, bấm Xóa thì xóa đúng việc', async () => {
+  await boot;
+  const asked: any[] = [];
+  const stop = fakeSgu(asked);
+  await say('xóa việc họp nhóm mai', 500);
+  assert.match(logText(), /Xóa khỏi SGU Workspace\?\s*Thứ \d \d\d\/\d\d, 08:00 – 09:00 {2}họp nhóm/);
+  assert.match(logText(), /Việc lặp lại: chỉ đổi lần này/);
+  await press('Thôi');
+  assert.ok(!asked.some((a) => a.op === 'delete_plan'));
+  await say('xóa việc họp nhóm mai', 500);
+  await press('Xóa');
+  stop();
+  assert.deepStrictEqual(asked.find((a) => a.op === 'delete_plan').args, { id: 'p2' });
+  assert.match(logText(), /Đã xóa “họp nhóm”/);
+});
+
+test('câu thêm việc có chữ "đổi" vẫn là thêm, không bị coi là sửa', async () => {
+  await boot;
+  const asked: any[] = [];
+  const stop = fakeSgu(asked);
+  await say('thêm mai 7h đổi tiền', 400);
+  stop();
+  assert.ok(!asked.some((a) => a.op === 'update_plan' || a.op === 'delete_plan'));
+  assert.match(logText(), /Mức quan trọng|kéo dài bao lâu/);
 });

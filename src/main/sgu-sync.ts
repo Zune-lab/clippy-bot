@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-// Phiên đăng nhập SGU Workspace và đọc dữ liệu (chỉ GET; tên file giữ từ bản đồng bộ cũ), bot chỉ ghi khi người dùng đồng ý thêm việc (sguAddPlan).
+// Phiên đăng nhập SGU Workspace và đọc dữ liệu (tên file giữ từ bản đồng bộ cũ). Bot chỉ ghi vào kế hoạch ngày (daily_plans) khi người dùng đồng ý:
+// thêm (sguAddPlan), sửa một việc (sguUpdatePlan), xóa một việc (sguDeletePlan). Không ghi bảng nào khác.
 // Tài khoản đọc từ <userData>/sgu.json: { "email": "...", "password": "..." }; lần chạy đầu mật khẩu được mã hóa lại.
 import { app, safeStorage } from 'electron';
 import * as fs from 'fs';
@@ -95,7 +96,7 @@ export async function sguGet(p: string): Promise<any> {
   }
 }
 
-// Thêm MỘT việc vào kế hoạch ngày; không sửa, không xóa
+// Thêm việc vào kế hoạch ngày
 export async function sguAddPlan(
   rows: {
     plan_date: string;
@@ -112,4 +113,22 @@ export async function sguAddPlan(
   const series_id = series ? randomUUID() : undefined; // cần cột series_id (supabase/planner_repeat_setup.sql của app lịch)
   const body = rows.map((r) => ({ ...r, user_id: s.user, ...(series_id ? { series_id } : {}) }));
   await call('/rest/v1/daily_plans', 'POST', body, s.token);
+}
+
+// Sửa / xóa ĐÚNG MỘT việc của chính tài khoản đang đăng nhập (lọc cả id lẫn user_id); trả về số dòng bị đổi để người gọi kiểm tra
+const rowPath = (id: string, user: string) =>
+  '/rest/v1/daily_plans?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + encodeURIComponent(user);
+
+export async function sguUpdatePlan(id: string, patch: Record<string, unknown>): Promise<number> {
+  const s = await login();
+  if (!s) throw new Error('Chưa có tài khoản SGU: điền vào sgu.json (menu khay → Điền tài khoản SGU)');
+  const rows = await call(rowPath(id, s.user), 'PATCH', patch, s.token);
+  return Array.isArray(rows) ? rows.length : 0;
+}
+
+export async function sguDeletePlan(id: string): Promise<number> {
+  const s = await login();
+  if (!s) throw new Error('Chưa có tài khoản SGU: điền vào sgu.json (menu khay → Điền tài khoản SGU)');
+  const rows = await call(rowPath(id, s.user), 'DELETE', undefined, s.token);
+  return Array.isArray(rows) ? rows.length : 0;
 }
