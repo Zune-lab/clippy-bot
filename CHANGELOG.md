@@ -309,3 +309,4 @@
 
 ### 2026-12-22
 74. **Sửa** (`src/test/smoke.test.ts`): test việc lặp phụ thuộc giờ chạy
+75. **Thay đổi** (`package.json`): 1.0.2
