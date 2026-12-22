@@ -239,12 +239,15 @@ test('việc lặp: đúng các thứ, cùng một lần ghi nhiều dòng', asy
     );
   };
   app.win.addEventListener('clippy-sgu-q', answer);
+  // chạy vào thứ 2 hoặc thứ 4 sau 19h thì lần hôm nay đã qua, nên còn ít hơn một lần
+  const now = new Date();
+  const count = [1, 3].includes(now.getDay()) && now.getHours() >= 19 ? 3 : 4;
   await say('thêm mỗi thứ 2 4 19h-20h học tiếng anh trong 2 tuần quan trọng màu đỏ', 300);
-  assert.match(logText(), /Lặp mỗi thứ 2, thứ 4 trong 2 tuần \(4 lần\)/);
+  assert.ok(logText().includes(`Lặp mỗi thứ 2, thứ 4 trong 2 tuần (${count} lần)`));
   await press('Thêm');
   app.win.removeEventListener('clippy-sgu-q', answer);
   const add = asked.find((a) => a.op === 'add_plan');
-  assert.strictEqual(add.args.dates.length, 4);
+  assert.strictEqual(add.args.dates.length, count);
   assert.ok(
     add.args.dates.every((d: string) =>
       [1, 3].includes(new Date(d + 'T12:00').getDay() - 0 === 0 ? 7 : new Date(d + 'T12:00').getDay()),

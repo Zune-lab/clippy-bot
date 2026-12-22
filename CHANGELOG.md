@@ -306,3 +306,6 @@
 71. **Thay đổi** (`src/main/ipc.ts`, `src/main/system.ts`, `src/main/tray.ts`, `src/preload.ts`, `src/test/due.test.ts`, `src/test/follow.test.ts`, +17 file khác): mass update
 72. **Thay đổi** (`README.md`, `src/ui/css/pet.css`, `src/ui/js/agent/local.ts`, `src/ui/js/agent/tools.ts`, `src/ui/js/commands/extra.ts`, `src/ui/js/pet/gag.ts`): mass fix
 73. **Thay đổi** (`package.json`): 1.0.1
+
+### 2026-12-22
+74. **Sửa** (`src/test/smoke.test.ts`): test việc lặp phụ thuộc giờ chạy
