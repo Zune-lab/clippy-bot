@@ -210,7 +210,7 @@ function idleLoop() {
         document.hidden ||
         !cmd.hidden ||
         Math.abs(pet.vx) > 2 ||
-        /\b(sleep|walk|think|tap)\b/.test(A.className);
+        /\b(walk|think|tap)\b/.test(A.className);
       if (!busy) randomGag(true);
       idleLoop();
     },

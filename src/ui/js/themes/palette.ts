@@ -1,8 +1,6 @@
 /* Bảng màu cơ bản và các chủ đề gốc (PRESETS) */
 import { ls } from '../core/util';
 /* ---- bảng màu chủ đề (cảnh nền đã bỏ, chỉ còn dùng để lấy màu) ---- */
-const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 /* ---- themes: Dune by hand, others derived from one hue; avatar outfit and UI follow ---- */
 export const themeState = { theme: ls.get('clippy-theme', { id: 'goc' }), wallImg: null };
 if (themeState.theme.id === 'goc') themeState.theme.id = 'goc';

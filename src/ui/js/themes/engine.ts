@@ -35,48 +35,6 @@ function filmChar(F) {
   }
   return o;
 }
-const DUNE = {
-  sky: ['#04040d', '#080818', '#10102e', '#1d1642', '#3a1f4e', '#6e2f55', '#b4455a', '#e2774a', '#f4ad66'],
-  dust: ['#6a4a9a', '#8a5aa8', '#c27ab0', '#e8b0c8'],
-  dunes: [
-    ['#5a2c4c', '#2e1a3e', '#8a4a62'],
-    ['#b25a45', '#5e2b3a', '#e08a5a'],
-    ['#d98a52', '#8a4638', '#f5b873'],
-  ],
-  ground: ['#f6c07c', '#dd9558', '#f2b878', '#c97a48'],
-  spark: ['#ffd27a', '#ff9f4a'],
-  rocks: ['#a76a58', '#6a3640', '#4a2530'],
-  worm: true,
-};
-function themeData() {
-  if (themeState.theme.id === 'goc') return DUNE;
-  const h = themeState.theme.hue,
-    f = themeState.theme.sf,
-    H = (o, sa, l) => hsl(h + o, sa * f, l);
-  return {
-    sky: [
-      H(0, 60, 3),
-      H(0, 55, 6),
-      H(0, 50, 11),
-      H(4, 45, 19),
-      H(8, 48, 29),
-      H(12, 55, 41),
-      H(16, 65, 53),
-      H(20, 75, 62),
-      H(24, 80, 70),
-    ],
-    dust: [H(-20, 45, 45), H(0, 45, 52), H(25, 50, 62), H(40, 55, 78)],
-    dunes: [
-      [H(10, 32, 28), H(10, 38, 15), H(10, 38, 40)],
-      [H(14, 42, 43), H(12, 44, 25), H(16, 52, 58)],
-      [H(16, 50, 56), H(14, 46, 35), H(20, 62, 70)],
-    ],
-    ground: [H(20, 62, 70), H(16, 52, 59), H(20, 55, 66), H(12, 48, 48)],
-    spark: [H(24, 90, 72), H(16, 95, 62)],
-    rocks: [H(10, 25, 44), H(10, 30, 26), H(10, 32, 17)],
-    worm: false,
-  };
-}
 function outfit() {
   /* robe, stillsuit and boots colours derived from the theme hue */
   const h = themeState.theme.hue,

@@ -18,7 +18,6 @@ import { followUp } from './follow';
 import { suggest } from './learning/suggest';
 export async function local(s, nl?) {
   const q = s.toLowerCase().trim();
-  let m;
   const step = async (l, ms = 260) => {
     const st = addStep(l);
     await sleep(ms);

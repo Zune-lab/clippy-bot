@@ -28,7 +28,6 @@
         [3, 7],
       ],
       i,
-      r,
       x;
     for (i = 0; i < rows.length; i++)
       for (x = rows[i][0]; x <= rows[i][1]; x++) L.set(left ? x : mir(x), y0 + i, 'b');

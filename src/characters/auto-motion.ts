@@ -111,8 +111,7 @@
       var nod = typing && f & 2 ? 1 : 0;
       var L = walking && f === 1 ? -1 : 0;
       var R = walking && f === 3 ? -1 : 0;
-      var fy = ft - 1,
-        fh = I.bot - ft + 2;
+      var fy = ft - 1;
       var seg = function (sx, sy, sw, sh, dy) {
         if (sw > 0 && sh > 0) q.drawImage(CLIPPY.base, sx, sy, sw, sh, sx, sy + dy, sw, sh);
       };

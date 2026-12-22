@@ -1,6 +1,6 @@
 /* Gọi AI bền: hết giờ thì ngắt, thử lại, đổi mô hình, đổi nhà cung cấp; vòng lặp agent */
 import { $, ls } from '../core/util';
-import { chat, pet, store } from '../core/state';
+import { chat, store } from '../core/state';
 import { late } from '../core/late';
 import { CH } from '../character/sprites';
 import { cur } from '../character/render';

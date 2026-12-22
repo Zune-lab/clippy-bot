@@ -310,3 +310,4 @@
 ### 2026-12-22
 74. **Sửa** (`src/test/smoke.test.ts`): test việc lặp phụ thuộc giờ chạy
 75. **Thay đổi** (`package.json`): 1.0.2
+76. **Dọn code** (`src/characters/auto-motion.ts`, `src/characters/mochi-pose.ts`, `src/ui/js/agent/ai-call.ts`, `src/ui/js/agent/local.ts`, `src/ui/js/pet/gag.ts`, `src/ui/js/pet/remind.ts`, +2 file khác): dọn code thừa, đệm dữ liệu nhắc lịch, sửa trò tự diễn
