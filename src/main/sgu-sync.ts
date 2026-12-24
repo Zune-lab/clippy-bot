@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 // Phiên đăng nhập SGU Workspace và đọc dữ liệu (tên file giữ từ bản đồng bộ cũ). Bot chỉ ghi vào kế hoạch ngày (daily_plans) khi người dùng đồng ý:
 // thêm (sguAddPlan), sửa một việc (sguUpdatePlan), xóa một việc (sguDeletePlan). Không ghi bảng nào khác.
 // Tài khoản đọc từ <userData>/sgu.json: { "email": "...", "password": "..." }; lần chạy đầu mật khẩu được mã hóa lại.
@@ -62,7 +61,8 @@ async function call(url: string, method: string, body?: unknown, token?: string)
   });
   if (r.status === 401) session = null; // hết phiên: lượt sau đăng nhập lại
   if (!r.ok) throw new Error(method + ' ' + r.status + ' ' + (await r.text()).slice(0, 200));
-  return r.status === 204 ? null : r.json();
+  const text = await r.text(); // ghi bằng RPC hoặc return=minimal thì thân rỗng
+  return text ? JSON.parse(text) : null;
 }
 
 async function login() {
@@ -96,39 +96,41 @@ export async function sguGet(p: string): Promise<any> {
   }
 }
 
-// Thêm việc vào kế hoạch ngày
-export async function sguAddPlan(
-  rows: {
-    plan_date: string;
-    title: string;
-    start_min: number;
-    end_min: number;
-    priority: string;
-    color: string;
-  }[],
-  series = false,
+async function authed() {
+  const s = await login();
+  if (!s) throw new Error('Chưa có tài khoản SGU: điền vào sgu.json (menu khay → Điền tài khoản SGU)');
+  return s;
+}
+
+// Đọc kế hoạch ngày qua planner_plans() của app lịch: gồm cả các ngày "bung" ra từ việc lặp (bảng plan_series)
+export async function sguPlans(range: object, query: string): Promise<any[]> {
+  const s = await authed();
+  return call('/rest/v1/rpc/planner_plans?' + query, 'POST', range, s.token);
+}
+
+type PlanRow = { title: string; start_min: number; end_min: number; priority: string; color: string };
+
+// Thêm một việc đơn
+export async function sguAddPlan(row: PlanRow & { plan_date: string }): Promise<void> {
+  const s = await authed();
+  await call('/rest/v1/daily_plans', 'POST', { ...row, user_id: s.user }, s.token);
+}
+
+// Thêm việc lặp: đúng 1 dòng plan_series, giống app lịch
+export async function sguAddSeries(
+  row: PlanRow & { start_date: string; end_date: string; repeat_rule: string; skip_dates: string[] },
 ): Promise<void> {
-  const s = await login();
-  if (!s) throw new Error('Chưa có tài khoản SGU: điền vào sgu.json (menu khay → Điền tài khoản SGU)');
-  const series_id = series ? randomUUID() : undefined; // cần cột series_id (supabase/planner_repeat_setup.sql của app lịch)
-  const body = rows.map((r) => ({ ...r, user_id: s.user, ...(series_id ? { series_id } : {}) }));
-  await call('/rest/v1/daily_plans', 'POST', body, s.token);
+  const s = await authed();
+  await call('/rest/v1/plan_series', 'POST', { ...row, user_id: s.user }, s.token);
 }
 
-// Sửa / xóa ĐÚNG MỘT việc của chính tài khoản đang đăng nhập (lọc cả id lẫn user_id); trả về số dòng bị đổi để người gọi kiểm tra
-const rowPath = (id: string, user: string) =>
-  '/rest/v1/daily_plans?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + encodeURIComponent(user);
-
-export async function sguUpdatePlan(id: string, patch: Record<string, unknown>): Promise<number> {
-  const s = await login();
-  if (!s) throw new Error('Chưa có tài khoản SGU: điền vào sgu.json (menu khay → Điền tài khoản SGU)');
-  const rows = await call(rowPath(id, s.user), 'PATCH', patch, s.token);
-  return Array.isArray(rows) ? rows.length : 0;
+// Sửa / xóa đúng một lần của việc (kể cả ngày bung ra từ chuỗi lặp); hàm trong database lo phần còn lại
+export async function sguUpdatePlan(id: string, patch: Record<string, unknown>): Promise<void> {
+  const s = await authed();
+  await call('/rest/v1/rpc/planner_plan_update', 'POST', { p_id: id, p_patch: patch }, s.token);
 }
 
-export async function sguDeletePlan(id: string): Promise<number> {
-  const s = await login();
-  if (!s) throw new Error('Chưa có tài khoản SGU: điền vào sgu.json (menu khay → Điền tài khoản SGU)');
-  const rows = await call(rowPath(id, s.user), 'DELETE', undefined, s.token);
-  return Array.isArray(rows) ? rows.length : 0;
+export async function sguDeletePlan(id: string): Promise<void> {
+  const s = await authed();
+  await call('/rest/v1/rpc/planner_plan_delete', 'POST', { p_id: id }, s.token);
 }

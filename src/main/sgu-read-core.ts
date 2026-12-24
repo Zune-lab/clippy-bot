@@ -119,3 +119,23 @@ export function exams(rows: Exam[], todayIso: string, upcomingOnly: boolean) {
       room: r.room || undefined,
     }));
 }
+
+// Danh sách ngày lặp -> 1 dòng plan_series của app lịch (T2=1 ... CN=7; ngày khớp luật mà không có trong danh sách thì bỏ qua)
+export function toSeries(dates: string[]) {
+  const sorted = [...dates].sort();
+  const isoDow = (d: Date) => ((d.getDay() + 6) % 7) + 1;
+  const dows = [...new Set(sorted.map((s) => isoDow(localDate(s))))].sort();
+  const start_date = sorted[0],
+    end_date = sorted[sorted.length - 1];
+  const skip_dates: string[] = [];
+  for (const d = localDate(start_date); iso(d) < end_date; d.setDate(d.getDate() + 1))
+    if (dows.includes(isoDow(d)) && !sorted.includes(iso(d))) skip_dates.push(iso(d));
+  const repeat_rule = dows.length === 7 ? 'daily' : 'weekly:' + dows.join(',');
+  return { start_date, end_date, repeat_rule, skip_dates };
+}
+
+// Khoảng ngày cần "bung" việc lặp cho planner_plans(), suy từ bộ lọc plan_date
+export function planRange(filters: any = {}, between: any = {}) {
+  const [from, to] = between.plan_date || [filters.plan_date, filters.plan_date];
+  return from && to ? { p_from: String(from), p_to: String(to) } : {};
+}

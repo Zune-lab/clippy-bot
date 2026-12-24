@@ -51,7 +51,7 @@ Bấm vào nhân vật để mở khung chat.
 |---|---|
 | `mai học gì`, `thứ 5 học gì` | Đọc thời khóa biểu từ SGU Workspace |
 | `thêm mai 7h thi lái xe` | Hỏi lại rồi thêm vào kế hoạch ngày của SGU Workspace |
-| `thêm mỗi thứ 2 4 19h học tiếng anh trong 8 tuần` | Việc lặp lại (cần chạy `supabase/planner_repeat_setup.sql` của app lịch một lần) |
+| `thêm mỗi thứ 2 4 19h học tiếng anh trong 8 tuần` | Việc lặp lại, lưu một dòng `plan_series` như app lịch |
 | `lịch thi`, `bài tập sắp tới` | Đọc lịch thi, việc chưa xong |
 | `đổi sang mochi` | Đổi nhân vật |
 | `đổi tóc búi`, `đầu trọc` | Đổi kiểu đầu của Zune |
@@ -67,6 +67,8 @@ Bấm vào nhân vật để mở khung chat.
 | `đừng quậy`, `quậy tiếp` | Tắt hoặc bật phần tự diễn lúc rảnh (vẫn nhắc lịch) |
 | `/help` | Danh sách lệnh gõ tắt, gõ `/` để xem gợi ý |
 | `tắt bot` | Hỏi lại rồi thoát hoặc tắt máy |
+
+Phần kế hoạch ngày cần database của app lịch đã có `plan_series` và các hàm `planner_plans`, `planner_plan_update`, `planner_plan_delete`. Bot đọc, sửa và xóa qua các hàm này nên thấy cả việc lặp tạo trên web.
 
 | Phím tắt | Tác dụng |
 |---|---|
@@ -112,7 +114,7 @@ Ultron vẽ bằng hình khối trong `tools/gen-ultron.js` (sprite 40 x 64). S�
 
 ## Giới hạn và lộ trình
 
-- Bot chỉ đọc SGU Workspace. Nó chỉ ghi vào kế hoạch ngày (`daily_plans`) khi bạn bấm đồng ý thêm, sửa hoặc xóa MỘT việc; không đụng tới môn học, lịch thi, bài tập, và không sửa hay xóa việc đã qua
+- Bot chỉ đọc SGU Workspace. Nó chỉ ghi vào kế hoạch ngày (`daily_plans`, việc lặp ở `plan_series`) khi bạn bấm đồng ý thêm, sửa hoặc xóa MỘT việc; không đụng tới môn học, lịch thi, bài tập, và không sửa hay xóa việc đã qua
 - Chưa phát hành bộ cài `.exe`
 
 Xem [lịch sử thay đổi](CHANGELOG.md).

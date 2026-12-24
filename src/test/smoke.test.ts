@@ -5,6 +5,9 @@ import * as assert from 'node:assert';
 import { bootApp, wait, type App } from './helpers/boot-app';
 
 let app: App;
+// ngày trong câu thử phải ở tương lai, nếu viết cứng thì test hỏng khi qua ngày đó
+const later = new Date(Date.now() + 5 * 864e5);
+const soon = `${later.getDate()}/${later.getMonth() + 1}`;
 const boot = (async () => (app = await bootApp()))();
 after(() => app && app.close());
 
@@ -142,7 +145,7 @@ test('thêm việc thì hỏi lại rồi mới ghi vào SGU', async () => {
 test('đang chờ dạy mà ra lệnh đặt lịch thì làm lệnh, không học', async () => {
   await boot;
   await say('blorp zzz qwx', 600);
-  await say('đặt lịch ngày 22/12 14h30 chiều đi chơi', 600);
+  await say(`đặt lịch ngày ${soon} 14h30 chiều đi chơi`, 600);
   assert.match(logText(), /“đi chơi” kéo dài bao lâu/);
   (
     [...app.win.document.querySelectorAll('button')].filter((x: any) => x.textContent === 'Thôi').pop() as any
@@ -160,7 +163,7 @@ test('thời lượng cộng đủ cả giờ lẫn phút', async () => {
     );
   };
   app.win.addEventListener('clippy-sgu-q', answer);
-  await say('đặt lịch 22/12 14h30 đi chơi trong 4 tiếng 30p', 300);
+  await say(`đặt lịch ${soon} 14h30 đi chơi trong 4 tiếng 30p`, 300);
   await press('Quan trọng');
   await press('🔴 Đỏ');
   await press('Thêm');
@@ -344,7 +347,7 @@ test('hỏi chi tiết một việc đã thêm, và xem tuần không báo trố
   await say('đưa chi tiết buổi đi chơi', 500);
   await say('tuần sau có việc gì', 500);
   app.win.removeEventListener('clippy-sgu-q', answer);
-  assert.match(logText(), /đi chơi\s*Thứ \d, \d\d\/\d\d, 14:30 – 19:00\s*Quan trọng · Đỏ/);
+  assert.match(logText(), /đi chơi\s*(?:Thứ \d|Chủ [Nn]hật), \d\d\/\d\d, 14:30 – 19:00\s*Quan trọng · Đỏ/);
   assert.match(logText(), /Thứ 3 \d\d\/\d\d \(1\)\s*• 14:30 – 19:00 {2}đi chơi/);
   assert.match(logText(), /Không có buổi học, 1 việc/);
 });

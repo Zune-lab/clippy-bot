@@ -1,6 +1,6 @@
 // Bot đọc dữ liệu của SGU Workspace; chỉ ghi kế hoạch ngày (thêm, sửa, xóa từng việc) sau khi người dùng bấm đồng ý. Chạy ở main process vì mật khẩu và phiên đăng nhập nằm ở đây.
-import { exams, timetable } from './sgu-read-core';
-import { sguAddPlan, sguDeletePlan, sguGet, sguUpdatePlan } from './sgu-sync';
+import { exams, planRange, timetable, toSeries } from './sgu-read-core';
+import { sguAddPlan, sguAddSeries, sguDeletePlan, sguGet, sguPlans, sguUpdatePlan } from './sgu-sync';
 
 const TABLES = ['subjects', 'subject_details', 'exams', 'daily_plans', 'user_settings']; // không có bảng push/token
 const COL = /^[a-z_]+$/;
@@ -67,6 +67,8 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
         q += `&${k}=gte.${v[0]}&${k}=lte.${v[1]}`;
       }
       if (a.order && COL.test(String(a.order))) q += '&order=' + a.order;
+      if (a.table === 'daily_plans')
+        return await sguPlans(planRange(a.filters, a.between), q.slice(q.indexOf('?') + 1));
       return await sguGet(q);
     }
     if (op === 'add_plan') {
@@ -91,23 +93,26 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
         '-' +
         String(t.getDate()).padStart(2, '0');
       if (dates.some((x: string) => x < today)) return { error: 'không thêm lịch vào ngày đã qua' };
-      await sguAddPlan(
-        dates.map((plan_date) => ({ plan_date, title, start_min: from, end_min: to, priority, color })),
-        dates.length > 1,
-      );
+      const row = { title, start_min: from, end_min: to, priority, color };
+      if (dates.length > 1) await sguAddSeries({ ...row, ...toSeries(dates) });
+      else await sguAddPlan({ ...row, plan_date: dates[0] });
       return { ok: true };
     }
     if (op === 'update_plan' || op === 'delete_plan') {
       if (!idOk(a.id)) return { error: 'thiếu mã việc' };
       // đọc lại việc từ máy chủ: chỉ sửa/xóa việc có thật và chưa qua ngày (không tin ngày do giao diện gửi)
-      const cur = (
-        await sguGet(`/rest/v1/daily_plans?select=plan_date&id=eq.${encodeURIComponent(a.id)}`)
-      )[0];
+      // mã của ngày bung ra không có trong bảng daily_plans nên phải tìm qua planner_plans()
+      const find = async () => {
+        const far = new Date(now.getFullYear() + 2, now.getMonth(), now.getDate());
+        const range = { p_from: iso(new Date(now.getTime() - 14 * 864e5)), p_to: iso(far) };
+        return (await sguPlans(range, `select=plan_date&id=eq.${encodeURIComponent(a.id)}`))[0];
+      };
+      const cur = await find();
       if (!cur) return { error: 'không tìm thấy việc này (có thể đã bị xóa)' };
       if (cur.plan_date < iso(now)) return { error: 'không sửa hay xóa việc đã qua' };
       if (op === 'delete_plan') {
-        const n = await sguDeletePlan(a.id);
-        return n === 1 ? { ok: true } : { error: 'không xóa được việc này' };
+        await sguDeletePlan(a.id);
+        return (await find()) ? { error: 'không xóa được việc này' } : { ok: true };
       }
       const patch: Record<string, unknown> = {};
       if (a.title !== undefined) {
@@ -129,8 +134,8 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
         patch.plan_date = a.date;
       }
       if (!Object.keys(patch).length) return { error: 'không có gì để sửa' };
-      const n = await sguUpdatePlan(a.id, patch);
-      return n === 1 ? { ok: true } : { error: 'không sửa được việc này' };
+      await sguUpdatePlan(a.id, patch);
+      return { ok: true };
     }
     return { error: 'op không hợp lệ' };
   } catch (e) {

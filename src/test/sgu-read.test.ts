@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert';
-import { exams, examIso, timetable } from '../main/sgu-read-core';
+import { exams, examIso, timetable, planRange, toSeries } from '../main/sgu-read-core';
 
 const subs = [
   { name: 'Giải tích', day: 3, time_slot: 'Tiết 1-3', weeks: '--xxxxxxxx', room: 'A101' },
@@ -48,4 +48,21 @@ test('lịch thi: hiểu nhiều kiểu ngày, bỏ kỳ thi đã qua, xếp the
     ['C', 'B'],
   );
   assert.equal(exams(rows, '2026-12-14', false).length, 3);
+});
+
+test('việc lặp gộp thành 1 chuỗi, ngày bị bỏ ghi vào skip_dates', () => {
+  assert.deepStrictEqual(toSeries(['2027-01-04', '2027-01-06', '2027-01-13']), {
+    start_date: '2027-01-04',
+    end_date: '2027-01-13',
+    repeat_rule: 'weekly:1,3',
+    skip_dates: ['2027-01-11'],
+  });
+});
+
+test('khoảng ngày cho planner_plans lấy từ bộ lọc', () => {
+  assert.deepStrictEqual(planRange({ plan_date: '2027-01-04' }), {
+    p_from: '2027-01-04',
+    p_to: '2027-01-04',
+  });
+  assert.deepStrictEqual(planRange({}, {}), {});
 });

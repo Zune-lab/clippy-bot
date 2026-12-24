@@ -311,3 +311,6 @@
 74. **Sửa** (`src/test/smoke.test.ts`): test việc lặp phụ thuộc giờ chạy
 75. **Thay đổi** (`package.json`): 1.0.2
 76. **Dọn code** (`src/characters/auto-motion.ts`, `src/characters/mochi-pose.ts`, `src/ui/js/agent/ai-call.ts`, `src/ui/js/agent/local.ts`, `src/ui/js/pet/gag.ts`, `src/ui/js/pet/remind.ts`, +2 file khác): dọn code thừa, đệm dữ liệu nhắc lịch, sửa trò tự diễn
+
+### 2026-12-24
+77. **Thay đổi** (`README.md`, `src/main/sgu-read-core.ts`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/test/sgu-read.test.ts`, `src/test/smoke.test.ts`): update planner theo calender
