@@ -314,3 +314,4 @@
 
 ### 2026-12-24
 77. **Thay đổi** (`README.md`, `src/main/sgu-read-core.ts`, `src/main/sgu-read.ts`, `src/main/sgu-sync.ts`, `src/test/sgu-read.test.ts`, `src/test/smoke.test.ts`): update planner theo calender
+78. **Thay đổi** (`README.md`, `src/main/sgu-read.ts`, `src/test/due.test.ts`, `src/ui/js/agent/schedule.ts`, `src/ui/js/agent/tools.ts`, `src/ui/js/pet/due.ts`, +1 file khác): some update and fix

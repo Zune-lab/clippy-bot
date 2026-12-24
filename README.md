@@ -17,7 +17,7 @@ Một nhân vật pixel sống ngay trên màn hình máy tính. Hỏi một câ
 ## Tính năng
 
 - **Đọc dữ liệu SGU Workspace:** thời khóa biểu, lịch thi, bài tập và hạn nộp (cần file `sgu.json` trong thư mục dữ liệu của bot)
-- **Tự nhắc:** báo trước 15 phút khi sắp tới giờ học hoặc việc trong kế hoạch ngày
+- **Tự nhắc:** báo trước 15 phút khi sắp tới giờ học; việc trong kế hoạch ngày nhắc theo mốc đặt ở SGU Workspace (riêng từng việc, mốc thêm, bỏ qua việc đã xong)
 - **Đoán ý:** gõ sai hoặc viết tắt thì gợi ý lệnh gần nhất
 - **Lệnh nhanh không cần AI:** hẹn giờ, pomodoro, ghi chú, tính toán, mở web và ứng dụng
 - **Giao diện liquid glass:** nút nảy kiểu lò xo, gợn sóng khi bấm, vệt sáng theo chuột
@@ -61,7 +61,6 @@ Bấm vào nhân vật để mở khung chat.
 | `mở youtube`, `tìm mèo trên google` | Mở web hoặc ứng dụng |
 | `khóa máy`, `sleep`, `ngủ đông` | Khóa máy, hoặc hỏi lại rồi cho máy ngủ |
 | `tắt máy`, `khởi động lại máy` | Hỏi lại rồi thực hiện sau 10 giây |
-| `tắt bot` | Tắt app |
 | `còn thứ 5?` (sau khi hỏi lịch) | Hỏi nối cho ngày khác |
 | `làm trò` | Diễn một trò ngớ ngẩn (lúc rảnh bot cũng tự diễn) |
 | `đừng quậy`, `quậy tiếp` | Tắt hoặc bật phần tự diễn lúc rảnh (vẫn nhắc lịch) |
@@ -123,6 +122,9 @@ Xem [lịch sử thay đổi](CHANGELOG.md).
 
 Mỗi việc làm xong được ghi ở đây (bản chi tiết theo từng commit nằm trong [CHANGELOG](CHANGELOG.md)).
 
+- **2026-12-24** Danh sách việc trong ngày đánh dấu ✓ việc đã xong; AI biết thêm cột `notify_lead_min`.
+- **2026-12-24** Bot nhắc lại theo nút "hoãn" bấm bên SGU Workspace (đọc `planner_snooze` mỗi phút; việc đã xong thì không nhắc).
+- **2026-12-24** Đồng bộ nhắc lịch với SGU Workspace: theo số phút riêng từng việc (hoặc cài đặt chung, mặc định 5), mốc nhắc thêm (`planner_extra_remind`), bỏ qua việc đã xong. Cập nhật thư viện (Electron 45.8, jsdom 31.3, Prettier 3.10.3; giữ TypeScript 5 và @types/node 22). Dọn đoạn tính ngày lặp lại và chú thích cũ, gộp dòng `tắt bot` trùng trong README.
 - **2026-12-14** Nâng cấp AI: thêm công cụ mở app/web (`open_target`, vẫn chỉ trong danh sách cho phép), hẹn giờ đếm ngược, ghi chú (`take_note`, `list_notes`, `delete_note`) và đổi nhân vật bằng câu nói tự nhiên; Claude tra cứu web (`web_search`, tự tắt nếu tài khoản chưa bật); trí nhớ dài hơn (nhớ tới 40 điều, tự tóm tắt hội thoại cũ vào `clippy-summary`); trả lời dài hơn (4096 token) và làm việc nhiều bước hơn (tối đa 12 vòng công cụ, có hướng dẫn lập kế hoạch). Đổi ảnh README thành sprite bot `docs/clippy-bot.png` (sinh bằng `tools/gen-readme-image.js`).
 - **2026-12-09** Vẽ lại Ultron theo ảnh phim (40 x 64, trước là 24 x 40): sọ nứt đỏ, mặt nạ thon, cáp hai bên má, vai tròn lộ lõi đỏ, ngực có tấm kính và dải đồng, sống lưng đèn đỏ, gối đỏ, vuốt chân. Sprite sinh từ `tools/gen-ultron.js`.
 - **2026-12-09** Đổi tên nhân vật mặc định từ "Mình nhí" thành **Zune** (câu lệnh `về mình nhí` vẫn dùng được), vẽ lại tóc đen rối có mái nhọn và chẻ lệch theo ảnh Zune, đổi màu tóc sang đen, thay ảnh minh họa README bằng `docs/zune.png`.

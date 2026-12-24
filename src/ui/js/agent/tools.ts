@@ -81,7 +81,7 @@ export const TOOLS = [
   {
     name: 'sgu_query',
     description:
-      'Đọc bảng dữ liệu bất kỳ của app lịch khi các công cụ sgu_ khác không đủ. Chỉ đọc. Bảng: subjects (môn: name, course_code, day, time_slot, exact_time, room, lecturer, weeks), subject_details, exams, daily_plans (kế hoạch ngày: plan_date, title, start_min, end_min, is_done), user_settings.',
+      'Đọc bảng dữ liệu bất kỳ của app lịch khi các công cụ sgu_ khác không đủ. Chỉ đọc. Bảng: subjects (môn: name, course_code, day, time_slot, exact_time, room, lecturer, weeks), subject_details, exams, daily_plans (kế hoạch ngày: plan_date, title, start_min, end_min, is_done, notify_lead_min = số phút nhắc trước, trống là theo cài đặt chung), user_settings.',
     input_schema: {
       type: 'object',
       properties: {

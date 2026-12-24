@@ -218,7 +218,7 @@ async function dayPlans(date: string): Promise<string[]> {
   if (!Array.isArray(plans)) return [];
   return plans
     .sort((a, b) => a.start_min - b.start_min)
-    .map((p) => hhmm(p.start_min) + ' – ' + hhmm(p.end_min) + '  ' + p.title);
+    .map((p) => hhmm(p.start_min) + ' – ' + hhmm(p.end_min) + '  ' + p.title + (p.is_done ? ' ✓' : ''));
 }
 /* buổi học gần nhất: hôm nay chỉ tính buổi chưa tan; đọc mỗi lần 14 ngày, tối đa 20 tuần */
 async function nextClass() {

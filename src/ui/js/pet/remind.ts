@@ -3,17 +3,33 @@ import { late } from '../core/late';
 import { sguRead } from '../agent/sgu';
 import { iso } from '../agent/vi';
 import { gag } from './gag';
-import { due, startOf, type Item } from './due';
+import { marks, PLAN_LEAD, startOf, takeSnoozed, type Item } from './due';
 
 const done = new Set<string>();
+// nút "hoãn" bên app: nhớ sẵn giờ nhắc, vì server xóa dòng ngay sau khi gửi thông báo
+const snoozed = new Map<string, number>();
+async function loadSnoozed(date: string) {
+  const rows = await sguRead('query', {
+    table: 'planner_snooze',
+    select: 'plan_id,remind_at',
+    filters: { plan_date: date },
+  });
+  if (Array.isArray(rows)) rows.forEach((r) => snoozed.set(r.plan_id, Date.parse(r.remind_at)));
+}
 // danh sách việc trong ngày chỉ đọc lại mỗi 5 phút (và khi sang ngày mới); mỗi phút chỉ tính lại giờ
 let cache: { date: string; at: number; items: Item[] } | null = null;
 async function load(date: string): Promise<Item[]> {
   if (cache && cache.date === date && Date.now() - cache.at < 5 * 60_000) return cache.items;
-  const [table, plans] = await Promise.all([
+  const [table, plans, extras, settings] = await Promise.all([
     sguRead('timetable', { date, days: 1 }),
     sguRead('query', { table: 'daily_plans', filters: { plan_date: date } }),
+    sguRead('query', { table: 'planner_extra_remind', select: 'ref_id,mins' }),
+    sguRead('query', { table: 'user_settings', select: 'notif_lead_min' }),
   ]);
+  const general = settings?.[0]?.notif_lead_min > 0 ? settings[0].notif_lead_min : PLAN_LEAD;
+  const extra = new Map<string, number[]>(
+    (Array.isArray(extras) ? extras : []).map((r) => [r.ref_id, r.mins]),
+  );
   // chưa có dữ liệu SGU thì im lặng, không làm phiền
   const items: Item[] = [
     ...(table?.error ? [] : table[0].classes).map((c) => ({
@@ -21,7 +37,15 @@ async function load(date: string): Promise<Item[]> {
       start: startOf(c.time),
       room: c.room,
     })),
-    ...(Array.isArray(plans) ? plans : []).map((p) => ({ name: p.title, start: p.start_min })),
+    ...(Array.isArray(plans) ? plans : [])
+      .filter((p) => !p.is_done)
+      .map((p) => ({
+        id: p.id,
+        name: p.title,
+        start: p.start_min,
+        lead: p.notify_lead_min ?? general,
+        extra: extra.get(p.series_id ?? p.id),
+      })),
   ];
   cache = { date, at: Date.now(), items };
   return items;
@@ -30,16 +54,31 @@ async function tick() {
   if (document.hidden || !document.body.classList.contains('electron')) return;
   const d = new Date(),
     date = iso(d);
+  await loadSnoozed(date);
+  const again = takeSnoozed(snoozed, Date.now());
+  if (again.length) cache = null; // đọc lại để không nhắc việc vừa đánh dấu xong
   const items = await load(date);
   const now = d.getHours() * 60 + d.getMinutes();
-  const soon = due(items, now).filter((i) => !done.has(date + i.start + i.name));
-  if (!soon.length) return;
-  soon.forEach((i) => done.add(date + i.start + i.name));
+  const soon = items.filter((i) => {
+    const fresh = marks(i, now)
+      .map((m) => [date, i.start, i.name, m].join('|'))
+      .filter((k) => !done.has(k));
+    fresh.forEach((k) => done.add(k));
+    return fresh.length > 0;
+  });
+  const repeat = items.filter((i) => i.id && again.includes(i.id) && !soon.includes(i));
+  if (!soon.length && !repeat.length) return;
   gag('scare', true);
   late.say(
-    soon
-      .map((i) => 'Còn ' + (i.start - now) + ' phút: ' + i.name + (i.room ? ', phòng ' + i.room : ''))
-      .join('\n'),
+    [
+      ...repeat.map((i) => 'Nhắc lại: ' + i.name),
+      ...soon.map(
+        (i) =>
+          (i.start > now ? 'Còn ' + (i.start - now) + ' phút: ' : 'Đến giờ: ') +
+          i.name +
+          (i.room ? ', phòng ' + i.room : ''),
+      ),
+    ].join('\n'),
     20000,
   );
 }

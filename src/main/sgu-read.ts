@@ -2,7 +2,15 @@
 import { exams, planRange, timetable, toSeries } from './sgu-read-core';
 import { sguAddPlan, sguAddSeries, sguDeletePlan, sguGet, sguPlans, sguUpdatePlan } from './sgu-sync';
 
-const TABLES = ['subjects', 'subject_details', 'exams', 'daily_plans', 'user_settings']; // không có bảng push/token
+const TABLES = [
+  'subjects',
+  'subject_details',
+  'exams',
+  'daily_plans',
+  'user_settings',
+  'planner_extra_remind',
+  'planner_snooze',
+]; // không có bảng push/token
 const COL = /^[a-z_]+$/;
 const iso = (d: Date) => {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -82,17 +90,10 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
       if (from < 0 || to <= from || to > 1440) return { error: 'giờ không hợp lệ' };
       const priority = ['high', 'normal', 'low'].includes(a.priority) ? a.priority : 'normal';
       const color = /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : '#6C9BFF';
-      // việc lặp: mỗi ngày một dòng, cùng series_id (như app lịch); tối đa 200 dòng
+      // việc lặp: một dòng plan_series (như app lịch); tối đa 200 ngày
       const dates: string[] = Array.isArray(a.dates) && a.dates.length ? a.dates.slice(0, 200) : [a.date];
       if (!dates.every(dateOk)) return { error: 'có ngày lặp không hợp lệ' };
-      const t = new Date();
-      const today =
-        t.getFullYear() +
-        '-' +
-        String(t.getMonth() + 1).padStart(2, '0') +
-        '-' +
-        String(t.getDate()).padStart(2, '0');
-      if (dates.some((x: string) => x < today)) return { error: 'không thêm lịch vào ngày đã qua' };
+      if (dates.some((x: string) => x < iso(now))) return { error: 'không thêm lịch vào ngày đã qua' };
       const row = { title, start_min: from, end_min: to, priority, color };
       if (dates.length > 1) await sguAddSeries({ ...row, ...toSeries(dates) });
       else await sguAddPlan({ ...row, plan_date: dates[0] });
