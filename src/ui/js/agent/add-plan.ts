@@ -1,13 +1,13 @@
 /* Thêm việc vào kế hoạch ngày của SGU Workspace (bảng daily_plans). Luôn hỏi lại trước khi ghi. */
 import { gag } from '../pet/gag';
-import { p2 } from '../core/util';
 import { dowOf, fold, iso, norm, parseWhen } from './vi';
 import { late } from '../core/late';
 import { addAsk, addChoice, addStep } from './panel';
 import { sguRead } from './sgu';
+import { hhmm } from './plan-find';
 import { isSchedule } from './schedule';
-
-const hhmm = (m: number) => p2(Math.floor(m / 60)) + ':' + p2(m % 60);
+import { isDonePlan } from './done-plan';
+import { isEditPlan } from './edit-plan';
 
 /* đúng 3 mức của SGU Workspace; màu lấy từ bảng màu của app lịch. Nhận câu gõ có dấu hoặc không dấu. */
 const PRIORITY = { high: 'Quan trọng', normal: 'Bình thường', low: 'Không quan trọng lắm' };
@@ -35,6 +35,15 @@ export const isAddPlan = (q: string) => {
   if (/hen gio|ghi chu|lenh|bao thuc|mat khau|ghi nho/.test(f)) return false;
   if (!/\d/.test(f) && /(?<![a-z])ten(?![a-z])/.test(f)) return false; // "thêm tên cho bot" (câu có giờ thì "Tên" là tên người)
   if (/^(?:them|add|len lich)\s/.test(f)) return true;
+  // "nhắc mình 20h học bài", "mai 8h họp nhóm": có giờ rõ ràng và không phải câu hỏi
+  if (
+    /(?<![a-z0-9])\d{1,2}\s*(?:h|:|gio)/.test(f) &&
+    !/(?<![a-z])(?:gi|nao|khong|may|ranh)(?![a-z])|\?|=/.test(f) &&
+    /^(?:nhac (?:minh|toi)|(?:hom nay|nay|mai|ngay mai|ngay kia|thu\s*[2-7]|t[2-7]|cn|chu nhat)\s+(?:luc\s+)?\d)/.test(
+      f,
+    )
+  )
+    return true;
   // "tạo/đặt/ghi/lưu" phải đi với lịch/việc/kế hoạch..., hoặc nói thẳng ngày giờ ("đặt mai 7h họp"); "đặt bàn…", "tạo tài khoản…" không phải thêm lịch
   return (
     /^(?:tao|dat|ghi|luu)\s+(?:vao\s+)?(?:lich|viec|ke hoach|su kien|cuoc hen)(?![a-z])/.test(f) ||
@@ -73,6 +82,7 @@ const repeatText = (r: Repeat) =>
     : 'mỗi ' + r.weekdays.map((w) => (w === 7 ? 'CN' : 'thứ ' + (w + 1))).join(', ');
 
 export function parsePlan(s: string, now = new Date()) {
+  s = s.replace(/^\s*(?:nhắc|nhac)\s+(?:mình|minh|tôi|toi)\s+/iu, 'thêm ');
   // o = câu gốc (để giữ nguyên chữ hoa, dấu trong tên việc), n = bản bỏ dấu cùng độ dài để nhận dạng
   let o = ' ' + norm(s) + ' ';
   let n = fold(o);
@@ -241,9 +251,10 @@ export async function clashes(date: string, from: number, to: number, skipId?: s
   const add = (a: number, b: number, name: string) => {
     if (a < to && b > from) found.push(name + ' (' + hhmm(a) + ' – ' + hhmm(b) + ')');
   };
-  const [days, plans] = await Promise.all([
+  const [days, plans, exams] = await Promise.all([
     sguRead('timetable', { date, days: 1 }),
     sguRead('query', { table: 'daily_plans', filters: { plan_date: date } }),
+    sguRead('exams', {}),
   ]);
   for (const c of (Array.isArray(days) && days[0]?.classes) || []) {
     const m = [...String(c.time).matchAll(/(\d{1,2})[:h](\d{2})/g)].map((x) => +x[1] * 60 + +x[2]);
@@ -251,7 +262,6 @@ export async function clashes(date: string, from: number, to: number, skipId?: s
   }
   if (Array.isArray(plans))
     for (const p of plans) if (!skipId || p.id !== skipId) add(p.start_min, p.end_min, p.title);
-  const exams = await sguRead('exams', {});
   if (Array.isArray(exams))
     for (const x of exams)
       if (String(x.date).slice(0, 10) === date)
@@ -270,7 +280,12 @@ export async function addPlan(p: {
 }) {
   const cancel = (typed?: unknown) => {
     const s = String(typed || '');
-    if (isAddPlan(s.toLowerCase()) || isSchedule(s.toLowerCase())) {
+    if (
+      isAddPlan(s.toLowerCase()) ||
+      isDonePlan(s) ||
+      isEditPlan(s.toLowerCase()) ||
+      isSchedule(s.toLowerCase())
+    ) {
       late.say('Mình bỏ việc đang thêm dở, làm câu mới nhé.');
       return late.local(s);
     }

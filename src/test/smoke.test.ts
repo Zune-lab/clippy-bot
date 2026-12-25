@@ -198,7 +198,7 @@ test('ngày có môn vẫn hiện việc đã thêm; đang hỏi dở mà ra l�
     const r =
       q.op === 'timetable'
         ? [{ date: '2026-12-18', weekday: 'Thứ 6', classes: [{ name: 'Máy học', time: '07:00 – 09:30' }] }]
-        : [{ title: 'đá banh', start_min: 900, end_min: 960 }];
+        : [{ plan_date: '2026-12-18', title: 'đá banh', start_min: 900, end_min: 960 }];
     app.win.dispatchEvent(
       new app.win.CustomEvent('clippy-sgu-a', { detail: JSON.stringify({ id: q.id, r }) }),
     );
@@ -600,4 +600,45 @@ test('câu thêm việc có chữ "đổi" vẫn là thêm, không bị coi là 
   stop();
   assert.ok(!asked.some((a) => a.op === 'update_plan' || a.op === 'delete_plan'));
   assert.match(logText(), /Mức quan trọng|kéo dài bao lâu/);
+});
+
+test('bỏ qua nhiều việc: chọn tất cả, hỏi lại rồi mới đánh dấu xong', async () => {
+  await boot;
+  const asked: any[] = [];
+  const stop = fakeSgu(asked);
+  await say('bỏ qua việc trong hôm nay', 500);
+  await press('Tất cả (2)');
+  assert.ok(!asked.some((a) => a.op === 'update_plan'), 'chưa xác nhận thì chưa ghi');
+  await press('Đánh dấu xong');
+  stop();
+  const w = asked.filter((a) => a.op === 'update_plan').map((a) => a.args);
+  assert.deepStrictEqual(
+    w.map((a) => a.is_done),
+    [true, true],
+  );
+});
+
+test('bỏ qua theo số hoặc theo tên chỉ đổi đúng việc đó', async () => {
+  await boot;
+  const asked: any[] = [];
+  const stop = fakeSgu(asked);
+  await say('bỏ qua việc hôm nay', 500);
+  await say('2', 500);
+  await press('Đánh dấu xong');
+  await say('đánh dấu xong họp nhóm', 500);
+  await press('Đánh dấu xong');
+  stop();
+  const ids = asked.filter((a) => a.op === 'update_plan').map((a) => a.args.id);
+  assert.strictEqual(ids.length, 2);
+  assert.notStrictEqual(ids[0], ids[1]);
+});
+
+test('xóa tất cả: hỏi một lần rồi xóa hết', async () => {
+  await boot;
+  const asked: any[] = [];
+  const stop = fakeSgu(asked);
+  await say('xóa tất cả việc mai', 500);
+  await press('Xóa hết');
+  stop();
+  assert.strictEqual(asked.filter((a) => a.op === 'delete_plan').length, 2);
 });

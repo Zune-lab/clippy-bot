@@ -7,13 +7,84 @@ import { A, cmd, pet } from '../core/state';
 import { climbing } from './climb';
 
 // mỗi hàng là một dòng điểm ảnh; "." là trong suốt
-const PAL: Record<string, string> = { k: '#2e1a24', r: '#ff5d73', y: '#ffd84d', b: '#6ec6ff', w: '#fff' };
+const PAL: Record<string, string> = {
+  k: '#2e1a24',
+  r: '#ff5d73',
+  d: '#c93a5b',
+  y: '#ffd84d',
+  o: '#f0a020',
+  b: '#7fd3ff',
+  B: '#3d9be0',
+  g: '#cfd4dc',
+  G: '#8d95a3',
+  w: '#fff',
+};
 const PROPS = {
-  heart: ['.kk.kk.', 'krrkrrk', 'krwrrrk', 'krrrrrk', '.krrrk.', '..krk..', '...k...'],
-  fish: ['..kkk...k', '.kbbbk.kk', 'kbkbbbkbk', 'kbbbbbbbk', '.kbbbk.kk', '..kkk...k'],
-  sweat: ['...k...', '..kbk..', '.kbbbk.', 'kbwbbbk', 'kbbbbbk', '.kkkkk.'],
-  bulb: ['.kkkkk.', 'kyywyyk', 'kyyyyyk', '.kyyyk.', '..kkk..', '..kwk..', '..kkk..'],
-  star: ['...k...', '..kyk..', 'kkkykkk', '.kyyyk.', '.kyyyk.', 'kyk.kyk', 'kk...kk'],
+  heart: [
+    '..kk...kk..',
+    '.krrk.krrk.',
+    'krwwrkrrrrk',
+    'krwrrrrrrdk',
+    'krrrrrrrrdk',
+    '.krrrrrrdk.',
+    '..krrrrdk..',
+    '...krrdk...',
+    '....kdk....',
+    '.....k.....',
+  ],
+  fish: [
+    '....kkkk.......',
+    '.kkbbbbkk...kk.',
+    'kbbbbbbbbk.kbk.',
+    'kbwkbbbbbbkbbk.',
+    'kbkkbbbbbbbbbk.',
+    'kbbbbbbBBbkbbk.',
+    '.kBBBBBBBk.kBk.',
+    '..kkBBBBkk..kk.',
+    '....kkkk.......',
+  ],
+  sweat: [
+    '....k....',
+    '...kbk...',
+    '...kbk...',
+    '..kbbbk..',
+    '..kbbbk..',
+    '.kbwbbbk.',
+    '.kwbbbbk.',
+    'kbwbbbbBk',
+    'kbbbbbbBk',
+    'kbbbbbBBk',
+    '.kbbBBBk.',
+    '..kkkkk..',
+  ],
+  bulb: [
+    '...kkkkk...',
+    '..kyyyyyk..',
+    '.kywwyyyyk.',
+    'kywyyyyyyok',
+    'kywyyyyyyok',
+    'kyyyyyyyyok',
+    '.kyyyyyyok.',
+    '..kyyyyok..',
+    '...kyyok...',
+    '...kgggk...',
+    '...kGGGk...',
+    '...kgggk...',
+    '....kkk....',
+  ],
+  star: [
+    '.....k.....',
+    '....kyk....',
+    '....kyk....',
+    'kkkkyyykkkk',
+    'kyywyyyyyok',
+    '.kywyyyyok.',
+    '..kyyyyok..',
+    '..kyyyyok..',
+    '.kyyokoyok.',
+    '.kyok.kook.',
+    '.kkk...kkk.',
+  ],
 };
 export const propSvg = (name: keyof typeof PROPS) => {
   const rows = PROPS[name];
@@ -24,7 +95,7 @@ export const propSvg = (name: keyof typeof PROPS) => {
       ),
     )
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length * 5}" height="${rows.length * 5}" shape-rendering="crispEdges">${px}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length * 3}" height="${rows.length * 3}" shape-rendering="crispEdges">${px}</svg>`;
 };
 
 type Gag = { yell?: string; face: string; prop: keyof typeof PROPS; ms: number; move: Keyframe[] };

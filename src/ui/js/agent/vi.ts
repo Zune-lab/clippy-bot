@@ -1,5 +1,7 @@
 /* Đọc tiếng Việt gõ tự do: có dấu, không dấu, viết tắt (t5, cn). Dùng chung cho hỏi lịch và thêm lịch. */
 
+import { DOW } from '../core/util';
+
 /* bỏ dấu cho dấu tách rời còn sót lại */
 export const norm = (s: string) => s.normalize('NFC').replace(/[\u0300-\u036f]/g, '');
 
@@ -16,6 +18,8 @@ export function fold(s: string) {
   return n;
 }
 
+export const dm = (d: string) => d.slice(8, 10) + '/' + d.slice(5, 7);
+export const wd = (d: string) => DOW[new Date(d + 'T12:00').getDay()];
 export const iso = (d: Date) =>
   d.getFullYear() +
   '-' +

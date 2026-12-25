@@ -3,7 +3,7 @@ import { p2 } from '../core/util';
 import { late } from '../core/late';
 import { addStep } from './panel';
 import { sguRead } from './sgu';
-import { fold, iso } from './vi';
+import { dm, fold, iso, wd } from './vi';
 
 export const hhmm = (m: number) => p2(Math.floor(m / 60)) + ':' + p2(m % 60);
 const PRIORITY: Record<string, string> = {
@@ -79,8 +79,6 @@ export async function planDetail(q: string) {
   st.done(hit.length + ' việc');
   const series = new Map<string, number>();
   for (const p of hit) if (p.series_id) series.set(p.series_id, (series.get(p.series_id) || 0) + 1);
-  const wd = (d: string) =>
-    ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][new Date(d + 'T12:00').getDay()];
   const today = iso(new Date());
   const upcoming = hit.filter((p: any) => p.plan_date >= today);
   const show = (upcoming.length ? upcoming : hit).slice(0, 5);
@@ -88,15 +86,7 @@ export async function planDetail(q: string) {
     .map((p: any) => {
       const lines = [
         p.title,
-        wd(p.plan_date) +
-          ', ' +
-          p.plan_date.slice(8) +
-          '/' +
-          p.plan_date.slice(5, 7) +
-          ', ' +
-          hhmm(p.start_min) +
-          ' – ' +
-          hhmm(p.end_min),
+        wd(p.plan_date) + ', ' + dm(p.plan_date) + ', ' + hhmm(p.start_min) + ' – ' + hhmm(p.end_min),
         (PRIORITY[p.priority] || 'Bình thường') +
           (COLOR_NAME[String(p.color).toLowerCase()]
             ? ' · ' + COLOR_NAME[String(p.color).toLowerCase()]

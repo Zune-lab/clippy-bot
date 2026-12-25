@@ -134,6 +134,7 @@ export async function sguRead(op: string, a: any = {}): Promise<unknown> {
         if (a.date < iso(now)) return { error: 'không chuyển việc sang ngày đã qua' };
         patch.plan_date = a.date;
       }
+      if (a.is_done !== undefined) patch.is_done = a.is_done === true;
       if (!Object.keys(patch).length) return { error: 'không có gì để sửa' };
       await sguUpdatePlan(a.id, patch);
       return { ok: true };

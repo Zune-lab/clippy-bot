@@ -3,12 +3,9 @@ import { p2 } from '../core/util';
 import { late } from '../core/late';
 import { addStep, setChips } from './panel';
 import { sguRead } from './sgu';
-import { fold, parseWhen } from './vi';
+import { dm, fold, iso, parseWhen } from './vi';
 import { hhmm } from './plan-find';
 import { remember } from './follow';
-
-const iso = (d: Date) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
-const dm = (s: string) => s.slice(8, 10) + '/' + s.slice(5, 7);
 
 /* các hàm nhận câu gõ có dấu hoặc không dấu */
 export const isFreeTime = (q: string) =>
@@ -18,7 +15,7 @@ export const isFreeTime = (q: string) =>
 
 export const isSchedule = (q: string) =>
   isFreeTime(q) ||
-  /lich thi|ky thi|bai tap|deadline|han nop|\bmon\b|hoc gi|khi nao.*hoc|di hoc|buoi hoc|lich hoc|thoi khoa bieu|tkb|^(xem )?lich(\s|$)|\bco gi\b|\bco viec\b|\bviec gi\b|\bcon gi\b|sap toi|\btiet gi\b|\bco tiet\b|hoc khong|\bthi gi\b|khi nao thi|may gio thi|\bco thi\b|\bthi khong\b/.test(
+  /lich thi|ky thi|bai tap|deadline|han nop|\bmon\b|hoc gi|khi nao.*hoc|di hoc|buoi hoc|lich hoc|thoi khoa bieu|tkb|^(xem )?lich(\s|$)|\bco gi\b|\bco viec\b|\bviec gi\b|\bcon gi\b|sap toi|\btiet gi\b|\bco tiet\b|hoc khong|\bthi gi\b|khi nao thi|may gio thi|\bco thi\b|\bthi khong\b|(hom nay|\bnay\b|\bmai\b|tuan|thu [2-7]|\bt[2-7]\b|chu nhat|toi nay|chieu nay|sang nay|tiep theo).*(lam gi|lich gi|phong nao)|^(viec|ke hoach|lich)( cua (minh|toi))? (hom nay|nay|mai|ngay mai|tuan nay|tuan sau)$|\bcon viec\b|may gio (di )?hoc|hoc (o )?phong nao/.test(
     fold(q),
   );
 
@@ -108,7 +105,7 @@ export async function schedule(raw: string) {
   const n = r.reduce((s, x) => s + x.classes.length, 0);
   // việc trong kế hoạch ngày: luôn kèm khi xem cả tuần; hỏi một ngày thì chỉ kèm khi không hỏi riêng về môn học
   const wantPlans = days > 1 || !/\b(mon|hoc|tiet)\b/.test(q);
-  const plans: string[][] = wantPlans ? await Promise.all(r.map((x) => dayPlans(x.date))) : r.map(() => []);
+  const plans: string[][] = wantPlans ? await dayPlans(r.map((x) => x.date)) : r.map(() => []);
   const m = plans.reduce((s, l) => s + l.length, 0);
   st.done(
     n
@@ -165,9 +162,11 @@ function weekText(r: any[], plans: string[][]) {
 async function freeTime(d: Date, lab: string) {
   const st = addStep('Tìm giờ rảnh');
   const date = iso(d);
-  const r = await sguRead('timetable', { date, days: 1 });
+  const [r, plans] = await Promise.all([
+    sguRead('timetable', { date, days: 1 }),
+    sguRead('query', { table: 'daily_plans', filters: { plan_date: date } }),
+  ]);
   if (r.error) return fail(st, r.error);
-  const plans = await sguRead('query', { table: 'daily_plans', filters: { plan_date: date } });
   if (plans.error) return fail(st, plans.error);
   const busy: number[][] = plans.map((p) => [p.start_min, p.end_min]);
   for (const c of r[0].classes) {
@@ -213,12 +212,20 @@ async function examPlans(): Promise<string[]> {
       (p) => dm(String(p.plan_date)) + ', ' + hhmm(p.start_min) + ' – ' + hhmm(p.end_min) + '  ' + p.title,
     );
 }
-async function dayPlans(date: string): Promise<string[]> {
-  const plans = await sguRead('query', { table: 'daily_plans', filters: { plan_date: date } });
-  if (!Array.isArray(plans)) return [];
-  return plans
-    .sort((a, b) => a.start_min - b.start_min)
-    .map((p) => hhmm(p.start_min) + ' – ' + hhmm(p.end_min) + '  ' + p.title + (p.is_done ? ' ✓' : ''));
+// đọc cả khoảng ngày bằng một lần gọi thay vì mỗi ngày một lần
+async function dayPlans(dates: string[]): Promise<string[][]> {
+  const r = await sguRead('query', {
+    table: 'daily_plans',
+    between: { plan_date: [dates[0], dates[dates.length - 1]] },
+    limit: 300,
+  });
+  const all: any[] = Array.isArray(r) ? r : [];
+  return dates.map((date) =>
+    all
+      .filter((p) => p.plan_date === date)
+      .sort((a, b) => a.start_min - b.start_min)
+      .map((p) => hhmm(p.start_min) + ' – ' + hhmm(p.end_min) + '  ' + p.title + (p.is_done ? ' ✓' : '')),
+  );
 }
 /* buổi học gần nhất: hôm nay chỉ tính buổi chưa tan; đọc mỗi lần 14 ngày, tối đa 20 tuần */
 async function nextClass() {

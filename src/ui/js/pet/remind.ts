@@ -18,6 +18,7 @@ async function loadSnoozed(date: string) {
 }
 // danh sách việc trong ngày chỉ đọc lại mỗi 5 phút (và khi sang ngày mới); mỗi phút chỉ tính lại giờ
 let cache: { date: string; at: number; items: Item[] } | null = null;
+window.addEventListener('clippy-plans-changed', () => (cache = null));
 async function load(date: string): Promise<Item[]> {
   if (cache && cache.date === date && Date.now() - cache.at < 5 * 60_000) return cache.items;
   const [table, plans, extras, settings] = await Promise.all([

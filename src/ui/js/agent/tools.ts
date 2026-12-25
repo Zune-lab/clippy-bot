@@ -7,6 +7,7 @@ import { addChoice } from './panel';
 import { switchChar } from '../commands/avatar';
 import { sguRead } from './sgu';
 import { addPlan } from './add-plan';
+import { setDone } from './done-plan';
 /* ---- Claude agent with tools ---- */
 const STR = { type: 'string' };
 
@@ -53,6 +54,20 @@ export const TOOLS = [
         color: { type: 'string', description: 'Tên màu tiếng Việt, chỉ điền khi người dùng nói' },
       },
       required: ['date', 'start_min', 'title'],
+    },
+  },
+  {
+    name: 'sgu_set_done',
+    description:
+      'Đánh dấu xong (người dùng nói "bỏ qua", "xong rồi", "đừng nhắc") hoặc mở lại việc trong kế hoạch ngày. Không xóa việc. Lấy id bằng sgu_query bảng daily_plans trước; nhiều việc mà chưa rõ việc nào thì hỏi bằng ask_user. App tự hỏi xác nhận.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: 'Ngày của các việc, YYYY-MM-DD' },
+        ids: { type: 'array', items: STR, description: 'id các việc cần đổi' },
+        done: { type: 'boolean', description: 'true = xong/bỏ qua, false = mở lại' },
+      },
+      required: ['date', 'ids', 'done'],
     },
   },
   {
@@ -161,6 +176,7 @@ export const TL = {
   sgu_timetable: 'Đọc thời khóa biểu',
   sgu_exams: 'Đọc lịch thi',
   sgu_add_plan: 'Thêm việc',
+  sgu_set_done: 'Đánh dấu việc',
   sgu_tasks: 'Đọc công việc môn học',
   sgu_query: 'Đọc dữ liệu lịch',
   open_target: 'Mở',
@@ -195,6 +211,7 @@ export async function runTool(n, a) {
       ...a,
       repeat: a.repeat ? { mode: a.repeat, weekdays: a.weekdays || [], weeks: a.weeks } : undefined,
     });
+  if (n === 'sgu_set_done') return setDone(String(a.date), (a.ids || []).map(String), a.done === true);
   if (n === 'sgu_tasks') return sguRead('tasks', a);
   if (n === 'sgu_query') return sguRead('query', a);
   if (n === 'remember') {

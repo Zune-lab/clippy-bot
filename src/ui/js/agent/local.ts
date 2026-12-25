@@ -7,6 +7,7 @@ import { CH } from '../character/sprites';
 import { cur } from '../character/render';
 import { addAsk, addChoice, addStep, online, setChips, updBadge } from './panel';
 import { addPlan, isAddPlan, parsePlan, problemText } from './add-plan';
+import { donePlan, isDonePlan } from './done-plan';
 import { isPlanDetail, planDetail } from './plan-find';
 import { editPlan, isEditPlan } from './edit-plan';
 import { isFreeTime, isSchedule, schedule } from './schedule';
@@ -34,6 +35,7 @@ export async function local(s, nl?) {
     if (p.problem || p.start_min == null) return late.say(problemText(p.problem || 'time'));
     return addPlan({ ...p, start_min: p.start_min });
   }
+  if (isDonePlan(q)) return donePlan(s);
   if (isEditPlan(q)) return editPlan(s);
   if (isPlanDetail(q)) return planDetail(q);
   if (!nl) {
@@ -161,7 +163,8 @@ export async function local(s, nl?) {
   if (a === sug) return learnTaught(s, '= ' + sug);
   // đang chờ dạy mà người dùng ra lệnh khác thì làm lệnh đó, không học nó làm câu trả lời
   const b = String(a).toLowerCase().trim();
-  if (isAddPlan(b) || isSchedule(b) || /học được gì|quên.*đã học/u.test(b)) return local(String(a));
+  if (isAddPlan(b) || isDonePlan(b) || isEditPlan(b) || isSchedule(b) || /học được gì|quên.*đã học/u.test(b))
+    return local(String(a));
   return learnTaught(s, a);
 }
 late.local = local;

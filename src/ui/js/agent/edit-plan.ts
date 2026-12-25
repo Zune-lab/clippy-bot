@@ -4,14 +4,11 @@ import { gag } from '../pet/gag';
 import { late } from '../core/late';
 import { addAsk, addChoice, addStep } from './panel';
 import { sguRead } from './sgu';
-import { fold, iso, parseWhen } from './vi';
+import { dm, fold, iso, parseWhen, wd } from './vi';
 import { clashes, parsePlan } from './add-plan';
 import { hhmm } from './plan-find';
 
 type Act = 'del' | 'time' | 'name' | 'date';
-const WD = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
-const wd = (d: string) => WD[new Date(d + 'T12:00').getDay()];
-const dm = (d: string) => d.slice(8) + '/' + d.slice(5, 7);
 const label = (p: any, withDate: boolean) =>
   (withDate ? wd(p.plan_date) + ' ' + dm(p.plan_date) + ', ' : '') +
   hhmm(p.start_min) +
@@ -21,7 +18,7 @@ const label = (p: any, withDate: boolean) =>
   p.title;
 
 const LEAD = '(?:(?:toi|minh|can|muon|giup|hay|nho|cho|xin)\\s+){0,3}';
-const VERB = '(?:chinh sua|chinh|sua|doi lai|doi|xoa|huy|cap nhat|thay doi)';
+const VERB = '(?:chinh sua|chinh|sua|doi lai|doi|xoa|huy|cap nhat|thay doi|doi|hoan|chuyen)';
 /* các cụm tự nó đã là sửa việc, không cần nhắc "lịch/việc/ngày" */
 const STRONG = '(?:doi (?:gio|ten|ngay|lich)|chinh (?:gio|ten)|sua (?:gio|ten)|xoa (?:viec|lich))';
 
@@ -40,7 +37,7 @@ export function isEditPlan(q: string) {
 }
 
 const STOP = new Set(
-  'toi minh can muon giup hay nho cho xin chinh sua doi lai xoa huy cap nhat thay gio ten lich viec ke hoach buoi cuoc hen su kien ngay nay va voi nhe cai cua vao luc thanh sang qua'.split(
+  'toi minh can muon giup hay nho cho xin chinh sua doi lai xoa huy hoan chuyen tat ca toan bo het cac nhung cap nhat thay gio ten lich viec ke hoach buoi cuoc hen su kien ngay nay va voi nhe cai cua vao luc thanh sang qua'.split(
     ' ',
   ),
 );
@@ -63,6 +60,9 @@ export async function editPlan(raw: string) {
     if (m) n = n.replace(m[0], ' ');
     return m;
   };
+  const move = n.match(/(?<![a-z])(?:sang|qua) (?=(?:ngay|mai|kia|mot|thu|t[2-7]|cn|chu nhat|tuan|cuoi|\d))/);
+  const target = move ? n.slice(move.index! + move[0].length) : '';
+  if (move) n = n.slice(0, move.index) + ' ';
   const w = parseWhen(take);
   if (w.bad) return late.say('Ngày bạn nói không có trên lịch, bạn xem lại nhé.');
   const today = iso(new Date());
@@ -75,7 +75,13 @@ export async function editPlan(raw: string) {
   let act: Act | undefined = /(?<![a-z])(xoa|huy)(?![a-z])/.test(f) ? 'del' : undefined;
   if (!act && /(?<![a-z])gio(?![a-z])/.test(f)) act = 'time';
   else if (!act && /(?<![a-z])ten(?![a-z])/.test(f)) act = 'name';
-  else if (!act && /doi (?:ngay|lich|sang|qua)|chuyen sang/.test(f)) act = 'date';
+  else if (
+    !act &&
+    /doi (?:ngay|lich|sang|qua)|(?<![a-z])(?:doi|hoan|chuyen)(?![a-z]).*(?<![a-z])(?:sang|qua)(?![a-z])/.test(
+      f,
+    )
+  )
+    act = 'date';
 
   if (!day && !words.length)
     return late.say(
@@ -118,6 +124,19 @@ export async function editPlan(raw: string) {
   st.done(list.length + ' việc');
 
   const none = () => gag('nope');
+  const all = /(?<![a-z])(?:tat ca|toan bo|het|cac viec|nhung viec)(?![a-z])/.test(f);
+  if (act === 'del' && all && list.length > 1) {
+    const lines = list.map((p: any) => label(p, !day)).join('\n');
+    if (!(await addAsk('Xóa ' + list.length + ' việc khỏi SGU Workspace?\n' + lines, 'Xóa hết', 'Thôi')))
+      return none();
+    const s2 = addStep('Ghi vào SGU Workspace');
+    let failed = 0;
+    for (const p of list) if ((await sguRead('delete_plan', { id: p.id }))?.error) failed++;
+    window.dispatchEvent(new Event('clippy-plans-changed'));
+    if (failed) s2.fail(failed + ' việc lỗi');
+    else s2.done('Đã xóa');
+    return late.say('Đã xóa ' + (list.length - failed) + '/' + list.length + ' việc.');
+  }
   let plan = list[0];
   if (list.length > 1) {
     const shown = list.slice(0, 8);
@@ -171,6 +190,7 @@ export async function editPlan(raw: string) {
       s2.fail(res.error);
       return late.say('Mình chưa ' + (op === 'delete_plan' ? 'xóa' : 'sửa') + ' được: ' + res.error);
     }
+    window.dispatchEvent(new Event('clippy-plans-changed'));
     s2.done(op === 'delete_plan' ? 'Đã xóa' : 'Đã sửa');
     return late.say(done);
   };
@@ -213,7 +233,9 @@ export async function editPlan(raw: string) {
       ' – ' +
       hhmm(end);
   } else {
-    const a = await addChoice('Chuyển ' + head + ' sang ngày nào? Ví dụ mai, thứ 5, 25/12.', ['Thôi']);
+    const a =
+      target.trim() ||
+      (await addChoice('Chuyển ' + head + ' sang ngày nào? Ví dụ mai, thứ 5, 25/12.', ['Thôi']));
     if (a == null || a === 'Thôi') return none();
     const q2 = ' ' + fold(String(a)) + ' ';
     const w2 = parseWhen((re) => q2.match(re));
