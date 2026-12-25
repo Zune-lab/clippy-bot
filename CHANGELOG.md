@@ -319,3 +319,4 @@
 ### 2026-12-25
 79. **Thay đổi** (`package.json`): 1.0.3
 80. **Thay đổi** (`src/main/sgu-read.ts`, `src/test/smoke.test.ts`, `src/ui/js/agent/add-plan.ts`, `src/ui/js/agent/ai-call.ts`, `src/ui/js/agent/done-plan.ts`, `src/ui/js/agent/edit-plan.ts`, +7 file khác): update somes text
+81. **Thay đổi** (`package.json`): 1.0.4
